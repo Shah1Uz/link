@@ -2,10 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  Check,
   ChevronDown,
   Link2,
-  Share2,
   ShoppingBag,
   Sparkles,
 } from "lucide-react";
@@ -24,7 +22,6 @@ import { ProfileSticker } from "./profile-sticker";
 import { resolveThemeSurface, themeButtonStyle, withAlpha } from "./theme-surface";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
-import { toast } from "sonner";
 
 interface PublicProfileViewProps {
   profile: any;
@@ -123,7 +120,6 @@ export function PublicProfileView({
   const [collapsedCollections, setCollapsedCollections] = useState<Record<string, boolean>>({});
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [selectedReportLinkId, setSelectedReportLinkId] = useState<string | undefined>(undefined);
-  const [copiedShare, setCopiedShare] = useState(false);
   const [activeProfileTab, setActiveProfileTab] = useState<"links" | "shop">("links");
   const isStoreActive = Boolean(profile.storeEnabled !== false && products && products.length > 0);
 
@@ -169,23 +165,6 @@ export function PublicProfileView({
         }),
       }).catch(() => { });
     } catch { }
-  };
-
-  const handleShare = async () => {
-    const url = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `${profile.displayName || profile.username} on BioSpace`,
-          url,
-        });
-      } catch { }
-    } else {
-      await navigator.clipboard.writeText(url);
-      setCopiedShare(true);
-      toast.success("Profile URL copied to clipboard!");
-      setTimeout(() => setCopiedShare(false), 2500);
-    }
   };
 
   const toggleCollection = (id: string) => {
@@ -234,9 +213,6 @@ export function PublicProfileView({
   const showBranding = Boolean(theme?.showBranding);
   const themeText = ts.text;
   const buttonStyle = themeButtonStyle(theme);
-
-  const chromeButtonClass =
-    "group inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-all duration-300 ease-out-expo hover:bg-[var(--ts-hover)] hover:-translate-y-0.5 active:translate-y-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-0";
 
   const renderYouTubeCarousel = (item: any) => (
     <YouTubeEmbed
@@ -589,33 +565,8 @@ export function PublicProfileView({
         </div>
       )}
 
-      {/* Top Floating Action Bar */}
-      <header className="relative z-20 mx-auto w-full max-w-xl px-4 pt-4 sm:px-6 sm:pt-6">
-        <div className="flex items-center justify-end">
-          <button
-            type="button"
-            onClick={handleShare}
-            className={chromeButtonClass}
-            style={{
-              backgroundColor: ts.faint,
-              borderColor: ts.border,
-              color: themeText,
-              "--tw-ring-color": withAlpha(themeText, 0.4),
-            } as React.CSSProperties}
-            title="Share Profile"
-            aria-label="Share this profile"
-          >
-            {copiedShare ? (
-              <Check className="h-4 w-4" style={{ color: accent }} />
-            ) : (
-              <Share2 className="h-4 w-4 transition-transform duration-300 group-hover:scale-110" />
-            )}
-          </button>
-        </div>
-      </header>
-
       {/* Main Profile Container */}
-      <main className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col items-center px-5 pb-12">
+      <main className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col items-center px-5 pb-12 pt-10 sm:pt-12">
         {/* Profile Header by Layout */}
         <div className="mb-8 flex w-full flex-col items-center text-center">
           {profile.layout === "hero" ? (

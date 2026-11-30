@@ -2,8 +2,6 @@
 
 import React, { useState } from "react";
 import {
-  Share2,
-  Sparkles,
   Signal,
   Wifi,
   BatteryMedium,
@@ -409,16 +407,8 @@ export function PhoneMockup({
               <ProfileSticker theme={theme} inPreview={true} />
             )}
 
-            {/* Top Header Floating Buttons: Sparkle on left, Share on right */}
-            <div className="z-20 mb-2 flex items-center justify-between px-1">
-              <div className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/90 shadow-2xs backdrop-blur-md transition-colors hover:bg-white/20">
-                <Sparkles className="h-3.5 w-3.5" />
-              </div>
-
-              <div className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/90 shadow-2xs backdrop-blur-md transition-colors hover:bg-white/20">
-                <Share2 className="h-3.5 w-3.5" />
-              </div>
-            </div>
+            {/* Top Header Spacer */}
+            <div className="h-3" />
 
             {/* Profile Header by Selected Layout */}
             <div className="flex flex-col items-center">
