@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
+import Link from "next/link";
 import {
   Zap,
   Plus,
@@ -23,11 +24,16 @@ import {
   Wand2,
   Layers,
   SunMedium,
+  Crown,
+  Image as ImageIcon,
+  Lock,
 } from "lucide-react";
 import { useDashboard } from "@/context/dashboard-context";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
+import { isPremiumTier, isVideoMediaUrl, isValidSecureUrl } from "@/lib/utils";
+import { BannerMedia } from "@/components/shared/banner-media";
 
 const VIDEO_PRESETS = [
   {
@@ -125,13 +131,17 @@ export function HeaderLayoutCard({
   onTitleChange,
   className,
 }: HeaderLayoutCardProps) {
-  const { profile, updateProfile, theme, updateTheme } = useDashboard();
+  const { profile, updateProfile, theme, updateTheme, subscriptionTier } = useDashboard();
+  const isProUser = isPremiumTier(subscriptionTier);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
+  const bannerVideoInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
 
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
-  const [isUploadingBanner, setIsUploadingBanner] = useState(false);
+  const [isUploadingBanner, setIsUploadingBanner] = useState<"image" | "video" | false>(false);
+  const [showBannerUrlInput, setShowBannerUrlInput] = useState(false);
+  const [bannerVideoUrlInput, setBannerVideoUrlInput] = useState("");
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -209,6 +219,12 @@ export function HeaderLayoutCard({
       setCurrentAvatar(avatarUrl || "");
     }
   }, [avatarUrl]);
+
+  useEffect(() => {
+    if (bannerUrl !== undefined && bannerUrl !== currentBanner) {
+      setCurrentBanner(bannerUrl || "");
+    }
+  }, [bannerUrl]);
 
   const pushState = (newItem: Partial<HistoryItem>) => {
     const nextItem: HistoryItem = {
@@ -421,19 +437,68 @@ export function HeaderLayoutCard({
     }
   };
 
-  const handleBannerFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const saveBannerUrl = async (nextUrl: string | null) => {
+    if (nextUrl && isVideoMediaUrl(nextUrl) && !isProUser) {
+      toast.error("Bannerga video qo'shish faqat PRO foydalanuvchilar uchun!");
+      return;
+    }
+
+    const normalized = nextUrl || "";
+    const previous = currentBanner;
+    setCurrentBanner(normalized);
+    if (onBannerChange) onBannerChange(normalized);
+    updateProfile({ bannerUrl: nextUrl });
+    pushState({ bannerUrl: normalized });
+
+    const res = await fetch("/api/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bannerUrl: nextUrl }),
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      setCurrentBanner(previous);
+      if (onBannerChange) onBannerChange(previous);
+      updateProfile({ bannerUrl: previous || null });
+      throw new Error(errJson.error || "Banner saqlashda xatolik yuz berdi");
+    }
+  };
+
+  const handleBannerFile = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    expectedKind: "image" | "video"
+  ) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
+    if (expectedKind === "video") {
+      if (!isProUser) {
+        toast.error("Bannerga video yuklash faqat PRO tarifi uchun!");
+        return;
+      }
+      const isVideoExt = /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name);
+      if (!file.type.startsWith("video/") && !isVideoExt) {
+        toast.error("Faqat video fayllar (MP4, WEBM, MOV) qabul qilinadi");
+        return;
+      }
+      if (file.size > 25 * 1024 * 1024) {
+        toast.error("Video hajmi 25MB dan oshmasligi kerak");
+        return;
+      }
+    } else if (!file.type.startsWith("image/")) {
       toast.error("Faqat rasm fayllari qabul qilinadi");
       return;
     }
 
-    setIsUploadingBanner(true);
+    setIsUploadingBanner(expectedKind);
+    const toastId = toast.loading(
+      expectedKind === "video" ? "Banner videosi yuklanmoqda..." : "Banner rasmi yuklanmoqda..."
+    );
     try {
       const formData = new FormData();
       formData.append("file", file);
+      formData.append("purpose", "banner");
 
       const res = await fetch("/api/upload", {
         method: "POST",
@@ -443,21 +508,42 @@ export function HeaderLayoutCard({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Upload failed");
 
-      setCurrentBanner(json.url);
-      if (onBannerChange) onBannerChange(json.url);
-      updateProfile({ bannerUrl: json.url });
-      pushState({ bannerUrl: json.url });
-
-      // Persist to database
-      await fetch("/api/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bannerUrl: json.url }),
-      });
-
-      toast.success("Header banneri yangilandi!");
+      await saveBannerUrl(json.url);
+      toast.success(
+        expectedKind === "video"
+          ? "Header banner videosi o'rnatildi!"
+          : "Header banner rasmi yangilandi!",
+        { id: toastId }
+      );
     } catch (err: any) {
-      toast.error(err.message || "Banner yuklashda xatolik yuz berdi");
+      toast.error(err.message || "Banner yuklashda xatolik yuz berdi", { id: toastId });
+    } finally {
+      setIsUploadingBanner(false);
+    }
+  };
+
+  const handleApplyBannerVideoUrl = async () => {
+    if (!isProUser) {
+      toast.error("Bannerga video qo'shish faqat PRO tarifi uchun!");
+      return;
+    }
+    const clean = bannerVideoUrlInput.trim();
+    if (!clean || !isValidSecureUrl(clean)) {
+      toast.error("Iltimos, to'g'ri https:// video havola kiriting");
+      return;
+    }
+    if (!isVideoMediaUrl(clean)) {
+      toast.error("Havola .mp4, .webm yoki .mov video faylga olib borishi kerak");
+      return;
+    }
+    setIsUploadingBanner("video");
+    try {
+      await saveBannerUrl(clean);
+      setBannerVideoUrlInput("");
+      setShowBannerUrlInput(false);
+      toast.success("Banner videosi saqlandi!");
+    } catch (err: any) {
+      toast.error(err.message || "Video saqlashda xatolik");
     } finally {
       setIsUploadingBanner(false);
     }
@@ -668,8 +754,9 @@ export function HeaderLayoutCard({
                   {opt.id === "banner" && (
                     <div className="flex w-full flex-col items-center transition-transform group-hover:scale-105">
                       <div className="relative h-7 w-16 overflow-hidden rounded-t-md shadow-2xs">
-                        <img
-                          src={currentBanner || "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=300&auto=format&fit=crop&q=80"}
+                        <BannerMedia
+                          src={currentBanner}
+                          fallbackSrc="https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=300&auto=format&fit=crop&q=80"
                           alt="Banner"
                           className="h-full w-full object-cover"
                         />
@@ -991,47 +1078,156 @@ export function HeaderLayoutCard({
         </div>
       )}
 
-      {/* Banner upload */}
+      {/* Banner upload (Image for all, Video exclusively for PRO) */}
       {currentLayout === "banner" && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-border/70 pt-5 animate-in fade-in sm:flex-nowrap">
-          <div className="min-w-0 flex-1">
-            <h4 className="flex items-center gap-1.5 text-[13px] font-bold text-foreground">
-              <span>Header banner image</span>
-              <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                Banner layout
-              </span>
-            </h4>
-            <p className="mt-0.5 text-[11px] text-text-secondary">
-              Profil yuqorisidagi landshaft muqova rasmi
-            </p>
+        <div className="mt-5 space-y-4 border-t border-dashed border-border/70 pt-5 animate-in fade-in">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="flex flex-wrap items-center gap-1.5 text-[13px] font-bold text-foreground">
+                <span>Header banner (Rasm / Video)</span>
+                <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                  {isVideoMediaUrl(currentBanner) ? "Video Banner" : "Banner layout"}
+                </span>
+              </h4>
+              <p className="mt-0.5 text-[11px] text-text-secondary">
+                Rasm barcha foydalanuvchilar uchun, harakatlanuvchi video esa{" "}
+                <span className="font-semibold text-amber-600 dark:text-amber-300">PRO</span>{" "}
+                tarifida ishlaydi.
+              </p>
+            </div>
+
+            {currentBanner && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={async () => {
+                  try {
+                    await saveBannerUrl(null);
+                    toast.info("Maxsus banner olib tashlandi");
+                  } catch (err: any) {
+                    toast.error(err.message || "Olib tashlashda xatolik");
+                  }
+                }}
+                className="h-8 gap-1 rounded-xl px-2.5 text-[11px] font-semibold text-rose-500 hover:bg-rose-500/10 hover:text-rose-600"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Olib tashlash</span>
+              </Button>
+            )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => bannerInputRef.current?.click()}
-            className="group relative cursor-pointer"
-            title="Qurilmadan banner rasmi yuklash"
-            aria-label="Upload banner image"
-          >
-            <div className="flex h-14 w-24 items-center justify-center overflow-hidden rounded-xl border border-border/80 bg-surface shadow-xs transition-transform group-hover:scale-105">
-              <img
-                src={
-                  currentBanner ||
-                  "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=600&auto=format&fit=crop&q=80"
-                }
-                alt="Banner"
-                className="h-full w-full object-cover"
-              />
-            </div>
+          {/* Live Banner Media Preview */}
+          <div className="relative h-24 w-full overflow-hidden rounded-2xl border border-border/80 bg-zinc-950 shadow-xs sm:h-28">
+            <BannerMedia
+              src={currentBanner}
+              fallbackSrc="https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=800&auto=format&fit=crop&q=80"
+              alt="Banner Preview"
+              className="h-full w-full object-cover"
+            />
+            {isUploadingBanner && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/55 backdrop-blur-xs">
+                <span className="inline-flex items-center gap-2 rounded-full bg-black/75 px-3 py-1.5 text-xs font-semibold text-white">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
+                  {isUploadingBanner === "video" ? "Video yuklanmoqda..." : "Rasm yuklanmoqda..."}
+                </span>
+              </div>
+            )}
+          </div>
 
-            <div className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-border/80 bg-card text-foreground shadow-md transition-transform group-hover:scale-110">
-              {isUploadingBanner ? (
-                <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />
+          {/* Upload Buttons: Image (All) + Video (PRO Only) */}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={Boolean(isUploadingBanner)}
+              onClick={() => bannerInputRef.current?.click()}
+              className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-border/80 bg-surface/60 px-3.5 py-2.5 text-xs font-semibold text-foreground transition-all hover:border-emerald-500/45 hover:bg-surface disabled:opacity-50"
+            >
+              {isUploadingBanner === "image" ? (
+                <Loader2 className="h-4 w-4 animate-spin text-emerald-500" />
               ) : (
-                <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                <ImageIcon className="h-4 w-4 text-emerald-500" />
+              )}
+              <span>Rasm yuklash</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={Boolean(isUploadingBanner)}
+              onClick={() => {
+                if (!isProUser) {
+                  toast.error("Bannerga video yuklash faqat PRO foydalanuvchilar uchun!");
+                  return;
+                }
+                bannerVideoInputRef.current?.click();
+              }}
+              className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-all disabled:opacity-50 ${
+                isProUser
+                  ? "border-amber-500/35 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:text-amber-200"
+                  : "border-border/70 bg-surface/35 text-text-secondary hover:border-amber-500/35"
+              }`}
+            >
+              {isUploadingBanner === "video" ? (
+                <Loader2 className="h-4 w-4 animate-spin text-amber-500" />
+              ) : isProUser ? (
+                <Video className="h-4 w-4 text-amber-500" />
+              ) : (
+                <Lock className="h-3.5 w-3.5 text-amber-500" />
+              )}
+              <span>Video yuklash</span>
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
+                <Crown className="h-2.5 w-2.5" />
+                PRO
+              </span>
+            </button>
+          </div>
+
+          {isProUser ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setShowBannerUrlInput((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-text-secondary hover:text-foreground"
+              >
+                <Link2 className="h-3.5 w-3.5" />
+                <span>Yoki tayyor video havola (MP4 / WebM URL) kiritish</span>
+              </button>
+
+              {showBannerUrlInput && (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="url"
+                    value={bannerVideoUrlInput}
+                    onChange={(e) => setBannerVideoUrlInput(e.target.value)}
+                    placeholder="https://example.com/banner-video.mp4"
+                    className="h-10 flex-1 rounded-xl border border-border/80 bg-background/70 px-3 text-xs text-foreground placeholder:text-text-secondary/60 focus:border-emerald-500/60 focus:outline-none"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleApplyBannerVideoUrl}
+                    disabled={Boolean(isUploadingBanner)}
+                    className="h-10 rounded-xl px-4 text-xs font-semibold"
+                  >
+                    Saqlash
+                  </Button>
+                </div>
               )}
             </div>
-          </button>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-3.5 py-2.5 text-[11px]">
+              <span className="text-text-secondary">
+                Bannerga <strong className="text-foreground">MP4 / WebM video</strong> qo&apos;shish uchun PRO tarifini faollashtiring.
+              </span>
+              <Link
+                href="/dashboard/upgrade"
+                className="inline-flex items-center gap-1 font-bold text-amber-600 hover:underline dark:text-amber-300"
+              >
+                <Crown className="h-3 w-3" />
+                <span>PRO ga o&apos;tish</span>
+              </Link>
+            </div>
+          )}
         </div>
       )}
 
@@ -1264,7 +1460,14 @@ export function HeaderLayoutCard({
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={handleBannerFile}
+        onChange={(e) => handleBannerFile(e, "image")}
+      />
+      <input
+        ref={bannerVideoInputRef}
+        type="file"
+        accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+        className="hidden"
+        onChange={(e) => handleBannerFile(e, "video")}
       />
       <input
         ref={videoInputRef}

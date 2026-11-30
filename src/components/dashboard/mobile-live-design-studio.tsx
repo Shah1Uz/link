@@ -28,7 +28,8 @@ import {
 } from "framer-motion";
 import { useDashboard } from "@/context/dashboard-context";
 import { toast } from "sonner";
-import { cn, isPremiumTier, getHeroFadeConfig } from "@/lib/utils";
+import { cn, isPremiumTier, getHeroFadeConfig, isVideoMediaUrl } from "@/lib/utils";
+import { BannerMedia } from "@/components/shared/banner-media";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { ProfileSticker } from "@/components/profile/profile-sticker";
@@ -818,9 +819,11 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
           (() => {
             const fadeCfg = getHeroFadeConfig(theme?.heroFade);
             const topDark = fadeCfg.topDarken(theme?.heroDarken || "balanced");
+            const safeBannerImg =
+              bannerUrl && !isVideoMediaUrl(bannerUrl) ? bannerUrl : null;
             const heroSrc =
               avatarUrl ||
-              bannerUrl ||
+              safeBannerImg ||
               "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1000&auto=format&fit=crop&q=85";
 
             return (
@@ -857,12 +860,9 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
           {layout === "banner" && (
             <div className="relative mb-4 w-full">
               <div className="h-28 w-full overflow-hidden rounded-2xl border border-white/20 bg-zinc-900 shadow-md">
-                <img
-                  src={
-                    bannerUrl ||
-                    "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=800&auto=format&fit=crop&q=80"
-                  }
-                  alt=""
+                <BannerMedia
+                  src={bannerUrl}
+                  alt="Profile Banner"
                   className="h-full w-full object-cover"
                 />
               </div>

@@ -13,7 +13,8 @@ import { PlatformIcon } from "@/components/shared/platform-icon";
 import { YouTubeEmbed } from "@/components/shared/youtube-embed";
 import { InstagramEmbed } from "@/components/shared/instagram-embed";
 import { TikTokEmbed } from "@/components/shared/tiktok-embed";
-import { groupLinksWithYouTubeCarousels, formatUrlForHref, getHeroBlurPx, getHeroFadeConfig } from "@/lib/utils";
+import { groupLinksWithYouTubeCarousels, formatUrlForHref, getHeroBlurPx, getHeroFadeConfig, isVideoMediaUrl } from "@/lib/utils";
+import { BannerMedia } from "@/components/shared/banner-media";
 import { withAlpha } from "@/components/profile/theme-surface";
 import { ProfileSticker } from "@/components/profile/profile-sticker";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
@@ -253,9 +254,11 @@ export function PhoneMockup({
               const fadeCfg = getHeroFadeConfig(theme.heroFade);
               const darkenMode = theme.heroDarken || "balanced";
               const topDark = fadeCfg.topDarken(darkenMode);
+              const safeBannerImg =
+                bannerUrl && !isVideoMediaUrl(bannerUrl) ? bannerUrl : null;
               const heroSrc =
                 avatarUrl ||
-                bannerUrl ||
+                safeBannerImg ||
                 "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&auto=format&fit=crop&q=80";
 
               return (
@@ -438,11 +441,9 @@ export function PhoneMockup({
                 /* BANNER LAYOUT */
                 <div className="relative mb-4 flex w-full flex-col items-center">
                   <div className="relative h-20 w-full overflow-hidden rounded-xl border border-white/15 bg-gradient-to-r from-purple-500/30 via-pink-500/20 to-emerald-500/30 shadow-xs">
-                    <img
-                      src={
-                        bannerUrl ||
-                        "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=600&auto=format&fit=crop&q=80"
-                      }
+                    <BannerMedia
+                      src={bannerUrl}
+                      fallbackSrc="https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=600&auto=format&fit=crop&q=80"
                       alt="Banner"
                       className="h-full w-full object-cover"
                     />

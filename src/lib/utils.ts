@@ -10,6 +10,15 @@ export function isPremiumTier(tier?: string | null): boolean {
   return clean === "PRO" || clean === "BUSINESS";
 }
 
+export function isVideoMediaUrl(url?: string | null): boolean {
+  if (!url || typeof url !== "string") return false;
+  const trimmed = url.trim().toLowerCase();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("data:video/")) return true;
+  const withoutQuery = trimmed.split("?")[0].split("#")[0];
+  return /\.(mp4|webm|mov|m4v|ogv)$/.test(withoutQuery);
+}
+
 export type PlatformType =
   | "instagram"
   | "tiktok"

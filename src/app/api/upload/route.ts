@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { isPremiumTier } from "@/lib/utils";
 
 const ALLOWED_MIME_TYPES = [
   "image/jpeg",
@@ -48,10 +49,14 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25MB (supports audio, video & media a
 
 export async function POST(req: NextRequest) {
   try {
-    await getAuthenticatedUser();
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
+    const purpose = String(formData.get("purpose") || "").toLowerCase();
 
     if (!file) {
       return NextResponse.json(
@@ -94,6 +99,16 @@ export async function POST(req: NextRequest) {
     const isVideo = !isAudio && (isVideoExt || file.type.startsWith("video/"));
     const isImage = !isAudio && !isVideo && (isImageExt || file.type.startsWith("image/"));
 
+    if (isVideo && purpose === "banner" && !isPremiumTier(user.subscriptionTier)) {
+      return NextResponse.json(
+        {
+          error: "Bannerga video yuklash faqat PRO foydalanuvchilar uchun!",
+          requiresPro: true,
+        },
+        { status: 403 }
+      );
+    }
+
     const sanitizedExt = [...IMAGE_EXTS, ...VIDEO_EXTS, ...AUDIO_EXTS].includes(rawExt)
       ? rawExt
       : isAudio
@@ -130,21 +145,28 @@ export async function POST(req: NextRequest) {
       console.warn("Local filesystem write restricted:", fsError);
     }
 
-    // Store <= 6MB images as Data URLs so they persist across ephemeral containers (Render/cloud).
-    // For audio <= 6MB in production/Render OR when disk write fails, also persist as Data URL
-    // so uploaded MP3/M4A files don't 404 after container restarts.
-    const isEphemeralProd = Boolean(process.env.RENDER) || process.env.NODE_ENV === "production";
+    // Store <= 6MB media as Data URLs on ephemeral containers (Render/Vercel) or when disk is read-only.
+    const isEphemeralProd = Boolean(process.env.RENDER) || Boolean(process.env.VERCEL) || process.env.NODE_ENV === "production";
+    const canReturnDataUrl = file.size <= 6 * 1024 * 1024;
+    if (!writtenToDisk && !canReturnDataUrl) {
+      return NextResponse.json(
+        {
+          error:
+            "Cloud serverda 6MB dan katta fayl saqlab bo'lmaydi. Kichikroq fayl (<= 6MB) yuklang yoki tashqi havola kiriting.",
+        },
+        { status: 400 }
+      );
+    }
+
     const finalUrl = isImage
-      ? file.size <= 6 * 1024 * 1024
+      ? canReturnDataUrl
         ? dataUrl
         : publicUrl
-      : isAudio && file.size <= 6 * 1024 * 1024 && (isEphemeralProd || !writtenToDisk)
+      : (isAudio || isVideo) && canReturnDataUrl && (isEphemeralProd || !writtenToDisk)
         ? dataUrl
         : writtenToDisk
           ? publicUrl
-          : file.size <= 6 * 1024 * 1024
-            ? dataUrl
-            : publicUrl;
+          : dataUrl;
 
     return NextResponse.json({
       success: true,

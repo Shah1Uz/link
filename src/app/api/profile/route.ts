@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { profileUpdateSchema } from "@/lib/validations";
-import { isPremiumTier } from "@/lib/utils";
+import { isPremiumTier, isVideoMediaUrl } from "@/lib/utils";
 import { checkUsernameMarketplaceStatus } from "@/lib/premium-usernames";
 
 export async function GET(req: NextRequest) {
@@ -157,8 +157,22 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const validated = profileUpdateSchema.parse(body);
 
-    if (validated.verified === true && user.subscriptionTier !== "PRO" && user.subscriptionTier !== "BUSINESS") {
+    if (validated.verified === true && !isPremiumTier(user.subscriptionTier)) {
       return NextResponse.json({ error: "Verified badge is available on the PRO plan" }, { status: 403 });
+    }
+
+    if (
+      validated.bannerUrl &&
+      isVideoMediaUrl(validated.bannerUrl) &&
+      !isPremiumTier(user.subscriptionTier)
+    ) {
+      return NextResponse.json(
+        {
+          error: "Bannerga video o'rnatish faqat PRO foydalanuvchilar uchun!",
+          requiresPro: true,
+        },
+        { status: 403 }
+      );
     }
 
     if (validated.username) {

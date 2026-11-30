@@ -10,7 +10,8 @@ import {
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { ReportModal } from "./report-modal";
-import { formatUrlForHref, groupLinksWithYouTubeCarousels, cn, getHeroBlurPx, getHeroFadeConfig } from "@/lib/utils";
+import { formatUrlForHref, groupLinksWithYouTubeCarousels, cn, getHeroBlurPx, getHeroFadeConfig, isVideoMediaUrl } from "@/lib/utils";
+import { BannerMedia } from "@/components/shared/banner-media";
 import { YouTubeEmbed } from "@/components/shared/youtube-embed";
 import { InstagramEmbed } from "@/components/shared/instagram-embed";
 import { TikTokEmbed } from "@/components/shared/tiktok-embed";
@@ -348,9 +349,11 @@ export function PublicProfileView({
         const fadeCfg = getHeroFadeConfig(theme?.heroFade);
         const darkenMode = theme?.heroDarken || "balanced";
         const topDark = fadeCfg.topDarken(darkenMode);
+        const safeBannerImg =
+          profile.bannerUrl && !isVideoMediaUrl(profile.bannerUrl) ? profile.bannerUrl : null;
         const heroSrc =
           profile.avatarUrl ||
-          profile.bannerUrl ||
+          safeBannerImg ||
           "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1400&auto=format&fit=crop&q=85";
 
         return (
@@ -575,11 +578,8 @@ export function PublicProfileView({
           ) : profile.layout === "banner" ? (
             <div className="group relative mb-6 flex w-full flex-col items-center">
               <div className="relative h-32 w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-r from-purple-500/30 via-pink-500/20 to-emerald-500/30 shadow-lg sm:h-44">
-                <img
-                  src={
-                    profile.bannerUrl ||
-                    "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=800&auto=format&fit=crop&q=80"
-                  }
+                <BannerMedia
+                  src={profile.bannerUrl}
                   alt="Profile Banner"
                   className="h-full w-full object-cover"
                 />
