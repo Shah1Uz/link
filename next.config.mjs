@@ -15,6 +15,7 @@ const nextConfig = {
     ],
   },
   experimental: {
+    optimizePackageImports: ["lucide-react", "framer-motion", "recharts"],
     serverActions: {
       bodySizeLimit: "5mb",
     },

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { usernameRegex, isReservedUsername } from "@/lib/validations";
+import { checkUsernameMarketplaceStatus } from "@/lib/premium-usernames";
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,36 +8,34 @@ export async function GET(request: NextRequest) {
     const username = (searchParams.get("username") || "").trim().toLowerCase();
 
     if (!username) {
-      return NextResponse.json({ available: false, message: "Username is required" });
-    }
-
-    if (!usernameRegex.test(username)) {
       return NextResponse.json({
         available: false,
-        message: "3-30 characters, letters, numbers, hyphens, and underscores only",
+        isPremium: false,
+        ownedByUser: false,
+        price: 0,
+        priceUzs: 0,
+        tier: null,
+        category: null,
+        message: "Username kiriting",
       });
     }
 
-    if (isReservedUsername(username)) {
-      return NextResponse.json({ available: false, message: "This username is reserved" });
-    }
+    const user = await getAuthenticatedUser().catch(() => null);
+    const status = await checkUsernameMarketplaceStatus(username, user?.id || null);
 
-    const existing = await prisma.profile.findUnique({
-      where: { username },
-    });
-
-    if (existing) {
-      const user = await getAuthenticatedUser();
-      if (user && existing.userId === user.id) {
-        return NextResponse.json({ available: true, message: "Your current username" });
-      }
-      return NextResponse.json({ available: false, message: "Username is already taken" });
-    }
-
-    return NextResponse.json({ available: true, message: "Username is available!" });
+    return NextResponse.json(status);
   } catch (error) {
     console.error("Check username error:", error);
-    return NextResponse.json({ available: false, message: "Error verifying username" }, { status: 500 });
+    return NextResponse.json(
+      {
+        available: false,
+        isPremium: false,
+        ownedByUser: false,
+        price: 0,
+        priceUzs: 0,
+        message: "Username tekshirishda xatolik",
+      },
+      { status: 500 }
+    );
   }
 }
-

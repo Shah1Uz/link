@@ -9,6 +9,9 @@ import { isPremiumTier } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+const STATIC_ASSET_EXT_RE =
+  /\.(?:ico|png|jpe?g|webp|gif|svg|css|js|mjs|map|txt|xml|woff2?|ttf|eot|webmanifest)$/i;
+
 interface PageProps {
   params: Promise<{ username: string }>;
 }
@@ -17,7 +20,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { username } = await params;
   const cleanUsername = username.toLowerCase();
 
-  if (isReservedUsername(cleanUsername)) {
+  if (STATIC_ASSET_EXT_RE.test(cleanUsername) || isReservedUsername(cleanUsername)) {
     return { title: "Page Not Found — BioSpace" };
   }
 
@@ -69,7 +72,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const { username } = await params;
   const cleanUsername = username.toLowerCase();
 
-  if (isReservedUsername(cleanUsername)) {
+  if (STATIC_ASSET_EXT_RE.test(cleanUsername) || isReservedUsername(cleanUsername)) {
     return notFound();
   }
 

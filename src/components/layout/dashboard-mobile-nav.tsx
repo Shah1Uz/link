@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -8,31 +8,45 @@ import {
   Eye,
   Palette,
   X,
-  Sparkles,
   ExternalLink,
   ChevronRight,
   ArrowUpRight,
   MoreHorizontal,
+  Layers,
+  Crown,
 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useDashboard } from "@/context/dashboard-context";
 import { DashboardNavList } from "@/components/layout/dashboard-sidebar";
 import { useI18n } from "@/components/i18n-provider";
+
+const SPRING_SNAP = { type: "spring" as const, stiffness: 440, damping: 38, mass: 0.9 };
 
 export function DashboardMobileNav() {
   const pathname = usePathname();
   const { profile, links, isMobilePreviewOpen, setIsMobilePreviewOpen } = useDashboard();
   const { t } = useI18n();
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
   const username = profile?.username || "creator";
 
-  // Hide mobile floating nav on appearance page so MobileLiveDesignStudio toolbar has 100% full screen
+  useEffect(() => {
+    if (!menuDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuDrawerOpen]);
+
+  // Hide mobile floating nav on appearance page so MobileLiveDesignStudio toolbar has full screen
   if (pathname.startsWith("/dashboard/appearance")) {
     return null;
   }
 
-  // Calculate dynamic setup completion % (matching Screenshot 1)
-  let score = 20; // base account
+  // Dynamic setup completion % (4/8pt rhythm, tabular numerals)
+  let score = 20;
   if (profile?.displayName) score += 15;
   if (profile?.avatarUrl) score += 20;
   if (profile?.bio) score += 20;
@@ -43,83 +57,153 @@ export function DashboardMobileNav() {
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (circumference * setupPercent) / 100;
 
+  const handleDrawerDragEnd = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    if (info.offset.x > 80 || info.velocity.x > 450) {
+      setMenuDrawerOpen(false);
+    }
+  };
+
+  const navItems = [
+    {
+      id: "add",
+      type: "link" as const,
+      href: "/dashboard/links",
+      label: "Add",
+      icon: Plus,
+      active: pathname.startsWith("/dashboard/links") || pathname === "/dashboard",
+      strokeWidth: 2.4,
+    },
+    {
+      id: "preview",
+      type: "button" as const,
+      label: "Preview",
+      icon: Eye,
+      active: isMobilePreviewOpen,
+      onClick: () => setIsMobilePreviewOpen(!isMobilePreviewOpen),
+      strokeWidth: 2.1,
+    },
+    {
+      id: "design",
+      type: "link" as const,
+      href: "/dashboard/appearance",
+      label: "Design",
+      icon: Palette,
+      active: pathname.startsWith("/dashboard/appearance"),
+      strokeWidth: 2.1,
+    },
+    {
+      id: "menu",
+      type: "button" as const,
+      label: "Menyu",
+      icon: MoreHorizontal,
+      active: menuDrawerOpen,
+      onClick: () => setMenuDrawerOpen(true),
+      strokeWidth: 2.1,
+    },
+  ];
+
   return (
     <>
-      {/* Mobile Drawer when Menu / More is tapped */}
-      {menuDrawerOpen && (
-        <div className="fixed inset-0 z-[70] lg:hidden">
+      {/* Native-feeling swipe-to-dismiss Mobile Navigation Sheet */}
+      <AnimatePresence>
+        {menuDrawerOpen && (
           <div
-            className="absolute inset-0 bg-zinc-950/60 backdrop-blur-sm animate-in fade-in duration-200"
-            onClick={() => setMenuDrawerOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="absolute inset-y-0 right-0 flex w-[20rem] max-w-[88vw] flex-col border-l border-border/80 bg-background shadow-2xl animate-in slide-in-from-right-6 duration-200">
-            {/* Drawer Header */}
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/70 px-4">
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950">
-                  <Sparkles className="h-4 w-4" strokeWidth={2.5} />
-                </span>
-                <span className="font-heading text-sm font-extrabold tracking-tight">
-                  {t.header.sections.profileStudio}
-                </span>
+            className="fixed inset-0 z-[70] lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+              className="absolute inset-0 bg-zinc-950/60 backdrop-blur-sm"
+              onClick={() => setMenuDrawerOpen(false)}
+              aria-hidden="true"
+            />
+            <motion.div
+              initial={reduceMotion ? { opacity: 0 } : { x: "100%" }}
+              animate={reduceMotion ? { opacity: 1 } : { x: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { x: "100%" }}
+              transition={reduceMotion ? { duration: 0.15 } : SPRING_SNAP}
+              drag={reduceMotion ? false : "x"}
+              dragConstraints={{ left: 0, right: 360 }}
+              dragElastic={{ left: 0.04, right: 0.35 }}
+              onDragEnd={handleDrawerDragEnd}
+              className="absolute inset-y-0 right-0 flex w-[20rem] max-w-[88vw] flex-col border-l border-border/80 bg-background shadow-2xl"
+            >
+              {/* Drawer Header */}
+              <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/70 px-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500 text-emerald-950">
+                    <Layers className="h-4 w-4" strokeWidth={2.3} />
+                  </span>
+                  <span className="font-heading text-sm font-extrabold tracking-tight text-foreground">
+                    {t.header.sections.profileStudio}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMenuDrawerOpen(false)}
+                  className="flex h-11 w-11 -mr-1.5 items-center justify-center rounded-xl text-text-secondary transition-colors duration-150 hover:bg-surface/80 hover:text-foreground active:scale-[0.97] motion-reduce:transition-none"
+                  aria-label="Close menu"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setMenuDrawerOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary hover:bg-surface/80 hover:text-foreground transition-colors"
-                aria-label="Close menu"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
 
-            {/* Nav list */}
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 scrollbar-none">
-              <DashboardNavList
-                pathname={pathname}
-                onNavigate={() => setMenuDrawerOpen(false)}
-              />
-            </div>
+              {/* Nav list */}
+              <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 scrollbar-none">
+                <DashboardNavList
+                  pathname={pathname}
+                  onNavigate={() => setMenuDrawerOpen(false)}
+                />
+              </div>
 
-            {/* Bottom quick actions */}
-            <div className="shrink-0 space-y-2 border-t border-border/70 p-3 bg-surface/30">
-              <a
-                href={`/${username}`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-between rounded-xl border border-border/70 bg-card px-3 py-2.5 text-xs font-semibold text-foreground shadow-xs"
-              >
-                <span className="flex items-center gap-2">
-                  <ExternalLink className="h-3.5 w-3.5 text-emerald-500" />
-                  <span>{t.sidebar.viewPublicPage}</span>
-                </span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-text-secondary" />
-              </a>
-              <Link
-                href="/dashboard/upgrade"
-                onClick={() => setMenuDrawerOpen(false)}
-                className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300"
-              >
-                <span className="flex items-center gap-2">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{t.sidebar.upgradePro}</span>
-                </span>
-                <ChevronRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
+              {/* Bottom quick actions with safe-area padding */}
+              <div className="shrink-0 space-y-2 border-t border-border/70 bg-surface/40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <a
+                  href={`/${username}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-h-[44px] items-center justify-between rounded-2xl border border-border/70 bg-card px-3.5 py-2.5 text-xs font-semibold text-foreground shadow-xs transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none"
+                >
+                  <span className="flex items-center gap-2">
+                    <ExternalLink className="h-4 w-4 text-emerald-500" />
+                    <span>{t.sidebar.viewPublicPage}</span>
+                  </span>
+                  <ArrowUpRight className="h-4 w-4 text-text-secondary" />
+                </a>
+                <Link
+                  href="/dashboard/upgrade"
+                  onClick={() => setMenuDrawerOpen(false)}
+                  className="flex min-h-[44px] items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-bold text-emerald-700 transition-transform duration-150 active:scale-[0.97] dark:text-emerald-300 motion-reduce:transition-none"
+                >
+                  <span className="flex items-center gap-2">
+                    <Crown className="h-4 w-4" />
+                    <span>{t.sidebar.upgradePro}</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4" />
+                </Link>
+              </div>
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
-      {/* Floating Bottom Action Dock for Mobile (Matches Screenshot 1 Exactly) */}
-      <div className="fixed inset-x-0 bottom-4 z-40 pointer-events-none flex justify-center px-4 lg:hidden">
+      {/* Safe-Area-Aware Floating Bottom Action Dock (Locked Emerald Accent, >= 44pt tap targets) */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] z-40 flex justify-center px-4 lg:hidden">
         <div className="pointer-events-auto flex w-full max-w-sm items-center justify-between gap-3">
-          {/* Left: Circular Setup Progress Ring */}
+          {/* Left: Circular Setup Progress Ring (Single Locked Emerald Accent + Tabular Numerals) */}
           <Link
             href="/dashboard/settings"
-            className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-background/90 p-1 shadow-lg ring-1 ring-border/80 backdrop-blur-xl transition-transform active:scale-95"
+            className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-background/95 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.14)] ring-1 ring-border/80 backdrop-blur-xl transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
             title={`Profil sozlamasi: ${setupPercent}% tayyor`}
+            aria-label={`Profil sozlamasi ${setupPercent} foiz tayyor`}
           >
             <div className="relative flex h-11 w-11 items-center justify-center">
               <svg className="h-11 w-11 -rotate-90 transform" viewBox="0 0 44 44">
@@ -135,7 +219,7 @@ export function DashboardMobileNav() {
                   cx="22"
                   cy="22"
                   r={radius}
-                  className="stroke-violet-500 transition-all duration-700 ease-out"
+                  className="stroke-emerald-500 transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
                   strokeWidth="3.5"
                   strokeDasharray={circumference}
                   strokeDashoffset={strokeDashoffset}
@@ -143,71 +227,54 @@ export function DashboardMobileNav() {
                   fill="transparent"
                 />
               </svg>
-              <div className="absolute flex flex-col items-center justify-center text-center leading-[1]">
-                <span className="text-[10px] font-black text-foreground">{setupPercent}%</span>
-                <span className="text-[7px] font-bold text-muted-foreground uppercase tracking-tight">
-                  set up
+              <div className="absolute flex flex-col items-center justify-center text-center leading-none">
+                <span className="text-[10px] font-extrabold tabular-nums text-foreground">
+                  {setupPercent}%
+                </span>
+                <span className="mt-0.5 text-[7.5px] font-bold uppercase tracking-tight text-text-secondary">
+                  tayyor
                 </span>
               </div>
             </div>
           </Link>
 
-          {/* Right: Floating Action Capsule Dock [ + Add ] [ 👁 Preview ] [ 🖌 Design ] [ ⋯ ] */}
-          <div className="flex flex-1 items-center justify-around gap-1 rounded-full border border-border/80 bg-background/95 px-3 py-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl">
-            {/* 1. Add */}
-            <Link
-              href="/dashboard/links"
-              className={cn(
-                "flex flex-col items-center justify-center gap-0.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all active:scale-95",
-                pathname.startsWith("/dashboard/links") || pathname === "/dashboard"
-                  ? "text-foreground font-extrabold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Plus className="h-4 w-4 stroke-[2.5]" />
-              <span>Add</span>
-            </Link>
+          {/* Right: Floating Action Capsule Dock [ + Add ] [ Preview ] [ Design ] [ Menyu ] */}
+          <nav
+            aria-label="Quick mobile actions"
+            className="flex flex-1 items-center justify-between gap-1 rounded-full border border-border/80 bg-background/95 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.14)] backdrop-blur-xl"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const commonClass = cn(
+                "relative flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1 text-[11px] font-semibold transition-all duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+                item.active
+                  ? "bg-emerald-500/12 font-bold text-emerald-700 dark:text-emerald-300"
+                  : "text-text-secondary hover:text-foreground"
+              );
 
-            {/* 2. Preview */}
-            <button
-              type="button"
-              onClick={() => setIsMobilePreviewOpen(!isMobilePreviewOpen)}
-              className={cn(
-                "flex flex-col items-center justify-center gap-0.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all active:scale-95",
-                isMobilePreviewOpen
-                  ? "text-emerald-600 dark:text-emerald-400 font-extrabold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Eye className="h-4 w-4 stroke-[2.2]" />
-              <span>Preview</span>
-            </button>
+              if (item.type === "link") {
+                return (
+                  <Link key={item.id} href={item.href} className={commonClass}>
+                    <Icon className="h-4 w-4" strokeWidth={item.strokeWidth} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              }
 
-            {/* 3. Design */}
-            <Link
-              href="/dashboard/appearance"
-              className={cn(
-                "flex flex-col items-center justify-center gap-0.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all active:scale-95",
-                pathname.startsWith("/dashboard/appearance")
-                  ? "text-emerald-600 dark:text-emerald-400 font-extrabold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Palette className="h-4 w-4 stroke-[2.2]" />
-              <span>Design</span>
-            </Link>
-
-            {/* 4. More / Menu drawer toggle */}
-            <button
-              type="button"
-              onClick={() => setMenuDrawerOpen(true)}
-              className="flex flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1 text-[11px] font-bold text-muted-foreground hover:text-foreground transition-all active:scale-95"
-              title="Ko'proq menyular"
-            >
-              <MoreHorizontal className="h-4 w-4 stroke-[2.2]" />
-              <span>Menyu</span>
-            </button>
-          </div>
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={item.onClick}
+                  className={commonClass}
+                  aria-expanded={item.id === "menu" ? menuDrawerOpen : undefined}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={item.strokeWidth} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
         </div>
       </div>
     </>

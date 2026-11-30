@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { profileUpdateSchema } from "@/lib/validations";
 import { isPremiumTier } from "@/lib/utils";
+import { checkUsernameMarketplaceStatus } from "@/lib/premium-usernames";
 
 export async function GET(req: NextRequest) {
   try {
@@ -158,6 +159,29 @@ export async function PUT(request: NextRequest) {
 
     if (validated.verified === true && user.subscriptionTier !== "PRO" && user.subscriptionTier !== "BUSINESS") {
       return NextResponse.json({ error: "Verified badge is available on the PRO plan" }, { status: 403 });
+    }
+
+    if (validated.username) {
+      const cleanUsername = validated.username.trim().toLowerCase();
+      const status = await checkUsernameMarketplaceStatus(cleanUsername, user.id);
+
+      if (!status.available) {
+        return NextResponse.json({ error: status.message || "Username is unavailable" }, { status: 400 });
+      }
+      if (status.isPremium && !status.ownedByUser && !status.isCurrent) {
+        return NextResponse.json(
+          {
+            error: `"@${cleanUsername}" — noyob pullik username ($${status.price}). Uni biriktirish uchun avval xarid qiling.`,
+            isPremium: true,
+            price: status.price,
+            priceUzs: status.priceUzs,
+            tier: status.tier,
+          },
+          { status: 402 }
+        );
+      }
+
+      validated.username = cleanUsername;
     }
 
     const profile = await prisma.profile.update({

@@ -180,12 +180,12 @@ export function SpotifyMusicCard({
 
       {/* Body */}
       {enabled && (
-        <div className="space-y-5 p-5 sm:p-6 animate-in fade-in duration-200">
+        <div className="space-y-5 p-4 sm:p-6 animate-in fade-in duration-200">
           {/* Active Track Preview */}
           {trackUrl ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4">
-                <div className="flex items-center gap-3.5 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-3.5 sm:flex-nowrap sm:p-4">
+                <div className="flex min-w-0 flex-1 items-center gap-3.5">
                   <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-zinc-900 shadow-md">
                     {trackImage ? (
                       <Image
@@ -227,7 +227,8 @@ export function SpotifyMusicCard({
                   variant="outline"
                   size="sm"
                   onClick={handleRemoveTrack}
-                  className="shrink-0 text-red-500 hover:bg-red-500/10 hover:text-red-600 border-red-500/20"
+                  className="min-h-[44px] min-w-[44px] shrink-0 border-red-500/20 text-red-500 hover:bg-red-500/10 hover:text-red-600"
+                  aria-label="Remove profile music"
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>

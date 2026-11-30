@@ -12,9 +12,7 @@ import { useI18n } from "@/components/i18n-provider";
 import {
   Save,
   Check,
-  Type,
   Sliders,
-  Layers,
   Palette,
   Sparkles,
   ArrowLeft,
@@ -23,14 +21,8 @@ import {
   ChevronRight,
   Zap,
   Asterisk,
-  Smile,
-  Music,
-  User,
   Layout,
-  SlidersHorizontal,
-  Smartphone,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { HeaderLayoutCard } from "@/components/dashboard/header-layout-card";
 import { SpotifyMusicCard } from "@/components/dashboard/spotify-music-card";
@@ -179,6 +171,16 @@ const buttonStyles = [
   { id: "neon", label: "Neon Glow", radius: "9999px" },
 ];
 
+function normalizeHexColor(value: string, fallback = "#10b981"): string {
+  const clean = value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(clean)) return clean;
+  if (/^#[0-9a-fA-F]{3}$/.test(clean)) {
+    const [, r, g, b] = clean;
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return fallback;
+}
+
 function ColorField({
   label,
   value,
@@ -189,31 +191,33 @@ function ColorField({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
         <Label className="text-xs font-semibold text-foreground">{label}</Label>
-        <span className="font-mono text-[10px] uppercase text-text-secondary">{value}</span>
+        <span className="font-mono text-[10px] uppercase tabular-nums text-text-secondary">
+          {value}
+        </span>
       </div>
       <div className="flex items-center gap-2">
-        <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/80 shadow-xs">
+        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/80 shadow-xs">
           <input
             type="color"
-            value={value.startsWith("#") ? value : "#10b981"}
+            value={normalizeHexColor(value)}
             onChange={(e) => onChange(e.target.value)}
             aria-label={`${label} color picker`}
-            className="absolute -inset-2 h-14 w-14 cursor-pointer"
+            className="absolute -inset-2 h-16 w-16 cursor-pointer"
           />
         </div>
         <Input
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="#000000"
-          className="h-10 font-mono text-xs uppercase"
+          className="h-11 font-mono text-xs uppercase"
         />
       </div>
 
-      {/* Quick swatches */}
-      <div className="flex items-center gap-1.5 pt-1">
+      {/* Quick swatches (>= 36px touch-friendly buttons with flex-wrap for mobile) */}
+      <div className="flex flex-wrap items-center gap-2 pt-1">
         {quickSwatches.map((color) => {
           const isSelected = value.toLowerCase() === color.toLowerCase();
           return (
@@ -222,10 +226,12 @@ function ColorField({
               type="button"
               onClick={() => onChange(color)}
               title={color}
-              className={`h-5 w-5 shrink-0 rounded-full border transition-transform hover:scale-125 active:scale-95 ${isSelected
-                ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-background"
-                : "border-white/20"
-                }`}
+              aria-label={`Select color ${color}`}
+              className={`h-8 w-8 shrink-0 rounded-full border transition-transform active:scale-95 ${
+                isSelected
+                  ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-background scale-105"
+                  : "border-white/20 hover:scale-105"
+              }`}
               style={{ backgroundColor: color }}
             />
           );
@@ -283,7 +289,6 @@ export default function AppearanceEditorPage() {
 
   // Navigation view state: null = Main Menu; 'theme' | 'wallpaper' | 'buttons' | 'text' | 'colors' | 'header' | 'stickers' | 'footer'
   const [activeSection, setActiveSection] = useState<string | null>(null);
-  const [mobileView, setMobileView] = useState<"editor" | "live">("editor");
 
   const [backgroundColor, setBackgroundColor] = useState(theme?.backgroundColor || "#0d1117");
   const [backgroundType, setBackgroundType] = useState<
@@ -606,13 +611,7 @@ export default function AppearanceEditorPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             backgroundColor: overrideData.backgroundColor ?? backgroundColor,
-            backgroundType:
-              overrideData.backgroundType ??
-              (backgroundType === "video"
-                ? "video"
-                : backgroundType === "color"
-                  ? "color"
-                  : "gradient"),
+            backgroundType: overrideData.backgroundType ?? backgroundType,
             backgroundGradient: overrideData.backgroundGradient ?? backgroundGradient,
             backgroundVideo: overrideData.backgroundVideo ?? backgroundVideo,
             buttonStyle: overrideData.buttonStyle ?? buttonStyle,
@@ -841,104 +840,99 @@ export default function AppearanceEditorPage() {
 
   return (
     <>
-      {/* Mobile Live Design Studio - Phone Preview is ALWAYS visible while designing on Mobile */}
+      {/* Mobile & Portrait Tablet (< 1024px): Live Preview ALWAYS Visible + All 8 Studio Tools in Bottom Sheet */}
       <div className="block lg:hidden">
         <MobileLiveDesignStudio />
       </div>
 
-      {/* Desktop Appearance Studio - For larger screens */}
-      <div className="hidden lg:block mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
-      {/* Top Bar matching reference screenshot */}
-      <div className="mb-5 sm:mb-6 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {activeSection !== null && (
+      {/* Desktop & Landscape Tablet (>= 1024px): Full Studio Editor + Persistent Live Preview on Right */}
+      <div className="mx-auto hidden w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8 lg:block">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {activeSection !== null && (
+              <button
+                type="button"
+                onClick={() => setActiveSection(null)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card text-foreground shadow-xs transition-all hover:bg-surface/80 active:scale-95"
+                title={t.appearancePage.backToDesign}
+                aria-label={t.appearancePage.backToDesign}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+            )}
+            <h1 className="truncate text-2xl font-extrabold tracking-tight text-foreground lg:text-3xl">
+              {activeSection === null
+                ? t.appearancePage.title
+                : activeSection === "theme"
+                  ? t.appearancePage.sections.theme
+                  : activeSection === "wallpaper"
+                    ? t.appearancePage.sections.wallpaper
+                    : activeSection === "buttons"
+                      ? t.appearancePage.sections.buttons
+                      : activeSection === "text"
+                        ? t.appearancePage.sections.text
+                        : activeSection === "colors"
+                          ? t.appearancePage.sections.colors
+                          : activeSection === "header"
+                            ? t.appearancePage.sections.header
+                            : activeSection === "stickers"
+                              ? t.appearancePage.sections.stickers
+                              : t.appearancePage.sections.footer}
+            </h1>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={() => setActiveSection(null)}
-              className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card text-foreground transition-all hover:bg-surface/80 active:scale-95 shadow-xs"
-              title={t.appearancePage.backToDesign}
+              onClick={handleUndo}
+              disabled={historyIndex <= 0}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-muted/70 disabled:pointer-events-none disabled:opacity-30"
+              title={t.appearancePage.undo}
+              aria-label={t.appearancePage.undo}
             >
-              <ArrowLeft className="h-4 w-4" />
+              <Undo2 className="h-4 w-4" />
             </button>
-          )}
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground truncate">
-            {activeSection === null
-              ? t.appearancePage.title
-              : activeSection === "theme"
-                ? t.appearancePage.sections.theme
-                : activeSection === "wallpaper"
-                  ? t.appearancePage.sections.wallpaper
-                  : activeSection === "buttons"
-                    ? t.appearancePage.sections.buttons
-                    : activeSection === "text"
-                      ? t.appearancePage.sections.text
-                      : activeSection === "colors"
-                        ? t.appearancePage.sections.colors
-                        : activeSection === "header"
-                          ? t.appearancePage.sections.header
-                          : activeSection === "stickers"
-                            ? t.appearancePage.sections.stickers
-                            : t.appearancePage.sections.footer}
-          </h1>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={historyIndex >= history.length - 1}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-muted/70 disabled:pointer-events-none disabled:opacity-30"
+              title={t.appearancePage.redo}
+              aria-label={t.appearancePage.redo}
+            >
+              <Redo2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleCancel}
+              className="h-9 rounded-full border border-border/80 bg-card px-4 text-xs font-semibold text-foreground shadow-xs transition-all hover:bg-surface/70 active:scale-95"
+            >
+              {t.appearancePage.cancel}
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isSaving}
+              className="flex h-9 items-center gap-1.5 rounded-full bg-emerald-500 px-5 text-xs font-bold text-zinc-950 shadow-sm transition-all hover:bg-emerald-400 active:scale-95 disabled:opacity-60"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{isSaving ? t.appearancePage.saving : t.appearancePage.save}</span>
+            </button>
+          </div>
         </div>
 
-        {/* Undo, Redo, Cancel, Save action group */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Undo */}
-          <button
-            type="button"
-            onClick={handleUndo}
-            disabled={historyIndex <= 0}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-foreground/80 hover:bg-muted/70 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-            title={t.appearancePage.undo}
-          >
-            <Undo2 className="h-4 w-4" />
-          </button>
-
-          {/* Redo */}
-          <button
-            type="button"
-            onClick={handleRedo}
-            disabled={historyIndex >= history.length - 1}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-foreground/80 hover:bg-muted/70 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-            title={t.appearancePage.redo}
-          >
-            <Redo2 className="h-4 w-4" />
-          </button>
-
-          {/* Cancel */}
-          <button
-            type="button"
-            onClick={handleCancel}
-            className="rounded-full border border-border/80 bg-card px-3 sm:px-4 py-1.5 text-xs font-semibold text-foreground hover:bg-surface/70 active:scale-95 transition-all shadow-xs"
-          >
-            {t.appearancePage.cancel}
-          </button>
-
-          {/* Save (Purple pill matching reference #7c3aed) */}
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving}
-            className="rounded-full bg-[#7c3aed] hover:bg-[#6d28d9] px-4 sm:px-5 py-1.5 text-xs font-bold text-white shadow-md active:scale-95 transition-all flex items-center gap-1.5 disabled:opacity-60"
-          >
-            {isSaving ? t.appearancePage.saving : t.appearancePage.save}
-          </button>
-        </div>
-      </div>
-
-      {/* VIEW 1: MAIN DESIGN MENU (When activeSection === null) */}
+      {/* VIEW 1: MAIN DESIGN MENU */}
       {activeSection === null && (
-        <div className="space-y-6">
+        <div className="space-y-5 sm:space-y-6">
           {/* Top Theme Card */}
-          <div
+          <button
+            type="button"
             onClick={() => setActiveSection("theme")}
-            className="group flex items-center justify-between rounded-2xl border border-border/80 bg-card p-3 sm:p-4 shadow-xs hover:border-border hover:shadow-md transition-all duration-200 cursor-pointer active:scale-[0.99]"
+            className="group flex min-h-[64px] w-full items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-3.5 text-left shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-md active:scale-[0.985] sm:p-4"
           >
-            <div className="flex items-center gap-3.5">
-              {/* Thumbnail with theme background + "Aa" badge */}
+            <div className="flex min-w-0 flex-1 items-center gap-3.5">
               <div
-                className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 shadow-xs overflow-hidden"
+                className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 shadow-xs"
                 style={{
                   background:
                     backgroundType === "gradient"
@@ -950,18 +944,18 @@ export default function AppearanceEditorPage() {
                   Aa
                 </span>
               </div>
-              <span className="text-sm font-bold text-foreground sm:text-base">
+              <span className="truncate text-sm font-bold text-foreground sm:text-base">
                 {t.appearancePage.sections.theme}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-text-secondary">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <span className="max-w-[110px] truncate text-xs font-semibold text-text-secondary sm:max-w-none">
                 {activeThemeLabel}
               </span>
-              <ChevronRight className="h-5 w-5 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
+              <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
             </div>
-          </div>
+          </button>
 
           {/* Customize Section Subtitle */}
           <div>
@@ -969,15 +963,16 @@ export default function AppearanceEditorPage() {
               {t.appearancePage.customize}
             </h2>
 
-            {/* Stacked Menu Items */}
+            {/* Stacked Menu Items — all 7 sections always accessible on every device */}
             <div className="mt-3 space-y-2.5">
               {/* 1. Header & Layout */}
-              <div
+              <button
+                type="button"
                 onClick={() => setActiveSection("header")}
-                className="group flex items-center justify-between rounded-2xl border border-border/80 bg-card p-3 sm:p-3.5 shadow-xs hover:border-border hover:shadow-md transition-all duration-200 cursor-pointer active:scale-[0.99]"
+                className="group flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-3.5 text-left shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-md active:scale-[0.985]"
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/70 text-emerald-500 shadow-2xs overflow-hidden">
+                <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/70 bg-surface/70 text-emerald-500 shadow-2xs">
                     {profile?.avatarUrl ? (
                       <img
                         src={profile.avatarUrl}
@@ -988,13 +983,13 @@ export default function AppearanceEditorPage() {
                       <Layout className="h-5 w-5" />
                     )}
                   </div>
-                  <span className="text-sm font-semibold text-foreground sm:text-base">
+                  <span className="truncate text-sm font-semibold text-foreground sm:text-base">
                     {t.appearancePage.sections.header}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-zinc-800 dark:bg-zinc-700 px-2.5 py-0.5 text-[11px] font-bold text-white flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  <span className="flex items-center gap-1 rounded-full bg-zinc-800 px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-zinc-700">
                     <Zap className="h-2.5 w-2.5 fill-current text-amber-400" />
                     {profile?.layout === "hero"
                       ? "Hero"
@@ -1006,17 +1001,18 @@ export default function AppearanceEditorPage() {
                             ? "Shape"
                             : "Classic"}
                   </span>
-                  <ChevronRight className="h-5 w-5 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
+                  <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
                 </div>
-              </div>
+              </button>
 
               {/* 2. Wallpaper */}
-              <div
+              <button
+                type="button"
                 onClick={() => setActiveSection("wallpaper")}
-                className="group flex items-center justify-between rounded-2xl border border-border/80 bg-card p-3 sm:p-3.5 shadow-xs hover:border-border hover:shadow-md transition-all duration-200 cursor-pointer active:scale-[0.99]"
+                className="group flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-3.5 text-left shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-md active:scale-[0.985]"
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 shadow-2xs overflow-hidden relative">
+                <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                  <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 shadow-2xs">
                     {backgroundType === "image" && (backgroundImage || CURATED_WALLPAPERS[0].url) ? (
                       <img
                         src={backgroundImage || CURATED_WALLPAPERS[0].url}
@@ -1035,26 +1031,27 @@ export default function AppearanceEditorPage() {
                       />
                     )}
                   </div>
-                  <span className="text-sm font-semibold text-foreground sm:text-base">
+                  <span className="truncate text-sm font-semibold text-foreground sm:text-base">
                     {t.appearancePage.sections.wallpaper}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-zinc-800 dark:bg-zinc-700 px-2.5 py-0.5 text-[11px] font-bold text-white flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  <span className="flex items-center gap-1 rounded-full bg-zinc-800 px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-zinc-700">
                     <Zap className="h-2.5 w-2.5 fill-current text-amber-400" />
                     {wallpaperBadge}
                   </span>
-                  <ChevronRight className="h-5 w-5 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
+                  <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
                 </div>
-              </div>
+              </button>
 
               {/* 3. Buttons */}
-              <div
+              <button
+                type="button"
                 onClick={() => setActiveSection("buttons")}
-                className="group flex items-center justify-between rounded-2xl border border-border/80 bg-card p-3 sm:p-3.5 shadow-xs hover:border-border hover:shadow-md transition-all duration-200 cursor-pointer active:scale-[0.99]"
+                className="group flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-3.5 text-left shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-md active:scale-[0.985]"
               >
-                <div className="flex items-center gap-3.5">
+                <div className="flex min-w-0 flex-1 items-center gap-3.5">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/70 p-2 shadow-2xs">
                     <div
                       className="h-5 w-full border shadow-2xs"
@@ -1065,105 +1062,111 @@ export default function AppearanceEditorPage() {
                       }}
                     />
                   </div>
-                  <span className="text-sm font-semibold text-foreground sm:text-base">
+                  <span className="truncate text-sm font-semibold text-foreground sm:text-base">
                     {t.appearancePage.sections.buttons}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-zinc-800 dark:bg-zinc-700 px-2.5 py-0.5 text-[11px] font-bold text-white flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  <span className="flex items-center gap-1 rounded-full bg-zinc-800 px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-zinc-700">
                     <Zap className="h-2.5 w-2.5 fill-current text-amber-400" />
                     {buttonBadgeLabel}
                   </span>
-                  <ChevronRight className="h-5 w-5 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
+                  <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
                 </div>
-              </div>
+              </button>
 
               {/* 4. Text */}
-              <div
+              <button
+                type="button"
                 onClick={() => setActiveSection("text")}
-                className="group flex items-center justify-between rounded-2xl border border-border/80 bg-card p-3 sm:p-3.5 shadow-xs hover:border-border hover:shadow-md transition-all duration-200 cursor-pointer active:scale-[0.99]"
+                className="group flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-3.5 text-left shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-md active:scale-[0.985]"
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/70 text-foreground font-bold shadow-2xs">
+                <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/70 font-bold text-foreground shadow-2xs">
                     Aa
                   </div>
-                  <span className="text-sm font-semibold text-foreground sm:text-base">
+                  <span className="truncate text-sm font-semibold text-foreground sm:text-base">
                     {t.appearancePage.sections.text}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-text-secondary">
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  <span className="max-w-[95px] truncate text-xs font-semibold text-text-secondary sm:max-w-none">
                     {fontHeading}
                   </span>
-                  <ChevronRight className="h-5 w-5 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
+                  <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
                 </div>
-              </div>
+              </button>
 
               {/* 5. Colors */}
-              <div
+              <button
+                type="button"
                 onClick={() => setActiveSection("colors")}
-                className="group flex items-center justify-between rounded-2xl border border-border/80 bg-card p-3 sm:p-3.5 shadow-xs hover:border-border hover:shadow-md transition-all duration-200 cursor-pointer active:scale-[0.99]"
+                className="group flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-3.5 text-left shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-md active:scale-[0.985]"
               >
-                <div className="flex items-center gap-3.5">
+                <div className="flex min-w-0 flex-1 items-center gap-3.5">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/70 shadow-2xs">
-                    {/* Vertical two-tone split bar */}
                     <div className="flex h-6 w-3 overflow-hidden rounded-full border border-border/80 shadow-2xs">
-                      <div className="w-1/2 h-full" style={{ backgroundColor: buttonColor }} />
-                      <div className="w-1/2 h-full" style={{ backgroundColor: accentColor }} />
+                      <div className="h-full w-1/2" style={{ backgroundColor: buttonColor }} />
+                      <div className="h-full w-1/2" style={{ backgroundColor: accentColor }} />
                     </div>
                   </div>
-                  <span className="text-sm font-semibold text-foreground sm:text-base">
+                  <span className="truncate text-sm font-semibold text-foreground sm:text-base">
                     {t.appearancePage.sections.colors}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <ChevronRight className="h-5 w-5 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
+                <div className="flex shrink-0 items-center gap-2">
+                  <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
                 </div>
-              </div>
+              </button>
 
-              {/* 6. Stickers */}
-              <div
+              {/* 6. Stickers & Audio */}
+              <button
+                type="button"
                 onClick={() => setActiveSection("stickers")}
-                className="group flex items-center justify-between rounded-2xl border border-border/80 bg-card p-3 sm:p-3.5 shadow-xs hover:border-border hover:shadow-md transition-all duration-200 cursor-pointer active:scale-[0.99]"
+                className="group flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-3.5 text-left shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-md active:scale-[0.985]"
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/70 shadow-2xs overflow-hidden">
+                <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/70 bg-surface/70 shadow-2xs">
                     {renderStickerById(stickerId || "big_sale", stickerUrl, 36)}
                   </div>
-                  <span className="text-sm font-semibold text-foreground sm:text-base">
+                  <span className="truncate text-sm font-semibold text-foreground sm:text-base">
                     {t.appearancePage.sections.stickers}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-text-secondary">
-                    {t.appearancePage.decoratePage}
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  <span className="hidden text-xs font-semibold text-text-secondary min-[360px]:inline">
+                    {stickersEnabled || spotifyMusicEnabled ? "Faol" : t.appearancePage.decoratePage}
                   </span>
-                  <ChevronRight className="h-5 w-5 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
+                  <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
                 </div>
-              </div>
+              </button>
 
               {/* 7. Footer */}
-              <div
+              <button
+                type="button"
                 onClick={() => setActiveSection("footer")}
-                className="group flex items-center justify-between rounded-2xl border border-border/80 bg-card p-3 sm:p-3.5 shadow-xs hover:border-border hover:shadow-md transition-all duration-200 cursor-pointer active:scale-[0.99]"
+                className="group flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-3.5 text-left shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-md active:scale-[0.985]"
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/70 text-foreground font-bold shadow-2xs">
+                <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/70 font-bold text-foreground shadow-2xs">
                     <Asterisk className="h-5 w-5" />
                   </div>
-                  <span className="text-sm font-semibold text-foreground sm:text-base">
+                  <span className="truncate text-sm font-semibold text-foreground sm:text-base">
                     {t.appearancePage.sections.footer}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <ChevronRight className="h-5 w-5 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  <span className="hidden text-xs font-semibold text-text-secondary min-[360px]:inline">
+                    {animationsEnabled ? "Animatsiya faol" : "Oddiy"}
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary/70 transition-transform group-hover:translate-x-0.5" />
                 </div>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -1749,8 +1752,8 @@ export default function AppearanceEditorPage() {
         <div className="space-y-6">
           <Card className="overflow-hidden p-0">
             <div className="divide-y divide-border/70">
-              <div className="flex items-center justify-between gap-4 p-5 sm:px-6">
-                <div>
+              <div className="flex items-center justify-between gap-4 p-4 sm:px-6 sm:py-5">
+                <div className="min-w-0 flex-1">
                   <h4 className="text-[13px] font-bold text-foreground">
                     Smooth entrance animations
                   </h4>
@@ -1760,6 +1763,7 @@ export default function AppearanceEditorPage() {
                 </div>
                 <Switch
                   checked={animationsEnabled}
+                  className="shrink-0"
                   onCheckedChange={(val) => {
                     setAnimationsEnabled(val);
                     updateTheme({ animationsEnabled: val });
@@ -1768,8 +1772,8 @@ export default function AppearanceEditorPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-4 p-5 sm:px-6">
-                <div>
+              <div className="flex items-center justify-between gap-4 p-4 sm:px-6 sm:py-5">
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 className="text-[13px] font-bold text-foreground">
                       BioSpace branding footer
@@ -1790,6 +1794,7 @@ export default function AppearanceEditorPage() {
                 </div>
                 <Switch
                   checked={showBranding}
+                  className="shrink-0"
                   disabled={subscriptionTier !== "PRO"}
                   onCheckedChange={(val) => {
                     setShowBranding(val);

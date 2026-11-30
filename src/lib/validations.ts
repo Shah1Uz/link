@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isValidSecureUrl } from "./utils";
 
-export const usernameRegex = /^[a-zA-Z0-9_-]{3,30}$/;
+export const usernameRegex = /^[a-zA-Z0-9_-]{2,30}$/;
 
 export const RESERVED_USERNAMES = [
   "admin",
@@ -40,6 +40,9 @@ export const RESERVED_USERNAMES = [
   "users",
   "team",
   "teams",
+  "usernames",
+  "discover",
+  "explore",
 ];
 
 export function isReservedUsername(username: string): boolean {
@@ -48,7 +51,7 @@ export function isReservedUsername(username: string): boolean {
 
 export const usernameSchema = z
   .string()
-  .min(3, "Username must be at least 3 characters")
+  .min(2, "Username must be at least 2 characters")
   .max(30, "Username must be under 30 characters")
   .regex(usernameRegex, "Only letters, numbers, underscores, and hyphens are allowed")
   .refine((val) => !isReservedUsername(val), {

@@ -127,7 +127,7 @@ export function TypographyStudio({
         </div>
 
         {/* Dynamic Display of Current NIK in selected font */}
-        <div className="mt-5 rounded-2xl border border-white/10 bg-black/40 p-6 text-center backdrop-blur-md">
+        <div className="mt-5 rounded-2xl border border-white/10 bg-black/40 p-4 text-center backdrop-blur-md sm:p-6">
           <div className="mx-auto flex flex-col items-center justify-center">
             {avatarUrl ? (
               <img
@@ -151,7 +151,7 @@ export function TypographyStudio({
               {displayText}
             </div>
 
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-400">
                 <Check className="h-3.5 w-3.5" />
                 {activeFontMeta.name}
@@ -164,7 +164,7 @@ export function TypographyStudio({
         </div>
 
         {/* Quick test text input */}
-        <div className="mt-4 flex flex-col sm:flex-row items-center gap-2">
+        <div className="mt-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
           <Label className="text-xs text-text-secondary whitespace-nowrap shrink-0">
             Sinov matni (Test Text):
           </Label>
@@ -297,12 +297,12 @@ export function TypographyStudio({
       </div>
 
       {/* 4. TEXT & ACCENT COLOR PICKERS */}
-      <div className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-xs space-y-5">
+      <div className="space-y-5 rounded-2xl border border-border/80 bg-card p-4 shadow-xs sm:p-6">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-pink-500/15 text-pink-500">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-pink-500/15 text-pink-500">
             <Palette className="h-4 w-4" />
           </span>
-          <div>
+          <div className="min-w-0">
             <h4 className="text-sm font-bold text-foreground">
               Matn va Urg&apos;u Ranglari (Text Colors)
             </h4>
@@ -314,74 +314,76 @@ export function TypographyStudio({
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {/* Heading / NIK Color */}
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <Label className="text-xs font-semibold text-foreground">
               Nik va Sarlavha Rangi (Heading & NIK Color)
             </Label>
             <div className="flex items-center gap-2">
               <input
                 type="color"
-                value={textColor}
+                value={/^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : "#ffffff"}
                 onChange={(e) => onTextColorChange(e.target.value)}
-                className="h-10 w-12 rounded-xl border border-border cursor-pointer bg-transparent"
+                className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border border-border bg-transparent"
               />
               <Input
                 value={textColor}
                 onChange={(e) => onTextColorChange(e.target.value)}
-                className="h-10 font-mono text-xs uppercase"
+                className="h-11 font-mono text-xs uppercase"
               />
             </div>
             {/* Quick swatches */}
-            <div className="flex items-center gap-1.5 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               {QUICK_COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => onTextColorChange(c)}
-                  className={`h-5 w-5 rounded-full border transition-transform hover:scale-125 ${
+                  className={`h-8 w-8 rounded-full border transition-transform active:scale-95 ${
                     textColor.toLowerCase() === c.toLowerCase()
-                      ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-background"
-                      : "border-white/20"
+                      ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-background scale-105"
+                      : "border-white/20 hover:scale-105"
                   }`}
                   style={{ backgroundColor: c }}
                   title={c}
+                  aria-label={`Select text color ${c}`}
                 />
               ))}
             </div>
           </div>
 
           {/* Accent Color */}
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <Label className="text-xs font-semibold text-foreground">
               Urg&apos;u va Nishon Rangi (Accent & Verified Badge)
             </Label>
             <div className="flex items-center gap-2">
               <input
                 type="color"
-                value={accentColor}
+                value={/^#[0-9a-fA-F]{6}$/.test(accentColor) ? accentColor : "#10b981"}
                 onChange={(e) => onAccentColorChange(e.target.value)}
-                className="h-10 w-12 rounded-xl border border-border cursor-pointer bg-transparent"
+                className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border border-border bg-transparent"
               />
               <Input
                 value={accentColor}
                 onChange={(e) => onAccentColorChange(e.target.value)}
-                className="h-10 font-mono text-xs uppercase"
+                className="h-11 font-mono text-xs uppercase"
               />
             </div>
             {/* Quick swatches */}
-            <div className="flex items-center gap-1.5 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               {QUICK_COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => onAccentColorChange(c)}
-                  className={`h-5 w-5 rounded-full border transition-transform hover:scale-125 ${
+                  className={`h-8 w-8 rounded-full border transition-transform active:scale-95 ${
                     accentColor.toLowerCase() === c.toLowerCase()
-                      ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-background"
-                      : "border-white/20"
+                      ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-background scale-105"
+                      : "border-white/20 hover:scale-105"
                   }`}
                   style={{ backgroundColor: c }}
                   title={c}
+                  aria-label={`Select accent color ${c}`}
                 />
               ))}
             </div>

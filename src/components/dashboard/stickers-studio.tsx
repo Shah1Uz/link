@@ -250,8 +250,8 @@ export function StickersStudio({
         <div className="p-5 sm:p-6 space-y-6">
           {/* INTERACTIVE DRAG-AND-DROP CANVAS */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Label className="text-xs font-bold uppercase tracking-wider text-text-secondary flex items-center gap-1.5">
                   <Move className="h-3.5 w-3.5 text-emerald-500" />
                   <span>Interactive Drag & Drop Canvas</span>
@@ -261,7 +261,7 @@ export function StickersStudio({
                 </span>
               </div>
 
-              <span className="font-mono text-xs font-bold text-text-secondary">
+              <span className="font-mono text-xs font-bold tabular-nums text-text-secondary">
                 X: {stickerPosX}% • Y: {stickerPosY}%
               </span>
             </div>
@@ -436,7 +436,7 @@ export function StickersStudio({
 
           {/* Curated Sticker Library */}
           <div className="space-y-3 border-t border-border/70 pt-5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Label className="text-xs font-bold uppercase tracking-wider text-text-secondary">
                 Choose a Sticker
               </Label>
@@ -446,9 +446,9 @@ export function StickersStudio({
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
                 isLoading={isUploading}
-                className="h-7 gap-1.5 rounded-lg text-xs"
+                className="min-h-[40px] gap-1.5 rounded-xl px-3 text-xs"
               >
-                <Upload className="h-3 w-3" />
+                <Upload className="h-3.5 w-3.5" />
                 <span>Upload custom</span>
               </Button>
             </div>
@@ -489,15 +489,23 @@ export function StickersStudio({
                 );
               })}
 
-              {/* Custom Uploaded Sticker item if exists */}
+              {/* Custom Uploaded Sticker item if exists (div[role=button] prevents invalid nested <button>) */}
               {stickerUrl && (
-                <button
-                  type="button"
+                <div
+                  role="button"
+                  tabIndex={0}
                   onClick={() => {
                     onStickerIdChange("custom");
                     if (!enabled) onEnabledChange(true);
                   }}
-                  className={`group relative flex flex-col items-center justify-center rounded-2xl border p-4 transition-all duration-200 ease-out-soft active:scale-[0.98] ${
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onStickerIdChange("custom");
+                      if (!enabled) onEnabledChange(true);
+                    }
+                  }}
+                  className={`group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border p-4 transition-all duration-200 ease-out-soft active:scale-[0.98] ${
                     stickerId === "custom"
                       ? "border-2 border-emerald-500 bg-emerald-500/[0.08] shadow-[0_0_20px_rgba(16,185,129,0.22)] ring-1 ring-emerald-400/40"
                       : "border-border/80 bg-surface/30 hover:border-border hover:bg-surface/60"
@@ -511,10 +519,11 @@ export function StickersStudio({
                       onStickerIdChange("big_sale");
                       toast.info("Maxsus stiker olib tashlandi");
                     }}
-                    className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-colors"
+                    className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-red-500/10 text-red-500 transition-colors hover:bg-red-500 hover:text-white"
                     title="Olib tashlash"
+                    aria-label="Maxsus stikerni olib tashlash"
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
 
                   <div className="flex h-16 w-16 items-center justify-center transition-transform group-hover:scale-110">
@@ -528,7 +537,7 @@ export function StickersStudio({
                   <span className="mt-2 text-center text-xs font-semibold text-foreground">
                     Custom Sticker
                   </span>
-                </button>
+                </div>
               )}
             </div>
           </div>
@@ -600,7 +609,7 @@ export function StickersStudio({
                       key={rot.id}
                       type="button"
                       onClick={() => onRotationChange(rot.id)}
-                      className={`rounded-xl border py-2 text-center text-xs transition-all ${
+                      className={`min-h-[44px] rounded-xl border py-2 text-center text-xs transition-all ${
                         isSelected
                           ? "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 shadow-xs font-bold"
                           : "border-border/80 bg-surface/30 text-text-secondary hover:text-foreground hover:bg-surface/60 font-semibold"
@@ -616,7 +625,7 @@ export function StickersStudio({
 
           {/* Optional Click Action URL */}
           <div className="space-y-2 border-t border-border/70 pt-5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               <Label className="text-xs font-bold uppercase tracking-wider text-text-secondary">
                 Click Action Link (Optional)
               </Label>

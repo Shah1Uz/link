@@ -17,6 +17,7 @@ import {
   ShoppingBag,
   LifeBuoy,
   Globe,
+  AtSign,
   X,
   ChevronRight,
 } from "lucide-react";
@@ -64,6 +65,7 @@ const navGroups: { label: string; items: AdminNavItem[] }[] = [
       },
       { href: "/admin/templates", label: "Templates", icon: LayoutTemplate },
       { href: "/admin/marketplace", label: "Marketplace", icon: ShoppingBag },
+      { href: "/admin/usernames", label: "Username Store", icon: AtSign },
     ],
   },
   {

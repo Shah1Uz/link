@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { usernameRegex } from "@/lib/validations";
+import { checkUsernameMarketplaceStatus } from "@/lib/premium-usernames";
 
 export async function POST(request: NextRequest) {
   try {
@@ -26,13 +27,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid username format" }, { status: 400 });
     }
 
-    // Check if another profile uses this username
-    const existing = await prisma.profile.findUnique({
-      where: { username: cleanUsername },
-    });
-
-    if (existing && existing.userId !== user.id) {
-      return NextResponse.json({ error: "Username is already taken" }, { status: 400 });
+    const usernameStatus = await checkUsernameMarketplaceStatus(cleanUsername, user.id);
+    if (!usernameStatus.available) {
+      return NextResponse.json({ error: usernameStatus.message || "Username is already taken" }, { status: 400 });
+    }
+    if (usernameStatus.isPremium && !usernameStatus.ownedByUser && !usernameStatus.isCurrent) {
+      return NextResponse.json(
+        {
+          error: `"@${cleanUsername}" noyob pullik username ($${usernameStatus.price}). Avval bepul manzil tanlang yoki Do'kondan xarid qiling.`,
+          isPremium: true,
+          price: usernameStatus.price,
+          priceUzs: usernameStatus.priceUzs,
+          tier: usernameStatus.tier,
+        },
+        { status: 402 }
+      );
     }
 
     // Upsert Profile

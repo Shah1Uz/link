@@ -447,7 +447,7 @@ export function WallpaperStudio({
         className="hidden"
       />
 
-      <Card className="overflow-hidden border border-border/80 bg-card p-5 sm:p-6 shadow-xs">
+      <Card className="overflow-hidden border border-border/80 bg-card p-4 sm:p-6 shadow-xs">
         {/* SECTION 1: Wallpaper style (Matching Reference Exactly) */}
         <div className="space-y-3">
           <h3 className="text-sm font-bold tracking-tight text-foreground">
@@ -503,7 +503,7 @@ export function WallpaperStudio({
         {backgroundType === "gradient" && (
           <div className="mt-6 border-t border-border/70 pt-5 space-y-6">
             {/* 1. Gradient style row: Custom vs Pre-made */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h4 className="text-sm font-bold text-foreground">
                 Gradient style
               </h4>
@@ -516,7 +516,7 @@ export function WallpaperStudio({
                     const newGrad = buildGradientCSS(activeGradientColor, activeGradientDir);
                     onBackgroundGradientChange(newGrad);
                   }}
-                  className={`rounded-full px-5 py-2 text-xs font-bold transition-all ${activeGradientStyle === "custom"
+                  className={`min-h-[40px] rounded-full px-4 py-2 text-xs font-bold transition-all sm:px-5 ${activeGradientStyle === "custom"
                     ? "border-2 border-zinc-950 dark:border-white ring-1 ring-black/10 dark:ring-white/10 bg-card text-foreground shadow-xs font-extrabold"
                     : "border border-border/80 bg-surface/40 text-text-secondary hover:text-foreground hover:bg-surface/70 font-semibold"
                     }`}
@@ -528,7 +528,7 @@ export function WallpaperStudio({
                   onClick={() => {
                     onGradientStyleChange?.("premade");
                   }}
-                  className={`rounded-full px-5 py-2 text-xs font-bold transition-all ${activeGradientStyle === "premade"
+                  className={`min-h-[40px] rounded-full px-4 py-2 text-xs font-bold transition-all sm:px-5 ${activeGradientStyle === "premade"
                     ? "border-2 border-zinc-950 dark:border-white ring-1 ring-black/10 dark:ring-white/10 bg-card text-foreground shadow-xs font-extrabold"
                     : "border border-border/80 bg-surface/40 text-text-secondary hover:text-foreground hover:bg-surface/70 font-semibold"
                     }`}
@@ -542,37 +542,35 @@ export function WallpaperStudio({
             {activeGradientStyle === "custom" && (
               <>
                 {/* 2. Gradient color row with color swatch and HEX text */}
-                <div className="flex items-center justify-between border-t border-border/70 pt-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-5">
                   <h4 className="text-sm font-bold text-foreground">
                     Gradient color
                   </h4>
 
-                  <div className="relative">
-                    <label
-                      htmlFor="gradCustomPicker"
-                      className="group flex cursor-pointer items-center gap-2 rounded-2xl border border-border/80 bg-card px-3.5 py-2 shadow-xs transition-all hover:border-zinc-950 dark:hover:border-white hover:shadow-md"
-                    >
-                      <span
-                        className="h-6 w-6 rounded-lg border border-black/15 shadow-inner transition-transform group-hover:scale-105"
-                        style={{ backgroundColor: activeGradientColor }}
-                      />
-                      <span className="font-mono text-xs font-bold uppercase text-foreground">
-                        {activeGradientColor}
-                      </span>
-                    </label>
+                  <label
+                    htmlFor="gradCustomPicker"
+                    className="group relative flex min-h-[44px] cursor-pointer items-center gap-2 overflow-hidden rounded-2xl border border-border/80 bg-card px-3.5 py-2 shadow-xs transition-all hover:border-zinc-950 dark:hover:border-white hover:shadow-md"
+                  >
+                    <span
+                      className="h-6 w-6 rounded-lg border border-black/15 shadow-inner transition-transform group-hover:scale-105"
+                      style={{ backgroundColor: activeGradientColor }}
+                    />
+                    <span className="font-mono text-xs font-bold uppercase text-foreground">
+                      {activeGradientColor}
+                    </span>
                     <input
                       id="gradCustomPicker"
                       type="color"
-                      value={activeGradientColor}
+                      value={activeGradientColor.startsWith("#") ? activeGradientColor : "#778a00"}
                       onChange={(e) => {
                         const newColor = e.target.value;
                         onGradientColorChange?.(newColor);
                         const newGrad = buildGradientCSS(newColor, activeGradientDir);
                         onBackgroundGradientChange(newGrad);
                       }}
-                      className="sr-only"
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                     />
-                  </div>
+                  </label>
                 </div>
 
                 {/* 3. Gradient direction: Linear up, Linear down, Radial */}
@@ -705,8 +703,8 @@ export function WallpaperStudio({
         {/* SECTION 2-B: IMAGE BACKGROUND CONTROLS (Matching User Screenshot 2) */}
         {(backgroundType === "image" || backgroundType === "blur") && (
           <div className="mt-6 border-t border-border/70 pt-5">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <h4 className="text-sm font-bold text-foreground">
                   Background image
                 </h4>
@@ -716,7 +714,7 @@ export function WallpaperStudio({
               </div>
 
               {/* Image thumbnail with Pencil edit button */}
-              <div className="relative">
+              <div className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
@@ -870,8 +868,8 @@ export function WallpaperStudio({
         {/* SECTION 2-C: FILL (SOLID COLOR) CONTROLS */}
         {backgroundType === "color" && (
           <div className="mt-6 border-t border-border/70 pt-5 space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <h4 className="text-sm font-bold text-foreground">
                   Solid Color
                 </h4>
@@ -880,31 +878,29 @@ export function WallpaperStudio({
                 </p>
               </div>
 
-              <div className="relative">
-                <label
-                  htmlFor="fillColorPicker"
-                  className="group flex cursor-pointer items-center gap-2 rounded-2xl border border-border/80 bg-card px-3.5 py-2 shadow-xs transition-all hover:border-zinc-950 dark:hover:border-white hover:shadow-md"
-                >
-                  <span
-                    className="h-6 w-6 rounded-lg border border-black/15 shadow-inner transition-transform group-hover:scale-105"
-                    style={{ backgroundColor: backgroundColor || "#65a30d" }}
-                  />
-                  <span className="font-mono text-xs font-bold uppercase text-foreground">
-                    {backgroundColor || "#65A30D"}
-                  </span>
-                </label>
+              <label
+                htmlFor="fillColorPicker"
+                className="group relative flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-2xl border border-border/80 bg-card px-3.5 py-2 shadow-xs transition-all hover:border-zinc-950 dark:hover:border-white hover:shadow-md"
+              >
+                <span
+                  className="h-6 w-6 rounded-lg border border-black/15 shadow-inner transition-transform group-hover:scale-105"
+                  style={{ backgroundColor: backgroundColor || "#65a30d" }}
+                />
+                <span className="font-mono text-xs font-bold uppercase text-foreground">
+                  {backgroundColor || "#65A30D"}
+                </span>
                 <input
                   id="fillColorPicker"
                   type="color"
-                  value={backgroundColor || "#65a30d"}
+                  value={backgroundColor.startsWith("#") ? backgroundColor : "#65a30d"}
                   onChange={(e) => onBackgroundColorChange(e.target.value)}
-                  className="sr-only"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 />
-              </div>
+              </label>
             </div>
 
             {/* Curated quick color swatches */}
-            <div className="flex flex-wrap gap-2 pt-1 border-t border-border/70 pt-4">
+            <div className="flex flex-wrap gap-2.5 border-t border-border/70 pt-4">
               {[
                 "#65a30d",
                 "#000000",
@@ -922,7 +918,7 @@ export function WallpaperStudio({
                   key={c}
                   type="button"
                   onClick={() => onBackgroundColorChange(c)}
-                  className={`h-7 w-7 rounded-full border border-black/10 transition-transform active:scale-95 ${backgroundColor.toLowerCase() === c.toLowerCase()
+                  className={`h-8 w-8 rounded-full border border-black/10 transition-transform active:scale-95 ${backgroundColor.toLowerCase() === c.toLowerCase()
                     ? "ring-2 ring-zinc-950 dark:ring-white ring-offset-2 scale-110"
                     : "hover:scale-105"
                     }`}
@@ -1009,8 +1005,8 @@ export function WallpaperStudio({
         {/* SECTION 2-E: VIDEO CONTROLS */}
         {backgroundType === "video" && (
           <div className="mt-6 border-t border-border/70 pt-5 space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <h4 className="text-sm font-bold text-foreground">
                   Background video
                 </h4>
@@ -1020,7 +1016,7 @@ export function WallpaperStudio({
               </div>
 
               {/* Video thumbnail with Pencil edit button */}
-              <div className="relative">
+              <div className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowVideoModal(true)}
@@ -1055,22 +1051,22 @@ export function WallpaperStudio({
             </div>
 
             {/* Video status bar with Change & Remove buttons */}
-            <div className="flex items-center justify-between rounded-2xl border border-border/80 bg-surface/40 p-3">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-border/80 bg-surface/40 p-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <VideoIcon className="h-4 w-4" />
                 </span>
-                <span className="text-xs font-semibold text-foreground truncate max-w-[170px] sm:max-w-[280px]">
+                <span className="truncate text-xs font-semibold text-foreground">
                   {backgroundVideo ? (backgroundVideo.split("/").pop() || "Video faol") : "Video tanlanmagan"}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setShowVideoModal(true)}
-                  className="h-8 gap-1.5 text-xs font-bold rounded-xl"
+                  className="min-h-[40px] gap-1.5 rounded-xl text-xs font-bold"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   O&apos;zgartirish
@@ -1084,7 +1080,7 @@ export function WallpaperStudio({
                       onBackgroundVideoChange?.(null);
                       toast.info("Video olib tashlandi");
                     }}
-                    className="h-8 text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 rounded-xl"
+                    className="min-h-[40px] rounded-xl text-xs text-rose-500 hover:bg-rose-500/10 hover:text-rose-600"
                   >
                     O&apos;chirish
                   </Button>
@@ -1145,25 +1141,26 @@ export function WallpaperStudio({
       {/* MODAL: Select wallpaper video (Exact match to User Screenshot) */}
       {showVideoModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in duration-150">
-          <div className="relative w-full max-w-lg max-h-[90vh] overflow-hidden rounded-3xl border border-border/80 bg-background shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col">
+          <div className="relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-border/80 bg-background shadow-2xl animate-in zoom-in-95 duration-150">
             {/* Header matching screenshot */}
             <div className="relative flex shrink-0 items-center justify-between border-b border-border/70 px-4 py-3 sm:px-6 sm:py-4">
-              <div className="w-8 sm:w-9" /> {/* Spacer for optical center */}
-              <h3 className="text-sm sm:text-base font-bold text-foreground text-center">
+              <div className="w-11" /> {/* Spacer for optical center */}
+              <h3 className="text-center text-sm font-bold text-foreground sm:text-base">
                 Select wallpaper video
               </h3>
               <button
                 type="button"
                 onClick={() => setShowVideoModal(false)}
-                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 transition-colors hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                 title="Yopish"
+                aria-label="Yopish"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Body */}
-            <div className="max-h-[80vh] overflow-y-auto p-5 space-y-4">
+            <div className="flex-1 space-y-4 overflow-y-auto p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5">
               {/* Row 1: Upload your own - Identical to user reference */}
               <button
                 type="button"

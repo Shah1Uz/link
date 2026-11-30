@@ -22,6 +22,7 @@ import {
   ShoppingBag,
   Calendar,
   Globe,
+  AtSign,
   Music,
   LogOut,
   HelpCircle,
@@ -80,6 +81,7 @@ export const DASHBOARD_NAV_GROUPS: DashboardNavGroup[] = [
       { href: "/dashboard/bookings", label: "Bookings", icon: Calendar, badge: "NEW" },
       { href: "/dashboard/store", label: "Store", icon: ShoppingBag, badge: "SHOP" },
       { href: "/dashboard/domains", label: "Domains", icon: Globe, badge: "PRO" },
+      { href: "/dashboard/usernames", label: "Username Store", icon: AtSign, badge: "RARE" },
     ],
   },
   {
@@ -105,6 +107,7 @@ const BADGE_STYLES = {
   PRO: "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
   AI: "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300",
   SHOP: "border-cyan-500/25 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
+  RARE: "border-amber-400/35 bg-gradient-to-r from-amber-500/15 to-yellow-500/10 text-amber-700 dark:text-amber-300",
 } as const;
 
 export function DashboardNavList({
@@ -138,6 +141,7 @@ export function DashboardNavList({
     "/dashboard/bookings": t.sidebar.items.bookings,
     "/dashboard/store": t.sidebar.items.store,
     "/dashboard/domains": t.sidebar.items.domains,
+    "/dashboard/usernames": t.sidebar.items.usernames,
     "/dashboard/ai": t.sidebar.items.ai,
     "/dashboard/settings": t.sidebar.items.settings,
   };

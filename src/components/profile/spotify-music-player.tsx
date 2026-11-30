@@ -473,7 +473,7 @@ export function SpotifyMusicPlayer({ theme }: SpotifyMusicPlayerProps) {
     <aside
       aria-label="Spotify music player"
       className={cn(
-        "fixed bottom-4 right-4 z-40 max-w-[calc(100vw-2rem)] transition-all duration-300 ease-out-expo font-sans antialiased",
+        "fixed bottom-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] right-4 z-40 max-w-[calc(100vw-2rem)] transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none font-sans antialiased",
         isExpanded ? "w-[340px]" : "w-auto"
       )}
     >
@@ -700,7 +700,7 @@ export function SpotifyMusicPlayer({ theme }: SpotifyMusicPlayerProps) {
                 type="button"
                 onClick={togglePlay}
                 className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-full font-bold shadow-md transition-all duration-200 hover:scale-105 active:scale-95",
+                  "flex h-11 w-11 items-center justify-center rounded-full font-bold shadow-md transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:transition-none",
                   isPlaying
                     ? "bg-zinc-800 text-emerald-400 border border-emerald-500/40"
                     : "bg-gradient-to-r from-emerald-500 to-teal-400 text-zinc-950 shadow-emerald-500/25"
@@ -717,10 +717,10 @@ export function SpotifyMusicPlayer({ theme }: SpotifyMusicPlayerProps) {
               <button
                 type="button"
                 onClick={() => setIsDismissed(true)}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-400 transition-colors duration-150 hover:bg-white/10 hover:text-white active:scale-[0.97] motion-reduce:transition-none"
                 title="Yopish"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
           </div>

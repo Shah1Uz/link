@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
 import { isEmailInAdminAllowlist } from "@/lib/auth";
 import { usernameRegex } from "@/lib/validations";
+import { checkUsernameMarketplaceStatus } from "@/lib/premium-usernames";
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,18 +31,31 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "An account with this email already exists." }, { status: 400 });
     }
 
-    // Check optional username availability
+    // Check optional username availability & rare username paywall
     let cleanUsername = "";
     if (username && typeof username === "string" && username.trim().length > 0) {
       cleanUsername = username.trim().toLowerCase();
       if (!usernameRegex.test(cleanUsername)) {
-        return NextResponse.json({ error: "Username can only contain letters, numbers, underscores, and hyphens (3-30 chars)." }, { status: 400 });
+        return NextResponse.json(
+          { error: "Username can only contain letters, numbers, underscores, and hyphens (2-30 chars)." },
+          { status: 400 }
+        );
       }
-      const existingProfile = await prisma.profile.findUnique({
-        where: { username: cleanUsername },
-      });
-      if (existingProfile) {
-        return NextResponse.json({ error: "This username is already taken. Please choose another." }, { status: 400 });
+      const status = await checkUsernameMarketplaceStatus(cleanUsername, null);
+      if (!status.available) {
+        return NextResponse.json({ error: status.message || "This username is already taken." }, { status: 400 });
+      }
+      if (status.isPremium) {
+        return NextResponse.json(
+          {
+            error: `"@${cleanUsername}" noyob pullik username ($${status.price}). Avval oddiy bepul username bilan ro'yxatdan o'ting, so'ng Do'kondan xarid qiling.`,
+            isPremium: true,
+            price: status.price,
+            priceUzs: status.priceUzs,
+            tier: status.tier,
+          },
+          { status: 402 }
+        );
       }
     }
 

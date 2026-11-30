@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Sparkles,
@@ -23,6 +24,7 @@ import {
   LayoutTemplate,
   PartyPopper,
   Loader2,
+  Crown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -151,8 +153,20 @@ export default function OnboardingPage() {
 
   // Form State
   const [username, setUsername] = useState("");
-  const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "valid" | "invalid">("idle");
+  const [usernameStatus, setUsernameStatus] = useState<
+    "idle" | "checking" | "valid" | "premium" | "invalid"
+  >("idle");
   const [usernameMessage, setUsernameMessage] = useState("");
+  const [usernameMeta, setUsernameMeta] = useState<{
+    available: boolean;
+    isPremium: boolean;
+    ownedByUser: boolean;
+    price: number;
+    priceUzs: number;
+    tier: string | null;
+    category: string | null;
+    message: string;
+  } | null>(null);
 
   const [category, setCategory] = useState("CREATOR");
   const [displayName, setDisplayName] = useState("");
@@ -181,36 +195,60 @@ export default function OnboardingPage() {
 
   // Check username debounce
   useEffect(() => {
-    if (!username || username.length < 3) {
+    if (!username || username.length < 2) {
       setUsernameStatus("idle");
       setUsernameMessage("");
+      setUsernameMeta(null);
       return;
     }
 
+    let cancelled = false;
     const timer = setTimeout(async () => {
       setUsernameStatus("checking");
       try {
         const res = await fetch(`/api/profile/check-username?username=${encodeURIComponent(username)}`);
         const data = await res.json();
+        if (cancelled) return;
+        setUsernameMeta(data);
         if (data.available) {
-          setUsernameStatus("valid");
-          setUsernameMessage("Username is available!");
+          if (data.isPremium && !data.ownedByUser) {
+            setUsernameStatus("premium");
+            setUsernameMessage(data.message || "Noyob pullik username");
+          } else {
+            setUsernameStatus("valid");
+            setUsernameMessage(
+              data.ownedByUser
+                ? "Sizga tegishli noyob username — bepul faollashtiriladi!"
+                : "Username bo'sh va bepul!"
+            );
+          }
         } else {
           setUsernameStatus("invalid");
-          setUsernameMessage(data.message || "Username is unavailable");
+          setUsernameMessage(data.message || "Bu username band qilingan");
         }
       } catch {
+        if (cancelled) return;
         setUsernameStatus("invalid");
-        setUsernameMessage("Error verifying availability");
+        setUsernameMeta(null);
+        setUsernameMessage("Tekshirishda xatolik yuz berdi");
       }
-    }, 400);
+    }, 350);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [username]);
 
   const handleNext = () => {
+    if (currentStep === 2 && usernameStatus === "premium") {
+      toast.error(
+        `@${username} noyob pullik username ($${usernameMeta?.price ?? 0}). Boshlash uchun hozir bepul username tanlang, so'ng Do'kondan sotib olishingiz mumkin.`
+      );
+      return;
+    }
     if (currentStep === 2 && usernameStatus !== "valid") {
-      toast.error("Please choose a valid and available username");
+      toast.error("Iltimos, bo'sh va bepul username tanlang");
       return;
     }
     if (currentStep < 8) {
@@ -481,6 +519,9 @@ export default function OnboardingPage() {
                       {usernameStatus === "valid" && (
                         <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
                       )}
+                      {usernameStatus === "premium" && (
+                        <Crown className="h-4 w-4 shrink-0 text-amber-500" />
+                      )}
                       {usernameStatus === "invalid" && (
                         <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />
                       )}
@@ -488,7 +529,7 @@ export default function OnboardingPage() {
 
                     <div className="min-h-[20px] text-xs">
                       {usernameStatus === "checking" && (
-                        <span className="text-text-secondary">Checking availability…</span>
+                        <span className="text-text-secondary">Tekshirilmoqda…</span>
                       )}
                       {usernameStatus === "valid" && (
                         <span className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
@@ -503,13 +544,52 @@ export default function OnboardingPage() {
                         </span>
                       )}
                     </div>
+
+                    {usernameStatus === "premium" && usernameMeta && (
+                      <div className="rounded-2xl border border-amber-500/35 bg-gradient-to-br from-amber-500/10 via-amber-500/[0.04] to-transparent p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-300">
+                              <Crown className="h-3.5 w-3.5" />
+                            </span>
+                            <span className="font-mono text-sm font-extrabold text-foreground">
+                              @{username}
+                            </span>
+                            {usernameMeta.tier && (
+                              <Badge className="border-amber-500/30 bg-amber-500/15 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
+                                {usernameMeta.tier}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="text-right">
+                            <p className="font-mono text-sm font-black text-amber-600 dark:text-amber-300">
+                              ${usernameMeta.price}
+                            </p>
+                            <p className="text-[11px] font-semibold text-text-secondary">
+                              {usernameMeta.priceUzs.toLocaleString("en-US").replace(/,/g, " ")} so&apos;m (1 martalik)
+                            </p>
+                          </div>
+                        </div>
+                        <p className="mt-2.5 text-xs leading-relaxed text-text-secondary">
+                          {usernameMeta.message}. Hozir ro&apos;yxatdan o&apos;tishni yakunlash uchun bepul
+                          manzil tanlang — keyin{" "}
+                          <Link
+                            href="/dashboard/usernames"
+                            className="font-semibold text-amber-600 underline underline-offset-2 dark:text-amber-300"
+                          >
+                            Noyob Username Do&apos;koni
+                          </Link>
+                          dan sotib olib darhol biriktirishingiz mumkin.
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-border/70 bg-surface/40 p-3.5">
                     <AtSign className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <p className="text-[11px] leading-relaxed text-text-secondary">
-                      Only lowercase letters, numbers, hyphens and underscores. You can change it
-                      later from Settings.
+                      Faqat kichik lotin harflari, raqamlar, chiziqcha (-) va pastki chiziq (_).
+                      Standart 5+ belgili manzillar bepul; 2–4 harf/raqamli noyob nomlar pullik bo&apos;lishi mumkin.
                     </p>
                   </div>
                 </div>

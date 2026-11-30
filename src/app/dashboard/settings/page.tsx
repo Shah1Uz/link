@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import Link from "next/link";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { ConfirmModal } from "@/components/shared/confirm-modal";
@@ -20,9 +22,26 @@ import {
   AtSign,
   Database,
   LogOut,
+  Crown,
+  AlertCircle,
+  Loader2,
+  ArrowRight,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useClerk } from "@clerk/nextjs";
+
+type UsernameCheckResult = {
+  available: boolean;
+  isCurrent?: boolean;
+  isPremium: boolean;
+  ownedByUser: boolean;
+  price: number;
+  priceUzs: number;
+  tier: string | null;
+  category: string | null;
+  message: string;
+};
 
 function SectionHeader({
   icon: Icon,
@@ -57,9 +76,16 @@ export default function UserSettingsPage() {
   const { profile, updateProfile, links, collections, theme } = useDashboard();
 
   const [username, setUsername] = useState(profile?.username || "");
-  const [usernameStatus, setUsernameStatus] = useState<string>("");
+  const [usernameStatus, setUsernameStatus] = useState<
+    "" | "available" | "owned" | "premium" | "unavailable"
+  >("");
+  const [usernameCheck, setUsernameCheck] = useState<UsernameCheckResult | null>(null);
+  const [buyerNote, setBuyerNote] = useState("");
+  const [isPurchasing, setIsPurchasing] = useState(false);
+  const [purchaseNotice, setPurchaseNotice] = useState<string>("");
   const [isChecking, setIsChecking] = useState(false);
   const [isSavingUsername, setIsSavingUsername] = useState(false);
+  const checkRequestIdRef = useRef(0);
 
   // Notification Preferences
   const [emailAlerts, setEmailAlerts] = useState(true);
@@ -115,22 +141,110 @@ export default function UserSettingsPage() {
     window.location.replace("/sign-in");
   };
 
-  const handleCheckUsername = async () => {
-    if (!username || username === profile?.username) return;
-    setIsChecking(true);
-    try {
-      const res = await fetch(`/api/profile/check-username?username=${encodeURIComponent(username)}`);
-      const json = await res.json();
-      if (json.available) {
-        setUsernameStatus("available");
-      } else {
-        setUsernameStatus("unavailable");
-        toast.error(json.message || "Username is unavailable");
+  const performUsernameCheck = useCallback(
+    async (target: string, showErrorToast = false) => {
+      if (!target || target === profile?.username || target.length < 2) {
+        setUsernameStatus("");
+        setUsernameCheck(null);
+        return;
       }
-    } catch {
-      toast.error("Failed to check username");
+
+      const requestId = ++checkRequestIdRef.current;
+      setIsChecking(true);
+      try {
+        const res = await fetch(
+          `/api/profile/check-username?username=${encodeURIComponent(target)}`
+        );
+        const json: UsernameCheckResult = await res.json();
+        if (requestId !== checkRequestIdRef.current) return;
+
+        setUsernameCheck(json);
+        if (json.available) {
+          if (json.isPremium && !json.ownedByUser) {
+            setUsernameStatus("premium");
+          } else if (json.ownedByUser) {
+            setUsernameStatus("owned");
+          } else {
+            setUsernameStatus("available");
+          }
+        } else {
+          setUsernameStatus("unavailable");
+          if (showErrorToast) {
+            toast.error(json.message || "Username is unavailable");
+          }
+        }
+      } catch {
+        if (requestId === checkRequestIdRef.current && showErrorToast) {
+          toast.error("Failed to check username");
+        }
+      } finally {
+        if (requestId === checkRequestIdRef.current) {
+          setIsChecking(false);
+        }
+      }
+    },
+    [profile?.username]
+  );
+
+  useEffect(() => {
+    setPurchaseNotice("");
+    if (!username || username === profile?.username || username.length < 2) {
+      checkRequestIdRef.current++;
+      setUsernameStatus("");
+      setUsernameCheck(null);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      void performUsernameCheck(username, false);
+    }, 380);
+
+    return () => clearTimeout(timer);
+  }, [username, profile?.username, performUsernameCheck]);
+
+  const handleCheckUsername = () => performUsernameCheck(username, true);
+
+  const handlePurchaseRareUsername = async () => {
+    if (!username || isPurchasing) return;
+    setIsPurchasing(true);
+    setPurchaseNotice("");
+    try {
+      const res = await fetch("/api/usernames/purchase", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username,
+          action: "PURCHASE",
+          buyerNote: buyerNote.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Xaridni rasmiylashtirishda xatolik");
+      }
+
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
+      }
+
+      if (data.activated) {
+        updateProfile({ username });
+        toast.success(data.message || `@${username} faollashtirildi!`);
+        setUsernameStatus("");
+        setUsernameCheck(null);
+        return;
+      }
+
+      const successMsg =
+        data.message ||
+        `@${username} uchun buyurtmangiz qabul qilindi! Admin tasdiqlagach profilingizga biriktiriladi.`;
+      setPurchaseNotice(successMsg);
+      toast.success(successMsg);
+    } catch (err: any) {
+      toast.error(err?.message || "Sotib olishda xatolik");
     } finally {
-      setIsChecking(false);
+      setIsPurchasing(false);
     }
   };
 
@@ -149,6 +263,7 @@ export default function UserSettingsPage() {
       updateProfile({ username });
       toast.success("Username updated! Your new link is active.");
       setUsernameStatus("");
+      setUsernameCheck(null);
     } catch (err: any) {
       toast.error(err.message || "Failed to change username");
     } finally {
@@ -236,7 +351,17 @@ export default function UserSettingsPage() {
           />
           <div className="space-y-4 p-5 sm:p-6">
             <div className="space-y-1.5">
-              <Label htmlFor="settings-username">Your BioSpace URL</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="settings-username">Your BioSpace URL</Label>
+                <Link
+                  href="/dashboard/usernames"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 hover:underline dark:text-amber-300"
+                >
+                  <Crown className="h-3 w-3" />
+                  <span>Noyob Username Do&apos;koni</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
               <div className="flex items-center rounded-xl border border-border/90 bg-background/60 px-3 shadow-xs transition-colors focus-within:border-emerald-500/60 focus-within:ring-4 focus-within:ring-emerald-500/10">
                 <span className="mr-0.5 select-none text-xs font-semibold text-text-secondary">
                   biospace.com/
@@ -251,6 +376,9 @@ export default function UserSettingsPage() {
                   }}
                   className="h-11 w-full bg-transparent text-sm font-bold text-foreground placeholder:text-text-secondary/60 focus:outline-none"
                 />
+                {isChecking && (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-text-secondary" />
+                )}
               </div>
             </div>
 
@@ -259,7 +387,7 @@ export default function UserSettingsPage() {
                 variant="outline"
                 onClick={handleCheckUsername}
                 isLoading={isChecking}
-                disabled={username === profile?.username}
+                disabled={username === profile?.username || username.length < 2}
                 className="rounded-xl text-xs font-semibold"
               >
                 Check availability
@@ -268,7 +396,10 @@ export default function UserSettingsPage() {
               <Button
                 onClick={handleSaveUsername}
                 isLoading={isSavingUsername}
-                disabled={username === profile?.username || usernameStatus !== "available"}
+                disabled={
+                  username === profile?.username ||
+                  (usernameStatus !== "available" && usernameStatus !== "owned")
+                }
                 className="rounded-xl text-xs font-semibold"
               >
                 Save username
@@ -277,9 +408,94 @@ export default function UserSettingsPage() {
 
             {usernameStatus === "available" && (
               <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="h-4 w-4" />
-                <span>Username is free — click save to apply it.</span>
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>@{username} bepul va bo&apos;sh — saqlash uchun Save tugmasini bosing.</span>
               </p>
+            )}
+
+            {usernameStatus === "owned" && (
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                <Sparkles className="h-4 w-4 shrink-0" />
+                <span>
+                  @{username} allaqachon sizga tegishli noyob username — bepul faollashtirish uchun
+                  Save tugmasini bosing.
+                </span>
+              </p>
+            )}
+
+            {usernameStatus === "unavailable" && usernameCheck && (
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{usernameCheck.message}</span>
+              </p>
+            )}
+
+            {usernameStatus === "premium" && usernameCheck && (
+              <div className="space-y-3 rounded-2xl border border-amber-500/35 bg-gradient-to-br from-amber-500/10 via-amber-500/[0.04] to-transparent p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-300">
+                      <Crown className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-sm font-black text-foreground">
+                          @{username}
+                        </span>
+                        {usernameCheck.tier && (
+                          <Badge className="border-amber-500/30 bg-amber-500/15 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
+                            {usernameCheck.tier}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-text-secondary">
+                        Bir martalik xarid — umrbod sizga biriktiriladi
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <p className="font-mono text-base font-black text-amber-600 dark:text-amber-300">
+                      ${usernameCheck.price}
+                    </p>
+                    <p className="text-[11px] font-semibold text-text-secondary">
+                      {usernameCheck.priceUzs.toLocaleString("en-US").replace(/,/g, " ")} so&apos;m
+                    </p>
+                  </div>
+                </div>
+
+                <p className="text-xs leading-relaxed text-text-secondary">
+                  {usernameCheck.message}
+                </p>
+
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="text"
+                    value={buyerNote}
+                    onChange={(e) => setBuyerNote(e.target.value)}
+                    placeholder="Telegram (@username) yoki telefon raqam (ixtiyoriy)"
+                    className="h-10 flex-1 rounded-xl border border-border/80 bg-background/70 px-3 text-xs text-foreground placeholder:text-text-secondary/60 focus:border-amber-500/60 focus:outline-none"
+                  />
+                  <Button
+                    type="button"
+                    onClick={handlePurchaseRareUsername}
+                    isLoading={isPurchasing}
+                    className="h-10 rounded-xl bg-amber-500 px-4 text-xs font-bold text-slate-950 hover:bg-amber-400"
+                  >
+                    <Crown className="mr-1.5 h-3.5 w-3.5" />
+                    Sotib olish / Buyurtma berish
+                  </Button>
+                </div>
+
+                {purchaseNotice && (
+                  <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    {purchaseNotice}{" "}
+                    <Link href="/dashboard/usernames" className="underline underline-offset-2">
+                      Buyurtmalarimni ko&apos;rish
+                    </Link>
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </Card>

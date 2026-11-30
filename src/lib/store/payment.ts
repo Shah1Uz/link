@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
+import { fulfillPremiumUsernameOrder } from "@/lib/premium-usernames";
 
 export function isStripeConfigured(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_SECRET_KEY.startsWith("sk_"));
@@ -261,6 +262,28 @@ export async function processStripeWebhookEvent(
   // Handle specific event types
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
+
+    if (session.metadata?.kind === "PREMIUM_USERNAME" && session.metadata?.orderId) {
+      await fulfillPremiumUsernameOrder(session.metadata.orderId, {
+        stripeSessionId: session.id,
+        paymentReference: (session.payment_intent as string) || session.id,
+      });
+
+      await prisma.paymentEvent.create({
+        data: {
+          stripeEventId: event.id,
+          eventType: event.type,
+          amount: session.amount_total ? session.amount_total / 100 : null,
+          currency: session.currency?.toUpperCase() || "USD",
+          payload: JSON.stringify(session),
+          status: "PROCESSED",
+          orderId: session.metadata.orderId,
+        },
+      });
+
+      return { processed: true, eventType: event.type };
+    }
+
     const orderId = session.client_reference_id || session.metadata?.orderId;
 
     if (orderId) {

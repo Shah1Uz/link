@@ -6,35 +6,133 @@ import {
   ArrowLeft,
   ExternalLink,
   Save,
-  Check,
   X,
-  Sparkles,
-  Palette,
   Layout,
-  Sliders,
-  SlidersHorizontal,
   Loader2,
   Zap,
-  Upload,
-  Video,
-  Play,
+  Check,
+  Palette,
+  Sliders,
   Music,
-  Trash2,
-  Image as ImageIcon,
-  SunMedium,
+  Play,
+  Asterisk,
+  Undo2,
+  Redo2,
 } from "lucide-react";
+import {
+  AnimatePresence,
+  motion,
+  useDragControls,
+  useReducedMotion,
+  type PanInfo,
+} from "framer-motion";
 import { useDashboard } from "@/context/dashboard-context";
-import { useI18n } from "@/components/i18n-provider";
 import { toast } from "sonner";
-import { cn, isPremiumTier } from "@/lib/utils";
+import { cn, isPremiumTier, getHeroFadeConfig } from "@/lib/utils";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
+import { ProfileSticker } from "@/components/profile/profile-sticker";
+import { renderStickerById } from "@/components/shared/sticker-art";
+import { getFontFamilyCss } from "@/lib/fonts-catalog";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import { HeaderLayoutCard } from "@/components/dashboard/header-layout-card";
+import { WallpaperStudio, CURATED_WALLPAPERS } from "@/components/dashboard/wallpaper-studio";
+import { TypographyStudio } from "@/components/dashboard/typography-studio";
+import { StickersStudio } from "@/components/dashboard/stickers-studio";
+import { SpotifyMusicCard } from "@/components/dashboard/spotify-music-card";
 
-// 1. Curated 1-Click Themes
+const SPRING_SNAP = { type: "spring" as const, stiffness: 440, damping: 38, mass: 0.9 };
+
+const QUICK_SWATCHES = [
+  "#000000",
+  "#ffffff",
+  "#a3e635",
+  "#10b981",
+  "#38bdf8",
+  "#8b5cf6",
+  "#f43f5e",
+  "#f59e0b",
+];
+
+function normalizeHexColor(value: string, fallback = "#10b981"): string {
+  const clean = (value || "").trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(clean)) return clean;
+  if (/^#[0-9a-fA-F]{3}$/.test(clean)) {
+    const [, r, g, b] = clean;
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return fallback;
+}
+
+function StudioColorField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <Label className="text-xs font-semibold text-foreground">{label}</Label>
+        <span className="font-mono text-[10px] uppercase tabular-nums text-text-secondary">
+          {value}
+        </span>
+      </div>
+      <div className="flex items-center gap-2">
+        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/80 shadow-xs">
+          <input
+            type="color"
+            value={normalizeHexColor(value)}
+            onChange={(e) => onChange(e.target.value)}
+            aria-label={`${label} color picker`}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+          <span className="h-full w-full" style={{ backgroundColor: value || "#10b981" }} />
+        </div>
+        <Input
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="#000000"
+          className="h-11 font-mono text-xs uppercase"
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+        {QUICK_SWATCHES.map((color) => {
+          const isSelected = (value || "").toLowerCase() === color.toLowerCase();
+          return (
+            <button
+              key={color}
+              type="button"
+              onClick={() => onChange(color)}
+              title={color}
+              aria-label={`Select ${color}`}
+              className={cn(
+                "h-8 w-8 shrink-0 rounded-full border transition-transform active:scale-95",
+                isSelected
+                  ? "scale-105 ring-2 ring-emerald-500 ring-offset-2 ring-offset-background"
+                  : "border-border/80 hover:scale-105"
+              )}
+              style={{ backgroundColor: color }}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 const MOBILE_THEMES = [
   {
     id: "acid-lime",
     name: "Acid Lime & Onyx",
+    desc: "Neon lime accent on deep obsidian black",
     bgType: "gradient",
     bgGradient: "radial-gradient(ellipse at top, #142900 0%, #050800 70%)",
     bgColor: "#050800",
@@ -49,6 +147,7 @@ const MOBILE_THEMES = [
   {
     id: "cyber-violet",
     name: "Cyber Violet",
+    desc: "Cosmic purple glow with violet neon",
     bgType: "gradient",
     bgGradient: "radial-gradient(ellipse at top, #3b0764 0%, #0b0b14 70%)",
     bgColor: "#0b0b14",
@@ -63,6 +162,7 @@ const MOBILE_THEMES = [
   {
     id: "emerald-horizon",
     name: "Emerald Horizon",
+    desc: "Classic dark creator aesthetic with emerald highlights",
     bgType: "gradient",
     bgGradient: "linear-gradient(135deg, #0d1117 0%, #161b22 50%, #064e3b 100%)",
     bgColor: "#0d1117",
@@ -75,8 +175,24 @@ const MOBILE_THEMES = [
     fontHeading: "Plus Jakarta Sans",
   },
   {
+    id: "sunset-ember",
+    name: "Sunset Ember",
+    desc: "Warm twilight violet into fiery sunset orange",
+    bgType: "gradient",
+    bgGradient: "linear-gradient(135deg, #2e1065 0%, #7c2d12 60%, #c2410c 100%)",
+    bgColor: "#2e1065",
+    buttonColor: "#ea580c",
+    buttonTextColor: "#ffffff",
+    buttonBorderColor: "#fb923c",
+    buttonStyle: "rounded",
+    textColor: "#ffedd5",
+    accentColor: "#f97316",
+    fontHeading: "Bebas Neue",
+  },
+  {
     id: "obsidian",
     name: "Obsidian Stealth",
+    desc: "Ultra clean monochrome matte black",
     bgType: "color",
     bgGradient: "",
     bgColor: "#000000",
@@ -91,6 +207,7 @@ const MOBILE_THEMES = [
   {
     id: "electric-azure",
     name: "Electric Azure",
+    desc: "Deep tech navy with glowing sky-cyan details",
     bgType: "gradient",
     bgGradient: "linear-gradient(180deg, #0f172a 0%, #020617 100%)",
     bgColor: "#020617",
@@ -103,36 +220,9 @@ const MOBILE_THEMES = [
     fontHeading: "Audiowide",
   },
   {
-    id: "sunset-ember",
-    name: "Sunset Ember",
-    bgType: "gradient",
-    bgGradient: "linear-gradient(135deg, #2e1065 0%, #7c2d12 60%, #c2410c 100%)",
-    bgColor: "#2e1065",
-    buttonColor: "#ea580c",
-    buttonTextColor: "#ffffff",
-    buttonBorderColor: "#fb923c",
-    buttonStyle: "rounded",
-    textColor: "#ffedd5",
-    accentColor: "#f97316",
-    fontHeading: "Bebas Neue",
-  },
-  {
-    id: "rose-velvet",
-    name: "Rose Velvet",
-    bgType: "gradient",
-    bgGradient: "radial-gradient(ellipse at top, #4c0519 0%, #0f0206 70%)",
-    bgColor: "#0f0206",
-    buttonColor: "#e11d48",
-    buttonTextColor: "#ffffff",
-    buttonBorderColor: "#fb7185",
-    buttonStyle: "rounded",
-    textColor: "#ffe4e6",
-    accentColor: "#f43f5e",
-    fontHeading: "Playfair Display",
-  },
-  {
     id: "minimal-light",
     name: "Minimalist Light",
+    desc: "Clean editorial high-contrast modern light mode",
     bgType: "color",
     bgGradient: "",
     bgColor: "#f8fafc",
@@ -145,222 +235,133 @@ const MOBILE_THEMES = [
     fontHeading: "Outfit",
   },
   {
-    id: "neo-olive",
-    name: "Neo Olive / Forest",
-    bgType: "color",
-    bgGradient: "",
-    bgColor: "#6b720e",
-    buttonColor: "#ffffff",
-    buttonTextColor: "#1a2e05",
-    buttonBorderColor: "#ffffff",
-    buttonStyle: "pill",
-    textColor: "#ffffff",
-    accentColor: "#bef264",
-    fontHeading: "Inter",
-  },
-  {
-    id: "cyberpunk-neon",
-    name: "Cyberpunk 2077",
+    id: "rose-velvet",
+    name: "Rose Velvet",
+    desc: "Deep cherry red with vibrant rose accents",
     bgType: "gradient",
-    bgGradient: "linear-gradient(135deg, #fcee0a 0%, #000000 70%)",
-    bgColor: "#050505",
-    buttonColor: "#fcee0a",
-    buttonTextColor: "#000000",
-    buttonBorderColor: "#00f0ff",
-    buttonStyle: "square",
-    textColor: "#ffffff",
-    accentColor: "#00f0ff",
-    fontHeading: "Orbitron",
+    bgGradient: "radial-gradient(ellipse at top, #4c0519 0%, #0f0206 70%)",
+    bgColor: "#0f0206",
+    buttonColor: "#e11d48",
+    buttonTextColor: "#ffffff",
+    buttonBorderColor: "#fb7185",
+    buttonStyle: "rounded",
+    textColor: "#ffe4e6",
+    accentColor: "#f43f5e",
+    fontHeading: "Playfair Display",
   },
 ];
 
-// 2. Layouts matching user screenshot (Classic, Hero, Banner, Cutout, Shape)
-const LAYOUT_OPTIONS = [
-  {
-    id: "classic",
-    label: "Classic",
-    desc: "Dumaloq avatar markazda",
-    isPro: false,
-  },
-  {
-    id: "hero",
-    label: "Hero",
-    desc: "Katta qoplovchi foto & fade",
-    isPro: true,
-  },
-  {
-    id: "banner",
-    label: "Banner",
-    desc: "Keng cover banner & avatar",
-    isPro: true,
-  },
-  {
-    id: "cutout",
-    label: "Cutout",
-    desc: "3D frameless portret siluet",
-    isPro: true,
-  },
-  {
-    id: "shape",
-    label: "Shape",
-    desc: "Organik petala shakl",
-    isPro: true,
-  },
-];
-
-// 3. Ambient Video Loop Presets matching user screenshot
-const VIDEO_PRESETS = [
-  {
-    id: "cosmic",
-    name: "Cosmic Stars",
-    desc: "Tungi koinot va yulduzlar harakati",
-    url: "https://assets.mixkit.co/videos/preview/mixkit-stars-in-space-1610-large.mp4",
-  },
-  {
-    id: "sunset",
-    name: "Sunset Horizon",
-    desc: "Quyosh botishi va sokin ufq",
-    url: "https://assets.mixkit.co/videos/preview/mixkit-set-of-plateaus-seen-from-the-sky-in-a-sunset-26070-large.mp4",
-  },
-  {
-    id: "neon",
-    name: "Neon Ambient",
-    desc: "Dinamik zamonaviy neon nurlari",
-    url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-  },
-];
-
-// 4. Curated HD Wallpapers
-const CURATED_WALLPAPERS = [
-  {
-    id: "melody_world",
-    name: "Melody World",
-    url: "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1200&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "neon_cyber",
-    name: "Neon Horizon",
-    url: "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=1200&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "forest_mist",
-    name: "Forest Mist",
-    url: "https://images.unsplash.com/photo-1511497584788-87676104235f?w=1200&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "desert_dusk",
-    name: "Desert Dusk",
-    url: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?w=1200&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "cosmic_nebula",
-    name: "Cosmic Nebula",
-    url: "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=1200&auto=format&fit=crop&q=80",
-  },
-];
-
-// 5. Button Geometries
 const BUTTON_STYLES = [
   { id: "rounded", label: "Rounded", radius: "16px" },
   { id: "pill", label: "Pill Full", radius: "9999px" },
   { id: "square", label: "Square Edge", radius: "4px" },
-  { id: "shadow", label: "Hard Shadow", radius: "14px" },
-  { id: "outlined", label: "Outlined Minimal", radius: "14px" },
+  { id: "shadow", label: "Drop Shadow", radius: "14px" },
+  { id: "outlined", label: "Outlined Minimal", radius: "12px" },
   { id: "glass", label: "Frosted Glass", radius: "16px" },
   { id: "neon", label: "Neon Glow", radius: "9999px" },
 ];
 
-// 6. Google Fonts
-const GOOGLE_FONTS = [
-  { name: "Inter", category: "Modern Sans" },
-  { name: "Plus Jakarta Sans", category: "Clean Sans" },
-  { name: "Outfit", category: "Geometric" },
-  { name: "Poppins", category: "Friendly" },
-  { name: "Bebas Neue", category: "Display Bold" },
-  { name: "Syne", category: "Futuristic" },
-  { name: "Audiowide", category: "Cyber Tech" },
-  { name: "Orbitron", category: "Sci-Fi" },
-  { name: "Playfair Display", category: "Editorial Serif" },
-  { name: "Caveat", category: "Handwritten" },
-  { name: "Space Grotesk", category: "Tech Monospace" },
-];
-
-// 7. Swatches
-const COLOR_SWATCHES = [
-  "#000000",
-  "#ffffff",
-  "#a3e635",
-  "#10b981",
-  "#06b6d4",
-  "#3b82f6",
-  "#8b5cf6",
-  "#ec4899",
-  "#f43f5e",
-  "#f97316",
-  "#eab308",
-  "#6b720e",
-];
-
-const GRADIENT_PRESETS = [
-  "linear-gradient(135deg, #0d1117 0%, #161b22 50%, #064e3b 100%)",
-  "radial-gradient(ellipse at top, #3b0764 0%, #0b0b14 70%)",
-  "radial-gradient(ellipse at top, #142900 0%, #050800 70%)",
-  "linear-gradient(135deg, #2e1065 0%, #7c2d12 60%, #c2410c 100%)",
-  "linear-gradient(180deg, #0a192f 0%, #020c1b 100%)",
-  "linear-gradient(135deg, #4c0519 0%, #0f0206 100%)",
-  "linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%)",
-  "linear-gradient(180deg, #18181b 0%, #09090b 100%)",
-];
-
-type ToolTab = "theme" | "header" | "wallpaper" | "text" | "buttons" | "colors" | null;
+type ToolTab =
+  | "theme"
+  | "header"
+  | "wallpaper"
+  | "buttons"
+  | "text"
+  | "colors"
+  | "stickers"
+  | "footer"
+  | null;
 
 interface MobileLiveDesignStudioProps {
   onBackToEditor?: () => void;
   onOpenSection?: (section: string) => void;
 }
 
-export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudioProps = {}) {
+export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {}) {
   const { profile, updateProfile, theme, updateTheme, links, subscriptionTier } = useDashboard();
-  const { t } = useI18n();
+  const reduceMotion = useReducedMotion();
+  const dragControls = useDragControls();
 
-  // Active bottom sheet tool
   const [activeTool, setActiveTool] = useState<ToolTab>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
 
-  // Hidden file inputs
-  const avatarInputRef = useRef<HTMLInputElement>(null);
-  const bannerInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
-
-  // Live editable theme state
+  // Full theme states (synced with desktop AppearanceEditorPage)
   const [backgroundColor, setBackgroundColor] = useState(theme?.backgroundColor || "#0d1117");
-  const [backgroundType, setBackgroundType] = useState<string>(theme?.backgroundType || "color");
-  const [backgroundGradient, setBackgroundGradient] = useState<string>(theme?.backgroundGradient || "");
+  const [backgroundType, setBackgroundType] = useState<
+    "gradient" | "color" | "custom_gradient" | "video" | "image" | "pattern" | "blur"
+  >((theme?.backgroundType as any) || "color");
+  const [backgroundGradient, setBackgroundGradient] = useState(theme?.backgroundGradient || "");
   const [backgroundImage, setBackgroundImage] = useState<string | null>(theme?.backgroundImage || null);
   const [backgroundVideo, setBackgroundVideo] = useState<string | null>(theme?.backgroundVideo || null);
+  const [wallpaperEffect, setWallpaperEffect] = useState<string>(theme?.wallpaperEffect || "blur");
+  const [wallpaperTint, setWallpaperTint] = useState<number>(
+    theme?.wallpaperTint !== undefined && theme?.wallpaperTint !== null ? Number(theme.wallpaperTint) : 20
+  );
+  const [wallpaperNoise, setWallpaperNoise] = useState<boolean>(Boolean(theme?.wallpaperNoise));
+  const [gradientStyle, setGradientStyle] = useState<string>(theme?.gradientStyle || "custom");
+  const [gradientColor, setGradientColor] = useState<string>(theme?.gradientColor || "#778a00");
+  const [gradientDirection, setGradientDirection] = useState<string>(theme?.gradientDirection || "radial");
+
   const [buttonStyle, setButtonStyle] = useState<string>(theme?.buttonStyle || "rounded");
   const [buttonColor, setButtonColor] = useState<string>(theme?.buttonColor || "#10b981");
   const [buttonTextColor, setButtonTextColor] = useState<string>(theme?.buttonTextColor || "#ffffff");
-  const [buttonBorderColor, setButtonBorderColor] = useState<string>(theme?.buttonBorderColor || "");
+  const [buttonBorderColor, setButtonBorderColor] = useState<string>(theme?.buttonBorderColor || "#34d399");
   const [buttonRadius, setButtonRadius] = useState<string>(theme?.buttonRadius || "16px");
   const [fontHeading, setFontHeading] = useState<string>(theme?.fontHeading || "Inter");
   const [textColor, setTextColor] = useState<string>(theme?.textColor || "#ffffff");
   const [accentColor, setAccentColor] = useState<string>(theme?.accentColor || "#10b981");
+  const [animationsEnabled, setAnimationsEnabled] = useState<boolean>(theme?.animationsEnabled ?? true);
+  const [showBranding, setShowBranding] = useState<boolean>(theme?.showBranding ?? false);
 
-  // Profile fields
-  const [layout, setLayout] = useState<string>(profile?.layout || "classic");
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(profile?.avatarUrl || null);
-  const [bannerUrl, setBannerUrl] = useState<string | null>(profile?.bannerUrl || null);
+  // Stickers state
+  const [stickersEnabled, setStickersEnabled] = useState<boolean>(Boolean(theme?.stickersEnabled));
+  const [stickerId, setStickerId] = useState<string>(theme?.stickerId || "big_sale");
+  const [stickerUrl, setStickerUrl] = useState<string | null>(theme?.stickerUrl || null);
+  const [stickerPosition, setStickerPosition] = useState<string>(theme?.stickerPosition || "top-right");
+  const [stickerAnimation, setStickerAnimation] = useState<string>(theme?.stickerAnimation || "float");
+  const [stickerSize, setStickerSize] = useState<string>(theme?.stickerSize || "medium");
+  const [stickerRotation, setStickerRotation] = useState<string>(theme?.stickerRotation || "-6deg");
+  const [stickerLink, setStickerLink] = useState<string | null>(theme?.stickerLink || null);
+  const [stickerPosX, setStickerPosX] = useState<number>(
+    theme?.stickerPosX !== undefined && theme?.stickerPosX !== null ? Number(theme.stickerPosX) : 85
+  );
+  const [stickerPosY, setStickerPosY] = useState<number>(
+    theme?.stickerPosY !== undefined && theme?.stickerPosY !== null ? Number(theme.stickerPosY) : 12
+  );
 
-  // Keep state synced when theme or profile context updates
+  // Music state
+  const [spotifyMusicEnabled, setSpotifyMusicEnabled] = useState<boolean>(Boolean(theme?.spotifyMusicEnabled));
+  const [spotifyTrackUrl, setSpotifyTrackUrl] = useState<string | null>(theme?.spotifyTrackUrl || null);
+  const [spotifyTrackTitle, setSpotifyTrackTitle] = useState<string | null>(theme?.spotifyTrackTitle || null);
+  const [spotifyTrackArtist, setSpotifyTrackArtist] = useState<string | null>(theme?.spotifyTrackArtist || null);
+  const [spotifyTrackImage, setSpotifyTrackImage] = useState<string | null>(theme?.spotifyTrackImage || null);
+  const [spotifyTrackPreview, setSpotifyTrackPreview] = useState<string | null>(theme?.spotifyTrackPreview || null);
+  const [spotifyMusicLayout, setSpotifyMusicLayout] = useState<"floating" | "card">(
+    theme?.spotifyMusicLayout === "card" ? "card" : "floating"
+  );
+
+  // Undo history for mobile
+  const [history, setHistory] = useState<any[]>([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
+
+  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Sync context -> local state when changed via sub-components or backend
   useEffect(() => {
     if (theme) {
       if (theme.backgroundColor) setBackgroundColor(theme.backgroundColor);
-      if (theme.backgroundType) setBackgroundType(theme.backgroundType);
-      if (theme.backgroundGradient) setBackgroundGradient(theme.backgroundGradient);
+      if (theme.backgroundType) setBackgroundType(theme.backgroundType as any);
+      if (theme.backgroundGradient !== undefined) setBackgroundGradient(theme.backgroundGradient || "");
       if (theme.backgroundImage !== undefined) setBackgroundImage(theme.backgroundImage);
       if (theme.backgroundVideo !== undefined) setBackgroundVideo(theme.backgroundVideo);
+      if (theme.wallpaperEffect) setWallpaperEffect(theme.wallpaperEffect);
+      if (theme.wallpaperTint !== undefined && theme.wallpaperTint !== null) {
+        setWallpaperTint(Number(theme.wallpaperTint));
+      }
+      if (theme.wallpaperNoise !== undefined) setWallpaperNoise(Boolean(theme.wallpaperNoise));
+      if (theme.gradientStyle) setGradientStyle(theme.gradientStyle);
+      if (theme.gradientColor) setGradientColor(theme.gradientColor);
+      if (theme.gradientDirection) setGradientDirection(theme.gradientDirection);
       if (theme.buttonStyle) setButtonStyle(theme.buttonStyle);
       if (theme.buttonColor) setButtonColor(theme.buttonColor);
       if (theme.buttonTextColor) setButtonTextColor(theme.buttonTextColor);
@@ -369,17 +370,136 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
       if (theme.fontHeading) setFontHeading(theme.fontHeading);
       if (theme.textColor) setTextColor(theme.textColor);
       if (theme.accentColor) setAccentColor(theme.accentColor);
-    }
-    if (profile?.layout) setLayout(profile.layout);
-    if (profile?.avatarUrl !== undefined) setAvatarUrl(profile.avatarUrl);
-    if (profile?.bannerUrl !== undefined) setBannerUrl(profile.bannerUrl);
-  }, [theme, profile]);
+      if (theme.animationsEnabled !== undefined) setAnimationsEnabled(Boolean(theme.animationsEnabled));
+      if (theme.showBranding !== undefined) setShowBranding(Boolean(theme.showBranding));
+      if (theme.stickersEnabled !== undefined) setStickersEnabled(Boolean(theme.stickersEnabled));
+      if (theme.stickerId) setStickerId(theme.stickerId);
+      if (theme.stickerUrl !== undefined) setStickerUrl(theme.stickerUrl);
+      if (theme.stickerPosition) setStickerPosition(theme.stickerPosition);
+      if (theme.stickerAnimation) setStickerAnimation(theme.stickerAnimation);
+      if (theme.stickerSize) setStickerSize(theme.stickerSize);
+      if (theme.stickerRotation) setStickerRotation(theme.stickerRotation);
+      if (theme.stickerLink !== undefined) setStickerLink(theme.stickerLink);
+      if (theme.stickerPosX !== undefined && theme.stickerPosX !== null) setStickerPosX(Number(theme.stickerPosX));
+      if (theme.stickerPosY !== undefined && theme.stickerPosY !== null) setStickerPosY(Number(theme.stickerPosY));
+      if (theme.spotifyMusicEnabled !== undefined) setSpotifyMusicEnabled(Boolean(theme.spotifyMusicEnabled));
+      if (theme.spotifyTrackUrl !== undefined) setSpotifyTrackUrl(theme.spotifyTrackUrl);
+      if (theme.spotifyTrackTitle !== undefined) setSpotifyTrackTitle(theme.spotifyTrackTitle);
+      if (theme.spotifyTrackArtist !== undefined) setSpotifyTrackArtist(theme.spotifyTrackArtist);
+      if (theme.spotifyTrackImage !== undefined) setSpotifyTrackImage(theme.spotifyTrackImage);
+      if (theme.spotifyTrackPreview !== undefined) setSpotifyTrackPreview(theme.spotifyTrackPreview);
+      if (theme.spotifyMusicLayout) setSpotifyMusicLayout(theme.spotifyMusicLayout === "card" ? "card" : "floating");
 
-  // Apply a preset theme
-  const applyPreset = (preset: typeof MOBILE_THEMES[0]) => {
-    setBackgroundType(preset.bgType);
+      if (history.length === 0) {
+        setHistory([{ ...theme }]);
+        setHistoryIndex(0);
+      }
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    if (!activeTool) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveTool(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeTool]);
+
+  const buildPayload = (overrideData: Record<string, any> = {}) => ({
+    backgroundColor: overrideData.backgroundColor ?? backgroundColor,
+    backgroundType: overrideData.backgroundType ?? backgroundType,
+    backgroundGradient: overrideData.backgroundGradient ?? backgroundGradient,
+    backgroundImage: overrideData.backgroundImage !== undefined ? overrideData.backgroundImage : backgroundImage,
+    backgroundVideo: overrideData.backgroundVideo !== undefined ? overrideData.backgroundVideo : backgroundVideo,
+    wallpaperEffect: overrideData.wallpaperEffect ?? wallpaperEffect,
+    wallpaperTint: overrideData.wallpaperTint ?? wallpaperTint,
+    wallpaperNoise: overrideData.wallpaperNoise ?? wallpaperNoise,
+    gradientStyle: overrideData.gradientStyle ?? gradientStyle,
+    gradientColor: overrideData.gradientColor ?? gradientColor,
+    gradientDirection: overrideData.gradientDirection ?? gradientDirection,
+    buttonStyle: overrideData.buttonStyle ?? buttonStyle,
+    buttonColor: overrideData.buttonColor ?? buttonColor,
+    buttonTextColor: overrideData.buttonTextColor ?? buttonTextColor,
+    buttonBorderColor: overrideData.buttonBorderColor ?? buttonBorderColor,
+    buttonRadius: overrideData.buttonRadius ?? buttonRadius,
+    fontHeading: overrideData.fontHeading ?? fontHeading,
+    textColor: overrideData.textColor ?? textColor,
+    accentColor: overrideData.accentColor ?? accentColor,
+    animationsEnabled: overrideData.animationsEnabled ?? animationsEnabled,
+    showBranding: overrideData.showBranding ?? showBranding,
+    stickersEnabled: overrideData.stickersEnabled ?? stickersEnabled,
+    stickerId: overrideData.stickerId ?? stickerId,
+    stickerUrl: overrideData.stickerUrl !== undefined ? overrideData.stickerUrl : stickerUrl,
+    stickerPosition: overrideData.stickerPosition ?? stickerPosition,
+    stickerAnimation: overrideData.stickerAnimation ?? stickerAnimation,
+    stickerSize: overrideData.stickerSize ?? stickerSize,
+    stickerRotation: overrideData.stickerRotation ?? stickerRotation,
+    stickerLink: overrideData.stickerLink !== undefined ? overrideData.stickerLink : stickerLink,
+    stickerPosX: overrideData.stickerPosX ?? stickerPosX,
+    stickerPosY: overrideData.stickerPosY ?? stickerPosY,
+    spotifyMusicEnabled: overrideData.spotifyMusicEnabled ?? spotifyMusicEnabled,
+    spotifyTrackUrl: overrideData.spotifyTrackUrl !== undefined ? overrideData.spotifyTrackUrl : spotifyTrackUrl,
+    spotifyTrackTitle: overrideData.spotifyTrackTitle !== undefined ? overrideData.spotifyTrackTitle : spotifyTrackTitle,
+    spotifyTrackArtist: overrideData.spotifyTrackArtist !== undefined ? overrideData.spotifyTrackArtist : spotifyTrackArtist,
+    spotifyTrackImage: overrideData.spotifyTrackImage !== undefined ? overrideData.spotifyTrackImage : spotifyTrackImage,
+    spotifyTrackPreview: overrideData.spotifyTrackPreview !== undefined ? overrideData.spotifyTrackPreview : spotifyTrackPreview,
+    spotifyMusicLayout: overrideData.spotifyMusicLayout ?? spotifyMusicLayout,
+    heroBlur: theme?.heroBlur,
+    heroFade: theme?.heroFade,
+    heroDarken: theme?.heroDarken,
+  });
+
+  const triggerAutoSave = (overrideData: Record<string, any> = {}, delay = 300) => {
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = setTimeout(async () => {
+      try {
+        await fetch("/api/theme", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(buildPayload(overrideData)),
+        });
+      } catch {}
+    }, delay);
+  };
+
+  const pushSnapshot = (snap: Record<string, any>) => {
+    setHistory((prev) => [...prev.slice(0, historyIndex + 1), snap]);
+    setHistoryIndex((prev) => prev + 1);
+  };
+
+  const applyThemeUpdate = (patch: Record<string, any>, delay = 0, recordHistory = false) => {
+    updateTheme(patch);
+    triggerAutoSave(patch, delay);
+    if (recordHistory) {
+      pushSnapshot(buildPayload(patch));
+    }
+  };
+
+  const handleUndo = () => {
+    if (historyIndex <= 0) return;
+    const prevSnap = history[historyIndex - 1];
+    setHistoryIndex(historyIndex - 1);
+    updateTheme(prevSnap);
+    triggerAutoSave(prevSnap, 0);
+    toast.info("Avvalgi holat tiklandi");
+  };
+
+  const handleRedo = () => {
+    if (historyIndex >= history.length - 1) return;
+    const nextSnap = history[historyIndex + 1];
+    setHistoryIndex(historyIndex + 1);
+    updateTheme(nextSnap);
+    triggerAutoSave(nextSnap, 0);
+    toast.info("Keyingi holat tiklandi");
+  };
+
+  const applyPreset = (preset: (typeof MOBILE_THEMES)[0]) => {
+    setBackgroundType(preset.bgType as any);
     setBackgroundGradient(preset.bgGradient);
     setBackgroundColor(preset.bgColor);
+    setBackgroundImage(null);
+    setBackgroundVideo(null);
     setButtonColor(preset.buttonColor);
     setButtonTextColor(preset.buttonTextColor);
     setButtonBorderColor(preset.buttonBorderColor);
@@ -388,10 +508,12 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
     setAccentColor(preset.accentColor);
     if (preset.fontHeading) setFontHeading(preset.fontHeading);
 
-    updateTheme({
+    const patch = {
       backgroundColor: preset.bgColor,
       backgroundType: preset.bgType,
       backgroundGradient: preset.bgGradient,
+      backgroundImage: null,
+      backgroundVideo: null,
       buttonColor: preset.buttonColor,
       buttonTextColor: preset.buttonTextColor,
       buttonBorderColor: preset.buttonBorderColor,
@@ -399,122 +521,28 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
       textColor: preset.textColor,
       accentColor: preset.accentColor,
       fontHeading: preset.fontHeading,
-    });
+    };
+    applyThemeUpdate(patch, 0, true);
+    toast.success(`"${preset.name}" mavzusi qo'llandi`);
   };
 
-  // Upload handler for avatar, banner, or video
-  const handleFileUpload = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-    type: "avatar" | "banner" | "video"
-  ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsUploading(true);
-    const toastId = toast.loading("Fayl yuklanmoqda...");
-
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) throw new Error("Faylni yuklashda xatolik yuz berdi");
-
-      const data = await res.json();
-      const uploadedUrl = data.url;
-
-      if (type === "avatar") {
-        setAvatarUrl(uploadedUrl);
-        updateProfile({ avatarUrl: uploadedUrl });
-        await fetch("/api/profile", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ avatarUrl: uploadedUrl }),
-        });
-        toast.success("Avatar yangilandi! 📸", { id: toastId });
-      } else if (type === "banner") {
-        setBannerUrl(uploadedUrl);
-        updateProfile({ bannerUrl: uploadedUrl });
-        await fetch("/api/profile", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ bannerUrl: uploadedUrl }),
-        });
-        toast.success("Banner yangilandi! 🎨", { id: toastId });
-      } else if (type === "video") {
-        setBackgroundVideo(uploadedUrl);
-        setBackgroundType("video");
-        updateTheme({ backgroundVideo: uploadedUrl, backgroundType: "video" });
-        await fetch("/api/theme", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ backgroundVideo: uploadedUrl, backgroundType: "video" }),
-        });
-        toast.success("Orqa fon videosi o'rnatildi! 🎬", { id: toastId });
-      }
-    } catch (err: any) {
-      toast.error(err.message || "Yuklashda xatolik yuz berdi", { id: toastId });
-    } finally {
-      setIsUploading(false);
-      if (e.target) e.target.value = "";
-    }
-  };
-
-  // Save changes to database
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const [resTheme, resProfile] = await Promise.all([
-        fetch("/api/theme", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            backgroundColor,
-            backgroundType,
-            backgroundGradient,
-            backgroundImage,
-            backgroundVideo,
-            buttonStyle,
-            buttonColor,
-            buttonTextColor,
-            buttonBorderColor,
-            buttonRadius,
-            fontHeading,
-            textColor,
-            accentColor,
-          }),
-        }),
-        fetch("/api/profile", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ layout }),
-        }),
-      ]);
-
-      if (!resTheme.ok) throw new Error("Dizaynni saqlashda xatolik");
-
-      updateTheme({
-        backgroundColor,
-        backgroundType,
-        backgroundGradient,
-        backgroundImage,
-        backgroundVideo,
-        buttonStyle,
-        buttonColor,
-        buttonTextColor,
-        buttonBorderColor,
-        buttonRadius,
-        fontHeading,
-        textColor,
-        accentColor,
+      const payload = buildPayload();
+      const resTheme = await fetch("/api/theme", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
-      updateProfile({ layout });
 
-      toast.success("Barcha o'zgarishlar muvaffaqiyatli saqlandi! ✨");
+      if (!resTheme.ok) {
+        const errJson = await resTheme.json().catch(() => ({}));
+        throw new Error(errJson.error || "Dizaynni saqlashda xatolik");
+      }
+
+      updateTheme(payload);
+      toast.success("Barcha o'zgarishlar saqlandi!");
       setActiveTool(null);
     } catch (err: any) {
       toast.error(err.message || "Saqlashda xatolik yuz berdi");
@@ -523,20 +551,34 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
     }
   };
 
-  const username = profile?.username || "creator";
-  const displayName = profile?.displayName || `@${username}`;
-  const enabledLinks = links.filter((l) => l.isEnabled);
-
-  // Background style computation
-  const backgroundStyle: React.CSSProperties = {
-    background:
-      backgroundType === "gradient" && backgroundGradient
-        ? backgroundGradient
-        : backgroundColor || "#0d1117",
-    color: textColor,
+  const handleSheetDragEnd = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    if (info.offset.y > 70 || info.velocity.y > 400) {
+      setActiveTool(null);
+    }
   };
 
-  // Button style class computation
+  const username = profile?.username || "creator";
+  const displayName = profile?.displayName || `@${username}`;
+  const avatarUrl = profile?.avatarUrl || null;
+  const bannerUrl = profile?.bannerUrl || null;
+  const layout = profile?.layout || "classic";
+  const enabledLinks = links.filter((l) => l.isEnabled);
+  const canHideBranding = isPremiumTier(subscriptionTier) && showBranding;
+
+  const activeVideoUrl = backgroundType === "video" && backgroundVideo ? backgroundVideo : null;
+  const backgroundStyle: React.CSSProperties = activeVideoUrl
+    ? { backgroundColor: "transparent", color: textColor }
+    : {
+        background:
+          backgroundType === "gradient" && backgroundGradient
+            ? backgroundGradient
+            : backgroundColor || "#0d1117",
+        color: textColor,
+      };
+
   const getButtonClass = () => {
     switch (buttonStyle) {
       case "pill":
@@ -560,62 +602,51 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
     <div className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-zinc-950 font-sans">
       <DynamicFontLoader font={fontHeading} />
 
-      {/* Hidden Upload Inputs */}
-      <input
-        ref={avatarInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => handleFileUpload(e, "avatar")}
-      />
-      <input
-        ref={bannerInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => handleFileUpload(e, "banner")}
-      />
-      <input
-        ref={videoInputRef}
-        type="file"
-        accept="video/mp4,video/webm"
-        className="hidden"
-        onChange={(e) => handleFileUpload(e, "video")}
-      />
-
-      {/* TOP HEADER: Back arrow, Username, Action buttons */}
-      <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-white/10 bg-black/50 px-3 backdrop-blur-xl">
-        <div className="flex items-center gap-2">
-          {onBackToEditor ? (
-            <button
-              type="button"
-              onClick={onBackToEditor}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white transition-colors hover:bg-white/20 active:scale-95"
-              title="Orqaga"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-          ) : (
-            <Link
-              href="/dashboard/links"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white transition-colors hover:bg-white/20 active:scale-95"
-              title="Dashboardga qaytish"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          )}
-          <span className="font-heading text-sm font-extrabold tracking-tight text-white">
+      {/* TOP STICKY BAR: Back to Dashboard, Undo/Redo, Live link, Save (>= 44pt targets) */}
+      <header className="relative z-30 flex min-h-[56px] shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-black/70 px-3 pt-[max(0.25rem,env(safe-area-inset-top))] backdrop-blur-xl">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Link
+            href="/dashboard"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition-transform hover:bg-white/20 active:scale-[0.97]"
+            title="Dashboardga qaytish"
+            aria-label="Dashboardga qaytish"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+          <span className="truncate font-heading text-sm font-extrabold tracking-tight text-white">
             @{username}
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={historyIndex <= 0}
+            className="flex h-11 w-10 items-center justify-center rounded-xl text-white/80 transition-colors hover:bg-white/10 disabled:pointer-events-none disabled:opacity-30"
+            title="Ortga (Undo)"
+            aria-label="Undo"
+          >
+            <Undo2 className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleRedo}
+            disabled={historyIndex >= history.length - 1}
+            className="flex h-11 w-10 items-center justify-center rounded-xl text-white/80 transition-colors hover:bg-white/10 disabled:pointer-events-none disabled:opacity-30"
+            title="Oldinga (Redo)"
+            aria-label="Redo"
+          >
+            <Redo2 className="h-4 w-4" />
+          </button>
+
           <a
             href={`/${username}`}
             target="_blank"
             rel="noreferrer"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white transition-colors hover:bg-white/20"
+            className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-white transition-transform hover:bg-white/20 active:scale-[0.97]"
             title="Jonli profilni ochish"
+            aria-label="Jonli profilni ochish"
           >
             <ExternalLink className="h-4 w-4" />
           </a>
@@ -624,7 +655,7 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="flex h-9 items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 text-xs font-bold text-zinc-950 shadow-md transition-all active:scale-95 disabled:opacity-50"
+            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 text-xs font-bold text-zinc-950 shadow-md transition-transform hover:bg-emerald-400 active:scale-[0.97] disabled:opacity-50"
           >
             {isSaving ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -636,34 +667,45 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
         </div>
       </header>
 
-      {/* CENTER: LIVE PHONE SCREEN PREVIEW (Updates in Real-Time!) */}
+      {/* ALWAYS-VISIBLE LIVE DESIGN PREVIEW */}
       <main
-        style={
-          backgroundType !== "video" && backgroundType !== "image"
-            ? backgroundStyle
-            : undefined
-        }
-        className="relative flex-1 overflow-y-auto px-4 pb-24 pt-6 scrollbar-none transition-all duration-300"
+        style={backgroundStyle}
+        className="relative flex-1 overflow-y-auto overflow-x-hidden px-4 pb-32 pt-5 scrollbar-none transition-colors duration-300"
       >
-        {/* Background Video if active */}
-        {backgroundType === "video" && backgroundVideo && (
+        {/* Background Video with Effects, Tint & Noise */}
+        {activeVideoUrl && (
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
             <video
               autoPlay
               loop
               muted
               playsInline
-              key={backgroundVideo}
-              className="h-full w-full object-cover"
-            >
-              <source src={backgroundVideo} type="video/mp4" />
-            </video>
-            <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px]" />
+              key={activeVideoUrl}
+              className={cn(
+                "h-full w-full scale-105 object-cover transition-all duration-300",
+                wallpaperEffect === "mono" && "grayscale contrast-125",
+                wallpaperEffect === "blur" && "scale-110 blur-md",
+                wallpaperEffect === "halftone" && "contrast-150 brightness-95"
+              )}
+              src={activeVideoUrl}
+            />
+            <div
+              className="absolute inset-0 transition-colors duration-200"
+              style={{ backgroundColor: `rgba(0, 0, 0, ${(Number(wallpaperTint ?? 30) / 100) * 0.75})` }}
+            />
+            {wallpaperNoise && (
+              <div
+                className="pointer-events-none absolute inset-0 opacity-25 mix-blend-overlay"
+                style={{
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
+                }}
+              />
+            )}
           </div>
         )}
 
-        {/* Background Image if active */}
-        {backgroundType === "image" && backgroundImage && (
+        {/* Background Image with Effects, Tint & Noise */}
+        {backgroundType === "image" && (
           <div
             className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
             style={
@@ -678,43 +720,133 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
             }
           >
             <img
-              src={backgroundImage}
+              src={backgroundImage || CURATED_WALLPAPERS[0].url}
               alt=""
-              className="h-full w-full object-cover"
+              className={cn(
+                "h-full w-full object-cover transition-all duration-300",
+                wallpaperEffect === "mono" && "grayscale contrast-125",
+                wallpaperEffect === "blur" && "scale-110 blur-md",
+                wallpaperEffect === "halftone" && "contrast-150 brightness-95"
+              )}
             />
-            <div className="absolute inset-0 bg-black/35" />
+            {wallpaperEffect === "halftone" && (
+              <div
+                className="pointer-events-none absolute inset-0 opacity-40 mix-blend-multiply"
+                style={{
+                  backgroundImage: "radial-gradient(circle at center, black 1.5px, transparent 1.6px)",
+                  backgroundSize: "6px 6px",
+                }}
+              />
+            )}
+            <div
+              className="absolute inset-0 transition-colors duration-200"
+              style={{ backgroundColor: `rgba(0, 0, 0, ${(Number(wallpaperTint ?? 20) / 100) * 0.75})` }}
+            />
+            {wallpaperNoise && (
+              <div
+                className="pointer-events-none absolute inset-0 opacity-25 mix-blend-overlay"
+                style={{
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
+                }}
+              />
+            )}
           </div>
         )}
 
-        {/* HERO LAYOUT: Edge-to-edge header photo with smooth gradient fade */}
-        {layout === "hero" && (
-          <>
-            {/* Solid backing under hero photo so background wallpaper NEVER bleeds through */}
+        {/* Blur Mesh Background */}
+        {backgroundType === "blur" && (
+          <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+            <div className="absolute -inset-10 scale-125 bg-gradient-to-tr from-lime-800 via-amber-700 to-emerald-900 opacity-90 blur-2xl" />
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-64 w-full"
-              style={{ backgroundColor: backgroundColor || "#000000" }}
+              className="absolute inset-0"
+              style={{ backgroundColor: `rgba(0, 0, 0, ${(Number(wallpaperTint ?? 20) / 100) * 0.6})` }}
             />
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-64 w-full overflow-hidden"
-              style={{
-                maskImage:
-                  "linear-gradient(to bottom, black 0%, black 65%, rgba(0, 0, 0, 0.75) 82%, rgba(0, 0, 0, 0.2) 93%, transparent 100%)",
-                WebkitMaskImage:
-                  "linear-gradient(to bottom, black 0%, black 65%, rgba(0, 0, 0, 0.75) 82%, rgba(0, 0, 0, 0.2) 93%, transparent 100%)",
-              }}
-            >
-              <img
-                src={
-                  avatarUrl ||
-                  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1000&auto=format&fit=crop&q=85"
-                }
-                alt=""
-                className="h-full w-full object-cover object-top"
+            {wallpaperNoise && (
+              <div
+                className="pointer-events-none absolute inset-0 opacity-25 mix-blend-overlay"
+                style={{
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
+                }}
               />
-              <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
-            </div>
-          </>
+            )}
+          </div>
         )}
+
+        {/* Pattern Background */}
+        {backgroundType === "pattern" && (
+          <div
+            className="pointer-events-none absolute inset-0 z-0"
+            style={{
+              backgroundColor: backgroundColor || "#5d7c0b",
+              backgroundImage: "radial-gradient(rgba(255,255,255,0.25) 1.5px, transparent 0)",
+              backgroundSize: "12px 12px",
+            }}
+          />
+        )}
+
+        {/* Subtle Grain Noise on Color/Gradient/Pattern */}
+        {wallpaperNoise && backgroundType !== "image" && backgroundType !== "blur" && !activeVideoUrl && (
+          <div
+            className="pointer-events-none absolute inset-0 z-0 opacity-25 mix-blend-overlay"
+            style={{
+              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
+            }}
+          />
+        )}
+
+        {/* Live Sticker Decoration */}
+        {stickersEnabled && (
+          <ProfileSticker
+            theme={{
+              stickersEnabled,
+              stickerId,
+              stickerUrl,
+              stickerPosition,
+              stickerAnimation,
+              stickerSize,
+              stickerRotation,
+              stickerLink,
+              stickerPosX,
+              stickerPosY,
+            }}
+            inPreview
+          />
+        )}
+
+        {/* HERO LAYOUT with accurate Hero Fade & Darken */}
+        {layout === "hero" &&
+          (() => {
+            const fadeCfg = getHeroFadeConfig(theme?.heroFade);
+            const topDark = fadeCfg.topDarken(theme?.heroDarken || "balanced");
+            const heroSrc =
+              avatarUrl ||
+              bannerUrl ||
+              "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1000&auto=format&fit=crop&q=85";
+
+            return (
+              <>
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-64 w-full"
+                  style={{ backgroundColor: backgroundColor || "#000000" }}
+                />
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-64 w-full overflow-hidden"
+                  style={{
+                    maskImage: fadeCfg.maskGradient,
+                    WebkitMaskImage: fadeCfg.maskGradient,
+                  }}
+                >
+                  <img src={heroSrc} alt={displayName} className="h-full w-full object-cover object-top" />
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background: `linear-gradient(to bottom, rgba(0, 0, 0, ${topDark}) 0%, transparent 65%)`,
+                    }}
+                  />
+                </div>
+              </>
+            );
+          })()}
 
         <div
           className={cn(
@@ -722,10 +854,9 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
             layout === "hero" ? "pt-36" : "pt-2"
           )}
         >
-          {/* BANNER LAYOUT */}
           {layout === "banner" && (
             <div className="relative mb-4 w-full">
-              <div className="h-28 w-full overflow-hidden rounded-2xl border border-white/20 bg-gradient-to-r from-emerald-600/30 to-violet-600/30 shadow-md">
+              <div className="h-28 w-full overflow-hidden rounded-2xl border border-white/20 bg-zinc-900 shadow-md">
                 <img
                   src={
                     bannerUrl ||
@@ -736,7 +867,10 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
                 />
               </div>
               <div className="relative z-10 -mt-12 flex justify-center">
-                <div className="h-20 w-20 overflow-hidden rounded-full border-4 border-zinc-950 bg-zinc-900 shadow-xl">
+                <div
+                  className="h-20 w-20 overflow-hidden rounded-full border-4 bg-zinc-900 shadow-xl"
+                  style={{ borderColor: accentColor || "#10b981" }}
+                >
                   {avatarUrl ? (
                     <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
                   ) : (
@@ -749,7 +883,6 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
             </div>
           )}
 
-          {/* CUTOUT LAYOUT */}
           {layout === "cutout" && (
             <div className="relative mb-3 flex h-28 w-28 items-end justify-center overflow-hidden">
               <div
@@ -767,7 +900,6 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
             </div>
           )}
 
-          {/* SHAPE LAYOUT */}
           {layout === "shape" && (
             <div
               className="relative mb-3 flex h-24 w-24 items-center justify-center p-1 shadow-2xl transition-all duration-300"
@@ -792,9 +924,11 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
             </div>
           )}
 
-          {/* CLASSIC LAYOUT */}
           {layout === "classic" && (
-            <div className="relative mb-3 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-black/30 shadow-2xl">
+            <div
+              className="relative mb-3 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 shadow-2xl"
+              style={{ borderColor: accentColor || "#10b981" }}
+            >
               {avatarUrl ? (
                 <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
               ) : (
@@ -805,36 +939,32 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
             </div>
           )}
 
-          {/* Display Name with live font */}
           <div className="flex items-center justify-center gap-1.5">
             <h2
-              style={{ fontFamily: fontHeading, color: textColor }}
+              style={{ fontFamily: getFontFamilyCss(fontHeading), color: textColor }}
               className="text-xl font-extrabold tracking-tight drop-shadow-md"
             >
               {displayName}
             </h2>
             {profile?.verified && isPremiumTier(subscriptionTier) && <VerifiedBadge size="sm" />}
           </div>
+          <p className="text-xs font-semibold opacity-80">@{username}</p>
+          {profile?.bio && (
+            <p className="mt-1.5 line-clamp-2 max-w-[260px] text-xs leading-relaxed opacity-85">
+              {profile.bio}
+            </p>
+          )}
 
-          {/* Social Icons Placeholder */}
-          <div className="mt-2.5 flex items-center justify-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/25 text-white/90 backdrop-blur-xs shadow-xs">
-              <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
-                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
-              </svg>
-            </span>
-          </div>
-
-          {/* Live Music Preview in Mobile Studio */}
-          {theme?.spotifyMusicEnabled &&
-            (theme?.spotifyTrackTitle || theme?.spotifyTrackUrl || theme?.spotifyTrackPreview) && (
+          {/* Embedded Music Card (when card layout active) */}
+          {spotifyMusicEnabled &&
+            spotifyMusicLayout === "card" &&
+            (spotifyTrackTitle || spotifyTrackUrl || spotifyTrackPreview) && (
               <div className="mt-4 flex w-full items-center gap-2.5 rounded-2xl border border-white/15 bg-zinc-950/80 p-2.5 text-left text-white shadow-lg backdrop-blur-md">
                 <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-600/30">
-                  {theme.spotifyTrackImage ? (
-                    // eslint-disable-next-line @next/next/no-img-element
+                  {spotifyTrackImage ? (
                     <img
-                      src={theme.spotifyTrackImage}
-                      alt={theme.spotifyTrackTitle || "Music"}
+                      src={spotifyTrackImage}
+                      alt={spotifyTrackTitle || "Music"}
                       className="h-full w-full object-cover"
                     />
                   ) : (
@@ -843,752 +973,715 @@ export function MobileLiveDesignStudio({ onBackToEditor }: MobileLiveDesignStudi
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[11px] font-bold leading-tight text-white">
-                    {theme.spotifyTrackTitle || "Profil Musiqasi"}
+                    {spotifyTrackTitle || "Profil Musiqasi"}
                   </p>
                   <p className="truncate text-[9.5px] text-zinc-400">
-                    {theme.spotifyTrackArtist || "Spotify / Audio"}
+                    {spotifyTrackArtist || "Spotify / Audio"}
                   </p>
                 </div>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-zinc-950">
-                  <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-zinc-950">
+                  <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
                 </span>
               </div>
             )}
 
-          {/* Links stack with real-time button styles */}
-          <div className="mt-5 w-full space-y-3">
-            {enabledLinks.length > 0 ? (
-              enabledLinks.map((link) => (
-                <div
-                  key={link.id}
-                  style={{
-                    backgroundColor:
-                      buttonStyle === "outlined" ? "transparent" : buttonColor,
-                    color: buttonTextColor,
-                    borderColor: buttonBorderColor || buttonColor,
-                  }}
-                  className={cn(
-                    "relative flex w-full items-center justify-center p-3.5 text-center text-sm font-bold transition-all shadow-sm",
-                    getButtonClass()
-                  )}
-                >
-                  <span className="truncate">{link.title}</span>
-                </div>
-              ))
-            ) : (
-              <>
-                <div
-                  style={{
-                    backgroundColor:
-                      buttonStyle === "outlined" ? "transparent" : buttonColor,
-                    color: buttonTextColor,
-                    borderColor: buttonBorderColor || buttonColor,
-                  }}
-                  className={cn(
-                    "flex w-full items-center justify-center p-3.5 text-center text-sm font-bold shadow-sm",
-                    getButtonClass()
-                  )}
-                >
-                  <span>Mening Telegram kanalim</span>
-                </div>
-                <div
-                  style={{
-                    backgroundColor:
-                      buttonStyle === "outlined" ? "transparent" : buttonColor,
-                    color: buttonTextColor,
-                    borderColor: buttonBorderColor || buttonColor,
-                  }}
-                  className={cn(
-                    "flex w-full items-center justify-center p-3.5 text-center text-sm font-bold shadow-sm",
-                    getButtonClass()
-                  )}
-                >
-                  <span>YouTube / Portfolio</span>
-                </div>
-              </>
-            )}
+          {/* Links Stack with accurate styles, radius, border */}
+          <div className="mt-5 w-full space-y-2.5">
+            {(enabledLinks.length > 0
+              ? enabledLinks
+              : [
+                  { id: "sample-1", title: "Mening Telegram kanalim" },
+                  { id: "sample-2", title: "YouTube / Portfolio" },
+                ]
+            ).map((link) => (
+              <div
+                key={link.id}
+                style={{
+                  backgroundColor: buttonStyle === "outlined" ? "transparent" : buttonColor,
+                  color: buttonTextColor,
+                  borderColor: buttonBorderColor || buttonColor,
+                  borderRadius:
+                    buttonStyle === "pill" || buttonStyle === "neon"
+                      ? "9999px"
+                      : buttonStyle === "square"
+                        ? "4px"
+                        : buttonRadius,
+                }}
+                className={cn(
+                  "relative flex w-full items-center justify-center border p-3.5 text-center text-sm font-bold shadow-sm transition-all",
+                  getButtonClass()
+                )}
+              >
+                <span className="truncate">{link.title}</span>
+              </div>
+            ))}
           </div>
 
-          {/* Linktree / BioSpace Branding Pill */}
-          <div className="mt-6 flex flex-col items-center">
-            <span className="rounded-full bg-white px-5 py-2 text-xs font-bold text-zinc-950 shadow-xl">
-              Get your own BioSpace
-            </span>
-            <p className="mt-2 text-[10px] opacity-60">
-              Cookie Preferences • Report • Privacy
-            </p>
-          </div>
+          {/* Floating Music Pill indicator (when floating layout active) */}
+          {spotifyMusicEnabled &&
+            spotifyMusicLayout !== "card" &&
+            (spotifyTrackTitle || spotifyTrackUrl || spotifyTrackPreview) && (
+              <div className="mt-5 inline-flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-zinc-950/85 px-3 py-1.5 text-left text-white shadow-lg backdrop-blur-md">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-zinc-950">
+                  <Play className="ml-0.5 h-3 w-3 fill-current" />
+                </span>
+                <span className="truncate text-[11px] font-bold">
+                  {spotifyTrackTitle || "Profil Musiqasi"}
+                </span>
+              </div>
+            )}
+
+          {!canHideBranding && (
+            <div className="mt-6 flex flex-col items-center">
+              <span className="rounded-full bg-white px-5 py-2 text-xs font-bold text-zinc-950 shadow-xl">
+                Get your own BioSpace
+              </span>
+              <p className="mt-2 text-[10px] opacity-60">
+                Cookie Preferences • Report • Privacy
+              </p>
+            </div>
+          )}
         </div>
       </main>
 
-      {/* BOTTOM SLIDING DRAWER SHEET (When a tool is active) */}
-      {activeTool !== null && (
-        <div className="fixed inset-x-0 bottom-16 z-40 max-h-[58vh] overflow-hidden rounded-t-[28px] border-t border-white/15 bg-zinc-900/98 text-white shadow-[0_-15px_40px_rgba(0,0,0,0.85)] backdrop-blur-2xl animate-in slide-in-from-bottom duration-200">
-          {/* Drawer Drag Bar & Header */}
-          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              <h3 className="font-heading text-sm font-bold">
-                {activeTool === "theme"
-                  ? "Tayyor Temalar"
-                  : activeTool === "header"
-                  ? "Header, Layout & Video"
-                  : activeTool === "wallpaper"
-                  ? "Fon (Wallpaper & Rasmlar)"
-                  : activeTool === "text"
-                  ? "Tipografika & Shriftlar"
-                  : activeTool === "buttons"
-                  ? "Tugma Shakllari & Ranglari"
-                  : "Aktsent & Ranglar"}
-              </h3>
-            </div>
-            <button
-              type="button"
+      {/* ALL-IN-ONE SPRING BOTTOM SHEET (Contains 100% of every Studio's controls!) */}
+      <AnimatePresence>
+        {activeTool !== null && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
               onClick={() => setActiveTool(null)}
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/20 transition-colors"
+              className="fixed inset-0 z-30 bg-black/35"
+              aria-hidden="true"
+            />
+            <motion.div
+              initial={reduceMotion ? { opacity: 0 } : { y: "100%" }}
+              animate={reduceMotion ? { opacity: 1 } : { y: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { y: "100%" }}
+              transition={reduceMotion ? { duration: 0.15 } : SPRING_SNAP}
+              drag={reduceMotion ? false : "y"}
+              dragControls={dragControls}
+              dragListener={false}
+              dragConstraints={{ top: 0, bottom: 360 }}
+              dragElastic={{ top: 0.04, bottom: 0.3 }}
+              onDragEnd={handleSheetDragEnd}
+              role="dialog"
+              aria-modal="true"
+              className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex max-h-[64dvh] flex-col overflow-hidden rounded-t-[28px] border-t border-border/80 bg-background/95 text-foreground shadow-[0_-15px_40px_rgba(0,0,0,0.45)] backdrop-blur-2xl"
             >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+              {/* Drag Bar + Header (Drag ONLY initiates from here so sliders & Drag&Drop never conflict!) */}
+              <div
+                onPointerDown={(e) => {
+                  if (!reduceMotion) dragControls.start(e);
+                }}
+                className="shrink-0 touch-none select-none border-b border-border/70 px-4 pb-2.5 pt-2"
+              >
+                <div className="mb-2 flex justify-center">
+                  <span className="h-1 w-10 rounded-full bg-foreground/20" />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+                    <h3 className="truncate font-heading text-sm font-bold text-foreground">
+                      {activeTool === "theme"
+                        ? "Mavzular (1-Click)"
+                        : activeTool === "header"
+                          ? "Profil qalpog'i va tartib"
+                          : activeTool === "wallpaper"
+                            ? "Fon rasmi (Wallpaper)"
+                            : activeTool === "buttons"
+                              ? "Tugmalar"
+                              : activeTool === "text"
+                                ? "Matn va Shriftlar"
+                                : activeTool === "colors"
+                                  ? "Ranglar"
+                                  : activeTool === "stickers"
+                                    ? "Stikerlar va Audio"
+                                    : "Pastki qism (Footer)"}
+                    </h3>
+                  </div>
 
-          {/* Drawer Body */}
-          <div className="max-h-[50vh] overflow-y-auto p-4 scrollbar-thin space-y-5">
-            {/* 1. THEMES PICKER */}
-            {activeTool === "theme" && (
-              <div>
-                <span className="mb-2.5 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                  1-Click Dizayner Temalari
-                </span>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  {MOBILE_THEMES.map((th) => (
-                    <button
-                      key={th.id}
-                      type="button"
-                      onClick={() => applyPreset(th)}
-                      className={cn(
-                        "group relative flex flex-col items-center rounded-2xl border p-2.5 text-center transition-all active:scale-95",
-                        backgroundColor === th.bgColor && buttonColor === th.buttonColor
-                          ? "border-emerald-400 bg-white/10 shadow-lg ring-2 ring-emerald-400/50"
-                          : "border-white/10 bg-black/40 hover:border-white/20"
-                      )}
-                    >
-                      <div
-                        style={{
-                          background:
-                            th.bgType === "gradient" ? th.bgGradient : th.bgColor,
-                        }}
-                        className="relative flex h-14 w-full items-center justify-center rounded-xl border border-white/10 shadow-inner"
-                      >
-                        <span
-                          style={{
-                            backgroundColor: th.buttonColor,
-                            color: th.buttonTextColor,
-                          }}
-                          className="rounded px-2 py-0.5 text-[9px] font-bold shadow-xs"
-                        >
-                          Aa
-                        </span>
-                      </div>
-                      <span className="mt-2 truncate text-xs font-bold text-white">
-                        {th.name}
-                      </span>
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTool(null)}
+                    aria-label="Yopish"
+                    className="-mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface/80 hover:text-foreground"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
-            )}
 
-            {/* 2. HEADER & LAYOUT & VIDEO (Matches user screenshot exactly!) */}
-            {activeTool === "header" && (
-              <div className="space-y-4">
-                {/* A. LAYOUT OPTIONS */}
-                <div>
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                      LAYOUT
-                    </span>
-                    <span className="text-[10px] text-emerald-400 font-semibold">
-                      Jonli yangilanadi ✨
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {LAYOUT_OPTIONS.map((opt) => {
-                      const isSelected = layout === opt.id;
+              {/* Scrollable Sheet Body with Full Studios */}
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3.5 pb-6 scrollbar-thin sm:p-5">
+                {/* 1. THEME */}
+                {activeTool === "theme" && (
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    {MOBILE_THEMES.map((themeItem) => {
+                      const isActive =
+                        (themeItem.bgType === "color" && backgroundColor === themeItem.bgColor) ||
+                        (themeItem.bgType === "gradient" && backgroundGradient === themeItem.bgGradient);
                       return (
                         <button
-                          key={opt.id}
+                          key={themeItem.id}
                           type="button"
-                          onClick={() => {
-                            setLayout(opt.id);
-                            updateProfile({ layout: opt.id });
-                          }}
+                          onClick={() => applyPreset(themeItem)}
                           className={cn(
-                            "relative flex flex-col items-center rounded-2xl border p-2.5 text-center transition-all active:scale-95",
-                            isSelected
-                              ? "border-2 border-emerald-400 bg-emerald-500/15 shadow-md ring-1 ring-emerald-400/40"
-                              : "border-white/10 bg-black/40 hover:border-white/20"
+                            "group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-3 text-left transition-all active:scale-[0.98]",
+                            isActive
+                              ? "border-2 border-emerald-500 bg-emerald-500/[0.08] ring-1 ring-emerald-400/40"
+                              : "border-border/80 bg-surface/40 hover:border-border"
                           )}
                         >
-                          {opt.isPro && (
-                            <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-amber-950">
-                              <Zap className="h-2.5 w-2.5 fill-current" />
-                            </span>
-                          )}
-                          <div className="my-1 flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 border border-white/10">
-                            {avatarUrl ? (
-                              <img
-                                src={avatarUrl}
-                                alt=""
-                                className={cn(
-                                  "h-full w-full object-cover",
-                                  opt.id === "shape" ? "rounded-[30%]" : "rounded-full"
-                                )}
-                              />
-                            ) : (
-                              <Layout className="h-5 w-5 text-white/70" />
-                            )}
+                          <div
+                            className="mb-2.5 flex h-12 w-full items-center justify-center rounded-xl border border-white/10 p-2 shadow-inner"
+                            style={{
+                              background:
+                                themeItem.bgType === "gradient" ? themeItem.bgGradient : themeItem.bgColor,
+                            }}
+                          >
+                            <div
+                              className="h-5 w-3/4 rounded-full border shadow-sm"
+                              style={{
+                                backgroundColor: themeItem.buttonColor,
+                                borderColor: themeItem.buttonBorderColor,
+                              }}
+                            />
                           </div>
-                          <span className="text-xs font-bold text-white">{opt.label}</span>
-                          <span className="line-clamp-1 text-[9px] text-zinc-400">{opt.desc}</span>
+                          <div>
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="truncate text-xs font-bold text-foreground">
+                                {themeItem.name}
+                              </span>
+                              {isActive && (
+                                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-zinc-950">
+                                  <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 line-clamp-1 text-[10px] text-text-secondary">
+                              {themeItem.desc}
+                            </p>
+                          </div>
                         </button>
                       );
                     })}
                   </div>
-                </div>
-
-                {/* B. PROFILE IMAGE UPLOAD */}
-                <div className="rounded-2xl border border-white/10 bg-black/40 p-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="text-xs font-bold text-white">Profile image</h4>
-                      <p className="text-[10px] text-zinc-400">Square images look best — 512×512 or larger</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => avatarInputRef.current?.click()}
-                      disabled={isUploading}
-                      className="flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/25 active:scale-95 transition-all"
-                    >
-                      <Upload className="h-3.5 w-3.5" />
-                      <span>Rasm yuklash</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* C. BANNER UPLOAD (If Banner layout selected) */}
-                {layout === "banner" && (
-                  <div className="rounded-2xl border border-white/10 bg-black/40 p-3">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className="text-xs font-bold text-white">Header Banner</h4>
-                        <p className="text-[10px] text-zinc-400">Profil ustidagi keng rasm</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => bannerInputRef.current?.click()}
-                        disabled={isUploading}
-                        className="flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/25 active:scale-95 transition-all"
-                      >
-                        <Upload className="h-3.5 w-3.5" />
-                        <span>Banner yuklash</span>
-                      </button>
-                    </div>
-                  </div>
                 )}
 
-                {/* D. BACKGROUND VIDEO LOOP (Matches user screenshot) */}
-                <div className="rounded-2xl border border-white/10 bg-black/40 p-3 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Video className="h-4 w-4 text-emerald-400" />
-                      <div>
-                        <h4 className="text-xs font-bold text-white">Orqa fon videosi (Loop)</h4>
-                        <p className="text-[10px] text-zinc-400">Profil foniga dinamik video o&apos;rnatish</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => videoInputRef.current?.click()}
-                      disabled={isUploading}
-                      className="flex items-center gap-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-3 py-1.5 text-[11px] font-bold hover:bg-emerald-500/30 active:scale-95 transition-all"
-                    >
-                      <Upload className="h-3.5 w-3.5" />
-                      <span>Video yuklash</span>
-                    </button>
-                  </div>
-
-                  {/* Ambient Loop Presets */}
-                  <div>
-                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                      TAYYOR AMBIENT VIDEO LOOPLAR:
-                    </span>
-                    <div className="grid grid-cols-3 gap-2">
-                      {VIDEO_PRESETS.map((vp) => {
-                        const isCurrent =
-                          backgroundType === "video" && backgroundVideo === vp.url;
-                        return (
-                          <button
-                            key={vp.id}
-                            type="button"
-                            onClick={() => {
-                              setBackgroundVideo(vp.url);
-                              setBackgroundType("video");
-                              updateTheme({
-                                backgroundVideo: vp.url,
-                                backgroundType: "video",
-                              });
-                            }}
-                            className={cn(
-                              "flex flex-col items-center rounded-xl border p-2 text-center transition-all active:scale-95",
-                              isCurrent
-                                ? "border-emerald-400 bg-emerald-500/20 ring-1 ring-emerald-400"
-                                : "border-white/10 bg-zinc-800/80 hover:border-white/20"
-                            )}
-                          >
-                            <Play className="h-4 w-4 text-emerald-400 mb-1" />
-                            <span className="text-[10px] font-bold text-white truncate w-full">
-                              {vp.name}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Remove Video option */}
-                  {backgroundType === "video" && backgroundVideo && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBackgroundVideo(null);
-                        setBackgroundType("color");
-                        updateTheme({
-                          backgroundVideo: null,
-                          backgroundType: "color",
+                {/* 2. HEADER & LAYOUT STUDIO (Full Hero/Banner/Classic Video/Title) */}
+                {activeTool === "header" && (
+                  <HeaderLayoutCard
+                    layout={layout}
+                    onLayoutChange={async (l) => {
+                      updateProfile({ layout: l });
+                      try {
+                        await fetch("/api/profile", {
+                          method: "PUT",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ layout: l }),
                         });
-                      }}
-                      className="flex items-center gap-1 text-[11px] text-rose-400 hover:text-rose-300 font-semibold"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      <span>Orqa fon videosini olib tashlash</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* 3. WALLPAPER / BACKGROUND */}
-            {activeTool === "wallpaper" && (
-              <div className="space-y-4">
-                {/* Background Type */}
-                <div>
-                  <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Fon Turi
-                  </span>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: "color", label: "Rang" },
-                      { id: "gradient", label: "Gradient" },
-                      { id: "image", label: "Rasm" },
-                    ].map((type) => (
-                      <button
-                        key={type.id}
-                        type="button"
-                        onClick={() => {
-                          setBackgroundType(type.id);
-                          updateTheme({ backgroundType: type.id });
-                        }}
-                        className={cn(
-                          "rounded-xl border py-2 text-xs font-bold transition-all",
-                          backgroundType === type.id
-                            ? "border-emerald-400 bg-emerald-500/20 text-white"
-                            : "border-white/10 bg-black/40 text-zinc-400 hover:text-white"
-                        )}
-                      >
-                        {type.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Curated Wallpapers */}
-                {backgroundType === "image" && (
-                  <div>
-                    <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                      Tayyor HD Fon Rasmlari
-                    </span>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      {CURATED_WALLPAPERS.map((wp) => (
-                        <button
-                          key={wp.id}
-                          type="button"
-                          onClick={() => {
-                            setBackgroundImage(wp.url);
-                            updateTheme({
-                              backgroundImage: wp.url,
-                              backgroundType: "image",
-                            });
-                          }}
-                          className={cn(
-                            "group relative h-20 overflow-hidden rounded-xl border transition-all active:scale-95",
-                            backgroundImage === wp.url
-                              ? "border-2 border-emerald-400 ring-2 ring-emerald-400/50"
-                              : "border-white/10"
-                          )}
-                        >
-                          <img src={wp.url} alt="" className="h-full w-full object-cover" />
-                          <span className="absolute inset-x-0 bottom-0 bg-black/60 p-1 text-[10px] font-bold text-white truncate">
-                            {wp.name}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                      } catch {}
+                    }}
+                    avatarUrl={avatarUrl}
+                    onAvatarChange={(url) => updateProfile({ avatarUrl: url })}
+                    bannerUrl={bannerUrl}
+                    onBannerChange={(url) => updateProfile({ bannerUrl: url })}
+                    title={displayName}
+                    onTitleChange={(val) => updateProfile({ displayName: val })}
+                  />
                 )}
 
-                {/* Gradient Presets */}
-                {backgroundType === "gradient" && (
-                  <div>
-                    <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                      Gradient Shablonlari
-                    </span>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {GRADIENT_PRESETS.map((grad, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => {
-                            setBackgroundGradient(grad);
-                            updateTheme({
-                              backgroundGradient: grad,
-                              backgroundType: "gradient",
-                            });
-                          }}
-                          style={{ background: grad }}
-                          className={cn(
-                            "h-14 rounded-xl border transition-all active:scale-95 shadow-sm",
-                            backgroundGradient === grad
-                              ? "border-white ring-2 ring-emerald-400 scale-105"
-                              : "border-white/10"
-                          )}
-                        />
-                      ))}
-                    </div>
-                  </div>
+                {/* 3. FULL WALLPAPER STUDIO */}
+                {activeTool === "wallpaper" && (
+                  <WallpaperStudio
+                    backgroundType={
+                      backgroundType === "video"
+                        ? "video"
+                        : backgroundType === "color"
+                          ? "color"
+                          : backgroundType === "image"
+                            ? "image"
+                            : backgroundType === "pattern"
+                              ? "pattern"
+                              : backgroundType === "blur"
+                                ? "blur"
+                                : "gradient"
+                    }
+                    onBackgroundTypeChange={(type) => {
+                      setBackgroundType(type);
+                      applyThemeUpdate({ backgroundType: type }, 0, true);
+                    }}
+                    backgroundImage={backgroundImage}
+                    onBackgroundImageChange={(url) => {
+                      setBackgroundImage(url);
+                      setBackgroundType("image");
+                      applyThemeUpdate({ backgroundImage: url, backgroundType: "image" }, 0, true);
+                    }}
+                    backgroundColor={backgroundColor}
+                    onBackgroundColorChange={(color) => {
+                      setBackgroundColor(color);
+                      applyThemeUpdate({ backgroundColor: color }, 200, false);
+                    }}
+                    backgroundGradient={backgroundGradient}
+                    onBackgroundGradientChange={(grad) => {
+                      setBackgroundGradient(grad);
+                      applyThemeUpdate({ backgroundGradient: grad }, 0, true);
+                    }}
+                    backgroundVideo={backgroundVideo}
+                    onBackgroundVideoChange={(videoUrl) => {
+                      setBackgroundVideo(videoUrl);
+                      const nextType = videoUrl ? "video" : "color";
+                      setBackgroundType(nextType);
+                      applyThemeUpdate({ backgroundVideo: videoUrl, backgroundType: nextType }, 0, true);
+                    }}
+                    wallpaperEffect={wallpaperEffect}
+                    onWallpaperEffectChange={(eff) => {
+                      setWallpaperEffect(eff);
+                      applyThemeUpdate({ wallpaperEffect: eff }, 0, true);
+                    }}
+                    wallpaperTint={wallpaperTint}
+                    onWallpaperTintChange={(tint) => {
+                      setWallpaperTint(tint);
+                      applyThemeUpdate({ wallpaperTint: tint }, 150, false);
+                    }}
+                    wallpaperNoise={wallpaperNoise}
+                    onWallpaperNoiseChange={(noise) => {
+                      setWallpaperNoise(noise);
+                      applyThemeUpdate({ wallpaperNoise: noise }, 0, true);
+                    }}
+                    gradientStyle={gradientStyle}
+                    onGradientStyleChange={(style) => {
+                      setGradientStyle(style);
+                      applyThemeUpdate({ gradientStyle: style }, 0, true);
+                    }}
+                    gradientColor={gradientColor}
+                    onGradientColorChange={(color) => {
+                      setGradientColor(color);
+                      applyThemeUpdate({ gradientColor: color }, 150, false);
+                    }}
+                    gradientDirection={gradientDirection}
+                    onGradientDirectionChange={(dir) => {
+                      setGradientDirection(dir);
+                      applyThemeUpdate({ gradientDirection: dir }, 0, true);
+                    }}
+                  />
                 )}
 
-                {/* Color Swatches */}
-                {backgroundType === "color" && (
-                  <div>
-                    <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                      Rang Tanlash
-                    </span>
-                    <div className="flex flex-wrap gap-2.5">
-                      {COLOR_SWATCHES.map((color) => (
-                        <button
-                          key={color}
-                          type="button"
-                          onClick={() => {
-                            setBackgroundColor(color);
-                            updateTheme({
-                              backgroundColor: color,
-                              backgroundType: "color",
-                            });
-                          }}
-                          style={{ backgroundColor: color }}
-                          className={cn(
-                            "h-9 w-9 rounded-full border-2 transition-transform active:scale-95",
-                            backgroundColor === color
-                              ? "border-white ring-2 ring-emerald-400 scale-110"
-                              : "border-white/20"
-                          )}
-                        />
-                      ))}
+                {/* 4. FULL BUTTONS STUDIO */}
+                {activeTool === "buttons" && (
+                  <Card className="overflow-hidden p-4 sm:p-5 space-y-5">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-2">
+                        <Sliders className="h-4 w-4 text-emerald-500" />
+                        <Label className="text-xs font-bold text-foreground">Tugma shakli va geometriyasi</Label>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        {BUTTON_STYLES.map((b) => {
+                          const isSelected = buttonStyle === b.id;
+                          return (
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={() => {
+                                setButtonStyle(b.id);
+                                setButtonRadius(b.radius);
+                                applyThemeUpdate({ buttonStyle: b.id, buttonRadius: b.radius }, 0, true);
+                              }}
+                              className={cn(
+                                "rounded-xl border p-3 text-center transition-all active:scale-[0.98]",
+                                isSelected
+                                  ? "border-emerald-500 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-300"
+                                  : "border-border/80 bg-surface/40 text-text-secondary hover:text-foreground"
+                              )}
+                            >
+                              <span
+                                className="mx-auto mb-2 block h-6 w-full border border-current opacity-80"
+                                style={{ borderRadius: b.radius }}
+                              />
+                              <span className="text-[11px] font-semibold">{b.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
 
-            {/* 4. TEXT & FONTS */}
-            {activeTool === "text" && (
-              <div className="space-y-4">
-                <div>
-                  <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Google Fonts (Matn Shrifti)
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {GOOGLE_FONTS.map((f) => (
-                      <button
-                        key={f.name}
-                        type="button"
-                        onClick={() => {
-                          setFontHeading(f.name);
-                          updateTheme({ fontHeading: f.name });
+                    <div className="grid grid-cols-1 gap-5 border-t border-border/70 pt-4 sm:grid-cols-3">
+                      <StudioColorField
+                        label="Button Fill Color"
+                        value={buttonColor}
+                        onChange={(value) => {
+                          setButtonColor(value);
+                          applyThemeUpdate({ buttonColor: value }, 250);
                         }}
-                        className={cn(
-                          "rounded-xl border p-2.5 text-left transition-all active:scale-95",
-                          fontHeading === f.name
-                            ? "border-emerald-400 bg-emerald-500/20 text-white"
-                            : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/20"
-                        )}
-                      >
-                        <span
-                          style={{ fontFamily: f.name }}
-                          className="block text-sm font-bold"
-                        >
-                          {f.name}
-                        </span>
-                        <span className="text-[10px] text-zinc-400">{f.category}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Text Color */}
-                <div>
-                  <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Matn Rangi
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {["#ffffff", "#000000", "#f7fee7", "#f3e8ff", "#ffedd5", "#f0f9ff"].map(
-                      (c) => (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() => {
-                            setTextColor(c);
-                            updateTheme({ textColor: c });
-                          }}
-                          style={{ backgroundColor: c }}
-                          className={cn(
-                            "h-8 w-8 rounded-full border-2",
-                            textColor === c ? "border-emerald-400 scale-110" : "border-white/20"
-                          )}
-                        />
-                      )
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 5. BUTTONS STYLES & COLORS */}
-            {activeTool === "buttons" && (
-              <div className="space-y-4">
-                {/* Button Geometry */}
-                <div>
-                  <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Tugma Shakli & Geometriyasi
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {BUTTON_STYLES.map((b) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => {
-                          setButtonStyle(b.id);
-                          setButtonRadius(b.radius);
-                          updateTheme({
-                            buttonStyle: b.id,
-                            buttonRadius: b.radius,
-                          });
-                        }}
-                        className={cn(
-                          "rounded-xl border p-2.5 text-left transition-all active:scale-95",
-                          buttonStyle === b.id
-                            ? "border-emerald-400 bg-emerald-500/20 text-white"
-                            : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/20"
-                        )}
-                      >
-                        <span className="block text-xs font-bold">{b.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Button Color Swatches */}
-                <div>
-                  <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Tugma Foni Rangi
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {COLOR_SWATCHES.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => {
-                          setButtonColor(c);
-                          const isLight = [
-                            "#ffffff",
-                            "#a3e635",
-                            "#bef264",
-                            "#fef08a",
-                          ].includes(c);
-                          setButtonTextColor(isLight ? "#000000" : "#ffffff");
-                          updateTheme({
-                            buttonColor: c,
-                            buttonTextColor: isLight ? "#000000" : "#ffffff",
-                          });
-                        }}
-                        style={{ backgroundColor: c }}
-                        className={cn(
-                          "h-8 w-8 rounded-full border-2",
-                          buttonColor === c
-                            ? "border-emerald-400 scale-110"
-                            : "border-white/20"
-                        )}
                       />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
+                      <StudioColorField
+                        label="Button Text & Icon Color"
+                        value={buttonTextColor}
+                        onChange={(value) => {
+                          setButtonTextColor(value);
+                          applyThemeUpdate({ buttonTextColor: value }, 250);
+                        }}
+                      />
+                      <StudioColorField
+                        label="Border & Highlight Ring"
+                        value={buttonBorderColor}
+                        onChange={(value) => {
+                          setButtonBorderColor(value);
+                          applyThemeUpdate({ buttonBorderColor: value }, 250);
+                        }}
+                      />
+                    </div>
+                  </Card>
+                )}
 
-            {/* 6. COLORS PALETTE */}
-            {activeTool === "colors" && (
-              <div className="space-y-4">
-                <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                  Aktsent va Belgilash Rangi
-                </span>
-                <div className="flex flex-wrap gap-2.5">
-                  {COLOR_SWATCHES.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      onClick={() => {
-                        setAccentColor(color);
-                        updateTheme({ accentColor: color });
+                {/* 5. FULL TYPOGRAPHY STUDIO */}
+                {activeTool === "text" && (
+                  <TypographyStudio
+                    currentFont={fontHeading}
+                    onFontChange={(f) => {
+                      setFontHeading(f);
+                      applyThemeUpdate({ fontHeading: f, fontBody: "Inter" }, 0, true);
+                      toast.success(`Shrift tanlandi: ${f}`);
+                    }}
+                    textColor={textColor}
+                    onTextColorChange={(val) => {
+                      setTextColor(val);
+                      applyThemeUpdate({ textColor: val }, 250);
+                    }}
+                    accentColor={accentColor}
+                    onAccentColorChange={(val) => {
+                      setAccentColor(val);
+                      applyThemeUpdate({ accentColor: val }, 250);
+                    }}
+                    displayName={displayName}
+                    avatarUrl={avatarUrl}
+                  />
+                )}
+
+                {/* 6. FULL COLORS STUDIO */}
+                {activeTool === "colors" && (
+                  <Card className="overflow-hidden p-4 sm:p-5 space-y-5">
+                    <div className="flex items-center gap-2.5">
+                      <Palette className="h-4 w-4 text-emerald-500" />
+                      <div>
+                        <h4 className="text-sm font-bold text-foreground">Ranglar studiyasi</h4>
+                        <p className="text-[11px] text-text-secondary">
+                          Fon, tugmalar, matn va urg&apos;u ranglarini alohida sozlang.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <StudioColorField
+                        label="Background Color (Base)"
+                        value={backgroundColor}
+                        onChange={(val) => {
+                          setBackgroundColor(val);
+                          applyThemeUpdate({ backgroundColor: val }, 250);
+                        }}
+                      />
+                      <StudioColorField
+                        label="Button Fill Color"
+                        value={buttonColor}
+                        onChange={(val) => {
+                          setButtonColor(val);
+                          applyThemeUpdate({ buttonColor: val }, 250);
+                        }}
+                      />
+                      <StudioColorField
+                        label="Text Color"
+                        value={textColor}
+                        onChange={(val) => {
+                          setTextColor(val);
+                          applyThemeUpdate({ textColor: val }, 250);
+                        }}
+                      />
+                      <StudioColorField
+                        label="Accent / Highlights"
+                        value={accentColor}
+                        onChange={(val) => {
+                          setAccentColor(val);
+                          applyThemeUpdate({ accentColor: val }, 250);
+                        }}
+                      />
+                    </div>
+                  </Card>
+                )}
+
+                {/* 7. FULL STICKERS & SPOTIFY AUDIO STUDIOS */}
+                {activeTool === "stickers" && (
+                  <div className="space-y-5">
+                    <StickersStudio
+                      enabled={stickersEnabled}
+                      onEnabledChange={(val) => {
+                        setStickersEnabled(val);
+                        applyThemeUpdate({ stickersEnabled: val }, 0, true);
                       }}
-                      style={{ backgroundColor: color }}
-                      className={cn(
-                        "h-10 w-10 rounded-full border-2 transition-transform active:scale-95",
-                        accentColor === color
-                          ? "border-white scale-110 ring-2 ring-emerald-400"
-                          : "border-white/20"
-                      )}
+                      stickerId={stickerId}
+                      onStickerIdChange={(id) => {
+                        setStickerId(id);
+                        applyThemeUpdate({ stickerId: id }, 0, true);
+                      }}
+                      stickerUrl={stickerUrl}
+                      onStickerUrlChange={(url) => {
+                        setStickerUrl(url);
+                        applyThemeUpdate({ stickerUrl: url }, 0, true);
+                      }}
+                      stickerPosition={stickerPosition}
+                      onPositionChange={(pos) => {
+                        setStickerPosition(pos);
+                        applyThemeUpdate({ stickerPosition: pos }, 0, true);
+                      }}
+                      stickerAnimation={stickerAnimation}
+                      onAnimationChange={(anim) => {
+                        setStickerAnimation(anim);
+                        applyThemeUpdate({ stickerAnimation: anim }, 0, true);
+                      }}
+                      stickerSize={stickerSize}
+                      onSizeChange={(sz) => {
+                        setStickerSize(sz);
+                        applyThemeUpdate({ stickerSize: sz }, 0, true);
+                      }}
+                      stickerRotation={stickerRotation}
+                      onRotationChange={(rot) => {
+                        setStickerRotation(rot);
+                        applyThemeUpdate({ stickerRotation: rot }, 0, true);
+                      }}
+                      stickerLink={stickerLink}
+                      onLinkChange={(link) => {
+                        setStickerLink(link);
+                        applyThemeUpdate({ stickerLink: link }, 300);
+                      }}
+                      stickerPosX={stickerPosX}
+                      onPosXChange={(x) => {
+                        setStickerPosX(x);
+                        setStickerPosition("custom");
+                        applyThemeUpdate({ stickerPosX: x, stickerPosition: "custom" }, 150);
+                      }}
+                      stickerPosY={stickerPosY}
+                      onPosYChange={(y) => {
+                        setStickerPosY(y);
+                        setStickerPosition("custom");
+                        applyThemeUpdate({ stickerPosY: y, stickerPosition: "custom" }, 150);
+                      }}
+                      creatorAvatar={avatarUrl}
+                      creatorName={displayName}
                     />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
-      {/* DOCKED BOTTOM TOOLBAR (Matches Screenshot 2 Exactly!) */}
+                    <SpotifyMusicCard
+                      enabled={spotifyMusicEnabled}
+                      onEnabledChange={(val) => {
+                        setSpotifyMusicEnabled(val);
+                        applyThemeUpdate({ spotifyMusicEnabled: val }, 0, true);
+                      }}
+                      trackUrl={spotifyTrackUrl}
+                      trackTitle={spotifyTrackTitle}
+                      trackArtist={spotifyTrackArtist}
+                      trackImage={spotifyTrackImage}
+                      trackPreview={spotifyTrackPreview}
+                      layout={spotifyMusicLayout}
+                      onLayoutChange={(l) => {
+                        setSpotifyMusicLayout(l);
+                        applyThemeUpdate({ spotifyMusicLayout: l }, 0, true);
+                      }}
+                      onTrackChange={(data) => {
+                        setSpotifyTrackUrl(data.trackUrl);
+                        setSpotifyTrackTitle(data.trackTitle);
+                        setSpotifyTrackArtist(data.trackArtist);
+                        setSpotifyTrackImage(data.trackImage);
+                        setSpotifyTrackPreview(data.trackPreview || null);
+                        applyThemeUpdate(
+                          {
+                            spotifyTrackUrl: data.trackUrl,
+                            spotifyTrackTitle: data.trackTitle,
+                            spotifyTrackArtist: data.trackArtist,
+                            spotifyTrackImage: data.trackImage,
+                            spotifyTrackPreview: data.trackPreview || null,
+                          },
+                          0,
+                          true
+                        );
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* 8. FULL FOOTER SETTINGS */}
+                {activeTool === "footer" && (
+                  <Card className="overflow-hidden p-0">
+                    <div className="divide-y divide-border/70">
+                      <div className="flex items-center justify-between gap-4 p-4">
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-[13px] font-bold text-foreground">
+                            Smooth entrance animations
+                          </h4>
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-text-secondary">
+                            Delicate fade and spring animations when visitors load your profile.
+                          </p>
+                        </div>
+                        <Switch
+                          checked={animationsEnabled}
+                          className="shrink-0"
+                          onCheckedChange={(val) => {
+                            setAnimationsEnabled(val);
+                            applyThemeUpdate({ animationsEnabled: val }, 0, true);
+                          }}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4 p-4">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="text-[13px] font-bold text-foreground">
+                              BioSpace branding footer
+                            </h4>
+                            <Badge variant={isPremiumTier(subscriptionTier) ? "pro" : "outline"} className="text-[9px]">
+                              {isPremiumTier(subscriptionTier) ? "PRO ACTIVE" : "PRO FEATURE"}
+                            </Badge>
+                          </div>
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-text-secondary">
+                            Remove the &ldquo;Join on BioSpace&rdquo; footer tag on your public page.
+                          </p>
+                        </div>
+                        <Switch
+                          checked={showBranding}
+                          className="shrink-0"
+                          disabled={!isPremiumTier(subscriptionTier)}
+                          onCheckedChange={(val) => {
+                            setShowBranding(val);
+                            applyThemeUpdate({ showBranding: val }, 0, true);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </Card>
+                )}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* DOCKED SAFE-AREA SCROLLABLE BOTTOM TOOLBAR: ALL 8 DESIGN TOOLS RIGHT IN PLACE */}
       <nav
         aria-label="Mobile Design Toolbar"
-        className="fixed inset-x-0 bottom-0 z-50 flex h-16 items-center justify-around border-t border-white/10 bg-zinc-950/95 px-2 py-1 shadow-[0_-10px_30px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-zinc-950/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-10px_30px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
       >
-        {/* 1. Theme */}
-        <button
-          type="button"
-          onClick={() => setActiveTool(activeTool === "theme" ? null : "theme")}
-          className={cn(
-            "flex flex-col items-center justify-center gap-1 transition-all active:scale-90",
-            activeTool === "theme" ? "text-emerald-400" : "text-zinc-400 hover:text-white"
-          )}
-        >
-          <div
-            style={{
-              background:
-                backgroundType === "gradient" ? backgroundGradient : backgroundColor,
-            }}
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/20 shadow-xs"
-          >
-            <span className="text-[9px] font-black text-white">Aa</span>
-          </div>
-          <span className="text-[10px] font-bold">Theme</span>
-        </button>
-
-        {/* 2. Header */}
-        <button
-          type="button"
-          onClick={() => setActiveTool(activeTool === "header" ? null : "header")}
-          className={cn(
-            "flex flex-col items-center justify-center gap-1 transition-all active:scale-90",
-            activeTool === "header" ? "text-emerald-400" : "text-zinc-400 hover:text-white"
-          )}
-        >
-          <div className="flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-zinc-800 overflow-hidden shadow-xs">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <Layout className="h-3.5 w-3.5 text-white" />
-            )}
-          </div>
-          <span className="text-[10px] font-bold">Header</span>
-        </button>
-
-        {/* 3. Wallpaper */}
-        <button
-          type="button"
-          onClick={() => setActiveTool(activeTool === "wallpaper" ? null : "wallpaper")}
-          className={cn(
-            "flex flex-col items-center justify-center gap-1 transition-all active:scale-90",
-            activeTool === "wallpaper" ? "text-emerald-400" : "text-zinc-400 hover:text-white"
-          )}
-        >
-          <div
-            style={{
-              background:
-                backgroundType === "gradient" ? backgroundGradient : backgroundColor,
-            }}
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/20 shadow-xs"
-          />
-          <span className="text-[10px] font-bold">Wallpaper</span>
-        </button>
-
-        {/* 4. Text */}
-        <button
-          type="button"
-          onClick={() => setActiveTool(activeTool === "text" ? null : "text")}
-          className={cn(
-            "flex flex-col items-center justify-center gap-1 transition-all active:scale-90",
-            activeTool === "text" ? "text-emerald-400" : "text-zinc-400 hover:text-white"
-          )}
-        >
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/20 bg-zinc-900 shadow-xs">
-            <span className="font-heading text-xs font-bold text-white">Aa</span>
-          </div>
-          <span className="text-[10px] font-bold">Text</span>
-        </button>
-
-        {/* 5. Buttons */}
-        <button
-          type="button"
-          onClick={() => setActiveTool(activeTool === "buttons" ? null : "buttons")}
-          className={cn(
-            "flex flex-col items-center justify-center gap-1 transition-all active:scale-90",
-            activeTool === "buttons" ? "text-emerald-400" : "text-zinc-400 hover:text-white"
-          )}
-        >
-          <div
-            style={{ backgroundColor: buttonColor }}
-            className={cn(
-              "flex h-4 w-7 items-center justify-center border border-white/20 shadow-xs",
-              buttonStyle === "pill" ? "rounded-full" : "rounded"
-            )}
-          />
-          <span className="text-[10px] font-bold">Buttons</span>
-        </button>
-
-        {/* 6. Colors */}
-        <button
-          type="button"
-          onClick={() => setActiveTool(activeTool === "colors" ? null : "colors")}
-          className={cn(
-            "flex flex-col items-center justify-center gap-1 transition-all active:scale-90",
-            activeTool === "colors" ? "text-emerald-400" : "text-zinc-400 hover:text-white"
-          )}
-        >
-          <div className="relative flex h-7 w-7 items-center justify-center rounded-full border border-white/20 overflow-hidden shadow-xs">
-            <div style={{ backgroundColor: accentColor }} className="h-full w-1/2" />
-            <div style={{ backgroundColor }} className="h-full w-1/2" />
-          </div>
-          <span className="text-[10px] font-bold">Colors</span>
-        </button>
+        <div className="flex w-full items-center gap-1 overflow-x-auto px-2 scrollbar-none">
+          {[
+            {
+              id: "theme" as const,
+              label: "Mavzu",
+              icon: (
+                <div
+                  style={{
+                    background: backgroundType === "gradient" ? backgroundGradient : backgroundColor,
+                  }}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/20"
+                >
+                  <span className="text-[9px] font-black text-white">Aa</span>
+                </div>
+              ),
+            },
+            {
+              id: "header" as const,
+              label: "Qalpoq",
+              icon: (
+                <div className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-zinc-800">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <Layout className="h-3.5 w-3.5 text-white" />
+                  )}
+                </div>
+              ),
+            },
+            {
+              id: "wallpaper" as const,
+              label: "Fon",
+              icon: (
+                <div
+                  style={{
+                    background: backgroundType === "gradient" ? backgroundGradient : backgroundColor,
+                  }}
+                  className="h-7 w-7 rounded-lg border border-white/20"
+                />
+              ),
+            },
+            {
+              id: "buttons" as const,
+              label: "Tugma",
+              icon: (
+                <div className="flex h-7 w-7 items-center justify-center">
+                  <div
+                    style={{ backgroundColor: buttonColor }}
+                    className={cn(
+                      "h-4 w-7 border border-white/20",
+                      buttonStyle === "pill" ? "rounded-full" : "rounded"
+                    )}
+                  />
+                </div>
+              ),
+            },
+            {
+              id: "text" as const,
+              label: "Shrift",
+              icon: (
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/20 bg-zinc-900">
+                  <span className="font-heading text-xs font-bold text-white">Aa</span>
+                </div>
+              ),
+            },
+            {
+              id: "colors" as const,
+              label: "Rang",
+              icon: (
+                <div className="flex h-7 w-7 overflow-hidden rounded-full border border-white/20">
+                  <div style={{ backgroundColor: accentColor }} className="h-full w-1/2" />
+                  <div style={{ backgroundColor }} className="h-full w-1/2" />
+                </div>
+              ),
+            },
+            {
+              id: "stickers" as const,
+              label: "Stiker/Audio",
+              icon: (
+                <div className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-lg border border-white/20 bg-zinc-900">
+                  {renderStickerById(stickerId || "big_sale", stickerUrl, 20)}
+                </div>
+              ),
+            },
+            {
+              id: "footer" as const,
+              label: "Footer",
+              icon: (
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/20 bg-zinc-900">
+                  <Asterisk className="h-4 w-4 text-white" />
+                </div>
+              ),
+            },
+          ].map((tool) => {
+            const isSelected = activeTool === tool.id;
+            return (
+              <button
+                key={tool.id}
+                type="button"
+                onClick={() => setActiveTool(isSelected ? null : tool.id)}
+                className={cn(
+                  "flex min-h-[48px] min-w-[64px] flex-1 shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-1.5 transition-all active:scale-95",
+                  isSelected ? "bg-emerald-500/20 text-emerald-400" : "text-zinc-400 hover:text-white"
+                )}
+              >
+                {tool.icon}
+                <span className="text-[10px] font-bold leading-none">{tool.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
     </div>
   );

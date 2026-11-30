@@ -541,15 +541,15 @@ export function HeaderLayoutCard({
 
   return (
     <div
-      className={`rounded-3xl border border-border/80 bg-card p-5 shadow-soft backdrop-blur-xl sm:p-6 ${className || ""}`}
+      className={`rounded-3xl border border-border/80 bg-card p-4 shadow-soft backdrop-blur-xl sm:p-6 ${className || ""}`}
     >
       {/* Header row */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/25 bg-gradient-to-b from-emerald-500/15 to-emerald-500/[0.04] text-emerald-600 dark:text-emerald-400">
             <Sparkles className="h-4 w-4" />
           </span>
-          <div>
+          <div className="min-w-0">
             <h2 className="font-heading text-sm font-bold tracking-[-0.02em] text-foreground">
               Header & avatar
             </h2>
@@ -559,12 +559,12 @@ export function HeaderLayoutCard({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={handleUndo}
             disabled={historyIndex <= 0}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border/70 bg-surface/40 text-text-secondary transition-colors hover:text-foreground disabled:opacity-30 disabled:hover:text-text-secondary"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border/70 bg-surface/40 text-text-secondary transition-colors hover:text-foreground disabled:opacity-30 disabled:hover:text-text-secondary sm:h-9 sm:w-9"
             title="Bekor qilish (Undo)"
             aria-label="Undo"
           >
@@ -574,7 +574,7 @@ export function HeaderLayoutCard({
             type="button"
             onClick={handleRedo}
             disabled={historyIndex >= history.length - 1}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border/70 bg-surface/40 text-text-secondary transition-colors hover:text-foreground disabled:opacity-30 disabled:hover:text-text-secondary"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border/70 bg-surface/40 text-text-secondary transition-colors hover:text-foreground disabled:opacity-30 disabled:hover:text-text-secondary sm:h-9 sm:w-9"
             title="Qaytarish (Redo)"
             aria-label="Redo"
           >
@@ -585,7 +585,7 @@ export function HeaderLayoutCard({
             variant="ghost"
             size="sm"
             onClick={handleCancel}
-            className="h-8 rounded-lg px-3 text-[11px] font-semibold"
+            className="h-10 rounded-xl px-3 text-[11px] font-semibold sm:h-9"
           >
             Cancel
           </Button>
@@ -594,7 +594,7 @@ export function HeaderLayoutCard({
             size="sm"
             onClick={handleSave}
             isLoading={isSaving}
-            className="h-8 gap-1.5 rounded-lg px-3 text-[11px] font-bold"
+            className="h-10 gap-1.5 rounded-xl px-3.5 text-[11px] font-bold sm:h-9"
           >
             {!isSaving && <Save className="h-3.5 w-3.5" />}
             <span>Save</span>
@@ -729,8 +729,8 @@ export function HeaderLayoutCard({
       </div>
 
       {/* Profile image */}
-      <div className="mt-6 flex items-center justify-between border-t border-border/70 pt-5">
-        <div>
+      <div className="mt-6 flex items-center justify-between gap-3 border-t border-border/70 pt-5">
+        <div className="min-w-0 flex-1">
           <h4 className="text-[13px] font-bold text-foreground">Profile image</h4>
           <p className="mt-0.5 text-[11px] text-text-secondary">
             Square images look best — 512×512 or larger.
@@ -740,7 +740,7 @@ export function HeaderLayoutCard({
         <button
           type="button"
           onClick={() => avatarInputRef.current?.click()}
-          className="group relative cursor-pointer"
+          className="group relative shrink-0 cursor-pointer"
           title="Qurilmadan rasm yuklash yoki o'zgartirish"
           aria-label="Upload profile image"
         >
@@ -888,9 +888,9 @@ export function HeaderLayoutCard({
 
             {/* Individual Controls: Fade Height (Ko'tarilish balandligi) */}
             <div className="space-y-1.5 pt-1">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <label className="text-[11px] font-semibold text-text-secondary flex items-center gap-1.5">
-                  <Layers className="h-3 w-3 text-emerald-500" />
+                  <Layers className="h-3 w-3 shrink-0 text-emerald-500" />
                   <span>Gradient balandligi (Qancha yuqoridan fon rangiga o&apos;tishi)</span>
                 </label>
                 <span className="text-[11px] font-mono text-emerald-500 font-medium">
@@ -993,8 +993,8 @@ export function HeaderLayoutCard({
 
       {/* Banner upload */}
       {currentLayout === "banner" && (
-        <div className="mt-5 flex items-center justify-between gap-4 border-t border-dashed border-border/70 pt-5 animate-in fade-in">
-          <div>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-border/70 pt-5 animate-in fade-in sm:flex-nowrap">
+          <div className="min-w-0 flex-1">
             <h4 className="flex items-center gap-1.5 text-[13px] font-bold text-foreground">
               <span>Header banner image</span>
               <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
@@ -1189,8 +1189,8 @@ export function HeaderLayoutCard({
           </div>
 
           {/* Direct Video URL input */}
-          <div className="mt-3.5 flex items-center gap-2">
-            <div className="relative flex-1 flex items-center">
+          <div className="mt-3.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative flex flex-1 items-center">
               <Link2 className="pointer-events-none absolute left-3.5 z-10 h-4 w-4 text-text-secondary" />
               <input
                 type="url"
@@ -1198,7 +1198,7 @@ export function HeaderLayoutCard({
                 onChange={(e) => setVideoUrlInput(e.target.value)}
                 placeholder="yoki to'g'ridan-to'g'ri video URL kiriting (https://...mp4)"
                 style={{ paddingLeft: "2.75rem" }}
-                className="w-full rounded-xl border border-border/80 bg-background/60 pr-3 py-2 text-xs text-foreground placeholder:text-text-secondary/60 focus:border-emerald-500/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/10"
+                className="min-h-[42px] w-full rounded-xl border border-border/80 bg-background/60 py-2 pr-3 text-xs text-foreground placeholder:text-text-secondary/60 focus:border-emerald-500/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/10"
               />
             </div>
             <Button
@@ -1212,7 +1212,7 @@ export function HeaderLayoutCard({
                   setVideoUrlInput("");
                 }
               }}
-              className="h-9 text-xs font-semibold px-3.5"
+              className="h-10 w-full px-4 text-xs font-semibold sm:w-auto"
             >
               Qo&apos;llash
             </Button>

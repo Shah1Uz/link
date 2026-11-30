@@ -24,6 +24,18 @@ const clerkHandler = clerkMiddleware(async (auth, req) => {
   }
 });
 
+function getConfiguredAppHosts(): string[] {
+  const raw = process.env.NEXT_PUBLIC_APP_URL;
+  if (!raw) return [];
+  try {
+    const parsedHost = new URL(raw).hostname.toLowerCase();
+    const apex = parsedHost.replace(/^www\./, "");
+    return [parsedHost, apex, `www.${apex}`];
+  } catch {
+    return [];
+  }
+}
+
 export default function middleware(req: NextRequest, event: any) {
   // Direct authentication shortcuts
   if (req.nextUrl.pathname === "/logout" || req.nextUrl.pathname === "/sign-out") {
@@ -42,14 +54,20 @@ export default function middleware(req: NextRequest, event: any) {
 
   const host = req.headers.get("host")?.toLowerCase() || "";
   const hostname = host.split(":")[0];
+  const configuredHosts = getConfiguredAppHosts();
 
   const isPlatformHost =
     hostname === "localhost" ||
     hostname === "127.0.0.1" ||
     hostname.endsWith(".vercel.app") ||
+    hostname.endsWith(".onrender.com") ||
     hostname === "biospace.com" ||
     hostname === "www.biospace.com" ||
-    hostname.endsWith(".biospace.com");
+    hostname.endsWith(".biospace.com") ||
+    hostname === "biospace.site" ||
+    hostname === "www.biospace.site" ||
+    hostname.endsWith(".biospace.site") ||
+    configuredHosts.includes(hostname);
 
   // Multi-tenant Custom Domain Routing (Phase 05)
   if (

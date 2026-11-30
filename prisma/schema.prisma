@@ -42,9 +42,11 @@ model User {
   teamMemberships   TeamMember[]       @relation("TeamMemberUser")
   apiKeys           APIKey[]
   webhookEndpoints  WebhookEndpoint[]
-  aiUsage           AIUsage?
-  aiGenerations     AIGeneration[]
-  aiSettings        AISettings?
+  aiUsage                AIUsage?
+  aiGenerations          AIGeneration[]
+  aiSettings             AISettings?
+  ownedPremiumUsernames  PremiumUsername[]      @relation("PremiumUsernameOwner")
+  premiumUsernameOrders  PremiumUsernameOrder[]
 }
 
 model ActivityLog {
@@ -968,5 +970,57 @@ model ContactInquiry {
   @@index([status])
   @@index([email])
   @@index([userId])
+}
+
+// ==========================================
+// 11. RARE / PREMIUM USERNAME MARKETPLACE
+// ==========================================
+
+model PremiumUsername {
+  id          String                 @id @default(cuid())
+  username    String                 @unique
+  price       Float                  @default(15)
+  priceUzs    Int?
+  tier        String                 @default("RARE") // LEGENDARY, VIP, RARE, SHORT
+  category    String                 @default("BRAND") // SHORT, NUMERIC, REPEATING, BRAND
+  status      String                 @default("AVAILABLE") // AVAILABLE, RESERVED, SOLD
+  isFeatured  Boolean                @default(false)
+  notes       String?
+  ownerId     String?
+  owner       User?                  @relation("PremiumUsernameOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  purchasedAt DateTime?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+
+  orders      PremiumUsernameOrder[]
+
+  @@index([status])
+  @@index([tier])
+  @@index([ownerId])
+}
+
+model PremiumUsernameOrder {
+  id                String           @id @default(cuid())
+  orderNumber       String           @unique
+  username          String
+  premiumUsernameId String?
+  premiumUsername   PremiumUsername? @relation(fields: [premiumUsernameId], references: [id], onDelete: SetNull)
+  userId            String
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount            Float
+  currency          String           @default("USD")
+  paymentMethod     String           @default("ORDER_REQUEST") // STRIPE, ORDER_REQUEST
+  status            String           @default("PENDING") // PENDING, COMPLETED, REJECTED, CANCELLED
+  stripeSessionId   String?          @unique
+  paymentReference  String?
+  buyerNote         String?
+  adminNote         String?
+  completedAt       DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([userId])
+  @@index([username])
+  @@index([status])
 }
 
