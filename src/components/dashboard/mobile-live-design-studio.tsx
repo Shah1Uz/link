@@ -28,7 +28,7 @@ import {
 } from "framer-motion";
 import { useDashboard } from "@/context/dashboard-context";
 import { toast } from "sonner";
-import { cn, isPremiumTier, getHeroFadeConfig, isVideoMediaUrl } from "@/lib/utils";
+import { cn, isPremiumTier, getHeroFadeConfig, isVideoMediaUrl, getLinkAnimationClass } from "@/lib/utils";
 import { BannerMedia } from "@/components/shared/banner-media";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
@@ -1009,7 +1009,8 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
                 }}
                 className={cn(
                   "relative flex w-full items-center justify-center border p-3.5 text-center text-sm font-bold shadow-sm transition-all",
-                  getButtonClass()
+                  getButtonClass(),
+                  animationsEnabled ? getLinkAnimationClass((link as { animation?: string | null }).animation) : ""
                 )}
               >
                 <span className="truncate">{link.title}</span>

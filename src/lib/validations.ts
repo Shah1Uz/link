@@ -104,6 +104,9 @@ export const notificationPrefsSchema = z.object({
   notifyProductNews: z.boolean().optional(),
 });
 
+export const LINK_ANIMATIONS = ["none", "buzz", "wobble", "pop", "pulse"] as const;
+export type LinkAnimationType = (typeof LINK_ANIMATIONS)[number];
+
 export const linkSchema = z.object({
   title: z.string().min(1, "Title is required").max(100, "Title cannot exceed 100 characters"),
   url: z
@@ -116,6 +119,7 @@ export const linkSchema = z.object({
   icon: z.string().nullable().optional(),
   thumbnail: z.string().nullable().optional(),
   displayMode: z.enum(["link", "embed"]).default("link").nullable().optional(),
+  animation: z.enum(LINK_ANIMATIONS).default("none").optional(),
   collectionId: z.string().nullable().optional(),
   isEnabled: z.boolean().default(true),
   isPinned: z.boolean().default(false),

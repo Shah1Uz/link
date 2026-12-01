@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { linkSchema } from "@/lib/validations";
-import { detectPlatformFromUrl, formatUrlForHref } from "@/lib/utils";
+import { detectPlatformFromUrl, formatUrlForHref, isPremiumTier } from "@/lib/utils";
 
 // GET all links for current user
 export async function GET() {
@@ -52,6 +52,17 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validated = linkSchema.parse(body);
 
+    const requestedAnimation = validated.animation || "none";
+    if (requestedAnimation !== "none" && !isPremiumTier(user.subscriptionTier)) {
+      return NextResponse.json(
+        {
+          error: "Priority tugma animatsiyasi faqat PRO foydalanuvchilar uchun!",
+          requiresPro: true,
+        },
+        { status: 403 }
+      );
+    }
+
     const detectedIcon = validated.icon || detectPlatformFromUrl(validated.url);
     const sanitizedUrl = formatUrlForHref(validated.url, detectedIcon);
 
@@ -62,25 +73,37 @@ export async function POST(request: NextRequest) {
     });
     const position = lastLink ? lastLink.position + 1 : 0;
 
-    const newLink = await prisma.link.create({
-      data: {
-        profileId: profile.id,
-        title: validated.title,
-        url: sanitizedUrl,
-        description: validated.description || null,
-        icon: detectedIcon,
-        thumbnail: validated.thumbnail || null,
-        displayMode: validated.displayMode || "link",
-        collectionId: validated.collectionId || null,
-        isEnabled: validated.isEnabled,
-        isPinned: validated.isPinned,
-        position,
-        scheduledStart: validated.scheduledStart ? new Date(validated.scheduledStart) : null,
-        scheduledEnd: validated.scheduledEnd ? new Date(validated.scheduledEnd) : null,
-      },
+    const newLink = await prisma.$transaction(async (tx) => {
+      if (requestedAnimation !== "none") {
+        await tx.link.updateMany({
+          where: { profileId: profile.id },
+          data: { animation: "none" },
+        });
+      }
+      return tx.link.create({
+        data: {
+          profileId: profile.id,
+          title: validated.title,
+          url: sanitizedUrl,
+          description: validated.description || null,
+          icon: detectedIcon,
+          thumbnail: validated.thumbnail || null,
+          displayMode: validated.displayMode || "link",
+          animation: requestedAnimation,
+          collectionId: validated.collectionId || null,
+          isEnabled: validated.isEnabled,
+          isPinned: validated.isPinned,
+          position,
+          scheduledStart: validated.scheduledStart ? new Date(validated.scheduledStart) : null,
+          scheduledEnd: validated.scheduledEnd ? new Date(validated.scheduledEnd) : null,
+        },
+      });
     });
 
-    return NextResponse.json({ link: newLink }, { status: 201 });
+    return NextResponse.json({
+      link: newLink,
+      priorityClearedOthers: requestedAnimation !== "none",
+    }, { status: 201 });
   } catch (error: any) {
     console.error("Create link error:", error);
     if (error instanceof ZodError) {

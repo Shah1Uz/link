@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
+import Link from "next/link";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,9 @@ import {
   isTikTokUrl,
   extractTikTokUsername,
   formatUrlForHref,
+  isPremiumTier,
+  LINK_ANIMATION_OPTIONS,
+  getLinkAnimationClass,
   type YouTubeVideoItem,
 } from "@/lib/utils";
 import { YouTubeEmbed } from "@/components/shared/youtube-embed";
@@ -51,6 +55,8 @@ import {
   Folder,
   Layers,
   Globe,
+  Zap,
+  Crown,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -84,6 +90,7 @@ const selectClass =
 export default function LinksManagementPage() {
   const { t } = useI18n();
   const { links, setLinks, collections, subscriptionTier } = useDashboard();
+  const isProUser = isPremiumTier(subscriptionTier);
 
   // Create / Edit Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -94,6 +101,7 @@ export default function LinksManagementPage() {
   const [formDesc, setFormDesc] = useState("");
   const [formIcon, setFormIcon] = useState("");
   const [formDisplayMode, setFormDisplayMode] = useState<"link" | "embed">("link");
+  const [formAnimation, setFormAnimation] = useState<"none" | "buzz" | "wobble" | "pop" | "pulse">("none");
   const [formExtraVideos, setFormExtraVideos] = useState<Array<{ id: string; url: string; title: string }>>([]);
   const [formCollectionId, setFormCollectionId] = useState<string>("");
   const [formIsPinned, setFormIsPinned] = useState(false);
@@ -158,6 +166,7 @@ export default function LinksManagementPage() {
     setFormDesc("");
     setFormIcon(initialIcon);
     setFormDisplayMode(mode);
+    setFormAnimation("none");
     setFormExtraVideos([]);
     setFormCollectionId("");
     setFormIsPinned(false);
@@ -199,6 +208,7 @@ export default function LinksManagementPage() {
 
     setFormCollectionId(link.collectionId || "");
     setFormIsPinned(link.isPinned);
+    setFormAnimation(((link.animation as any) || "none"));
     setFormScheduledStart(toDatetimeLocal(link.scheduledStart));
     setFormScheduledEnd(toDatetimeLocal(link.scheduledEnd));
     setIsModalOpen(true);
@@ -305,6 +315,7 @@ export default function LinksManagementPage() {
             icon: resolvedIcon,
             thumbnail: thumbnailPayload,
             displayMode: formDisplayMode,
+            animation: isProUser ? formAnimation : "none",
             collectionId: formCollectionId || null,
             isPinned: formIsPinned,
             scheduledStart: formScheduledStart ? new Date(formScheduledStart).toISOString() : null,
@@ -316,7 +327,10 @@ export default function LinksManagementPage() {
         if (!res.ok) throw new Error(json.error || "Failed to update link");
 
         setLinks((prev) =>
-          prev.map((l) => (l.id === editingLink.id ? json.link : l))
+          prev.map((l) => {
+            if (l.id === editingLink.id) return json.link;
+            return json.priorityClearedOthers ? { ...l, animation: "none" } : l;
+          })
         );
         toast.success("Link updated successfully!");
       } else {
@@ -331,6 +345,7 @@ export default function LinksManagementPage() {
             icon: resolvedIcon,
             thumbnail: thumbnailPayload,
             displayMode: formDisplayMode,
+            animation: isProUser ? formAnimation : "none",
             collectionId: formCollectionId || null,
             isPinned: formIsPinned,
             isEnabled: true,
@@ -342,7 +357,12 @@ export default function LinksManagementPage() {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Failed to create link");
 
-        setLinks((prev) => [...prev, json.link]);
+        setLinks((prev) => [
+          ...(json.priorityClearedOthers
+            ? prev.map((l) => ({ ...l, animation: "none" }))
+            : prev),
+          json.link,
+        ]);
         toast.success("Link added successfully!");
       }
 
@@ -396,6 +416,50 @@ export default function LinksManagementPage() {
         prev.map((l) => (l.id === link.id ? { ...l, isPinned: link.isPinned } : l))
       );
       toast.error("Failed to update pinned state");
+    }
+  };
+
+  const handleTogglePriorityAnim = async (link: LinkItem) => {
+    if (!isProUser) {
+      toast.error("Priority tugma animatsiyasi faqat PRO tarifi uchun!");
+      return;
+    }
+
+    const hasActiveAnim = Boolean(link.animation && link.animation !== "none");
+    const nextAnim = hasActiveAnim ? "none" : "pop";
+    const previousLinks = links;
+
+    setLinks((prev) =>
+      prev.map((l) => {
+        if (l.id === link.id) return { ...l, animation: nextAnim };
+        return nextAnim !== "none" ? { ...l, animation: "none" } : l;
+      })
+    );
+
+    try {
+      const res = await fetch(`/api/links/${link.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ animation: nextAnim }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to update animation");
+
+      setLinks((prev) =>
+        prev.map((l) => {
+          if (l.id === link.id) return json.link;
+          return json.priorityClearedOthers ? { ...l, animation: "none" } : l;
+        })
+      );
+
+      toast.success(
+        nextAnim !== "none"
+          ? "Priority Pop animatsiyasi yoqildi! Boshqa effektni Tahrirlash orqali tanlang."
+          : "Tugma animatsiyasi o'chirildi"
+      );
+    } catch (err: any) {
+      setLinks(previousLinks);
+      toast.error(err.message || "Animatsiyani saqlashda xatolik");
     }
   };
 
@@ -653,6 +717,12 @@ export default function LinksManagementPage() {
                                 PINNED
                               </Badge>
                             )}
+                            {link.animation && link.animation !== "none" && (
+                              <Badge className="flex items-center gap-1 border-amber-500/35 bg-amber-500/15 px-1.5 py-0 text-[9px] font-extrabold text-amber-600 dark:text-amber-300">
+                                <Zap className="h-2.5 w-2.5 fill-current" />
+                                <span>PRIORITY • {link.animation.toUpperCase()}</span>
+                              </Badge>
+                            )}
                             {collection && (
                               <Badge variant="secondary" className="px-1.5 py-0 text-[9px]">
                                 {collection.title}
@@ -756,6 +826,31 @@ export default function LinksManagementPage() {
                             <span>{link.displayMode === "embed" ? "Video Feed" : "Button"}</span>
                           </button>
                         )}
+
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleTogglePriorityAnim(link)}
+                          className={`h-8 w-8 ${
+                            link.animation && link.animation !== "none"
+                              ? "text-amber-500 bg-amber-500/10"
+                              : "text-text-secondary hover:text-amber-500"
+                          }`}
+                          title={
+                            isProUser
+                              ? link.animation && link.animation !== "none"
+                                ? `Priority (${link.animation}) — o'chirish uchun bosing`
+                                : "Priority animatsiya berish (PRO)"
+                              : "Priority tugma animatsiyasi (PRO)"
+                          }
+                          aria-label="Toggle priority link animation"
+                        >
+                          <Zap
+                            className={`h-3.5 w-3.5 ${
+                              link.animation && link.animation !== "none" ? "fill-current" : ""
+                            }`}
+                          />
+                        </Button>
 
                         <Button
                           variant="ghost"
@@ -1339,14 +1434,71 @@ export default function LinksManagementPage() {
             </div>
           </div>
 
+          {/* Priority Link & Animation (Pro feature) */}
+          <div className="space-y-3 rounded-2xl border border-amber-500/25 bg-gradient-to-b from-amber-500/[0.06] to-surface/40 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <Zap className="h-3.5 w-3.5 text-amber-500" />
+                <span>Priority Link &amp; Tugma animatsiyasi</span>
+              </span>
+              {isProUser ? (
+                <Badge variant="pro" className="text-[9px]">PRO ACTIVE</Badge>
+              ) : (
+                <Link
+                  href="/dashboard/upgrade"
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[9px] font-extrabold text-amber-700 hover:bg-amber-500/25 dark:text-amber-300"
+                >
+                  <Crown className="h-2.5 w-2.5" />
+                  PRO ONLY
+                </Link>
+              )}
+            </div>
+
+            <p className="text-[11px] leading-relaxed text-text-secondary">
+              Sahifadagi eng muhim 1 ta tugmaga alohida harakat bering — mehmon kirgan zahoti ko&apos;zi birinchi shunga tushadi.
+            </p>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {LINK_ANIMATION_OPTIONS.map((opt) => {
+                const isSelected = formAnimation === opt.id;
+                const locked = opt.id !== "none" && !isProUser;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      if (locked) {
+                        toast.error("Tugma animatsiyasi faqat PRO foydalanuvchilar uchun!");
+                        return;
+                      }
+                      setFormAnimation(opt.id);
+                    }}
+                    title={opt.desc}
+                    className={cn(
+                      "flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center text-[11px] font-bold transition-all",
+                      isSelected
+                        ? "border-amber-500 bg-amber-500/15 text-amber-700 shadow-xs dark:text-amber-200"
+                        : locked
+                          ? "border-border/60 bg-background/40 text-text-secondary/70 hover:border-amber-500/30"
+                          : "border-border/80 bg-background/70 text-foreground hover:border-amber-500/40",
+                      isSelected && opt.id !== "none" ? getLinkAnimationClass(opt.id) : ""
+                    )}
+                  >
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Scheduling (Pro feature) */}
           <div className="space-y-3 rounded-2xl border border-border/80 bg-surface/40 p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
                 <Calendar className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span>Link scheduling & expiration</span>
+                <span>Link scheduling &amp; expiration</span>
               </span>
-              {subscriptionTier === "PRO" ? (
+              {isProUser ? (
                 <Badge variant="pro" className="text-[9px]">PRO ACTIVE</Badge>
               ) : (
                 <Badge variant="outline" className="text-[9px]">PRO ONLY</Badge>
@@ -1359,7 +1511,7 @@ export default function LinksManagementPage() {
                 <Input
                   id="link-start"
                   type="datetime-local"
-                  disabled={subscriptionTier !== "PRO"}
+                  disabled={!isProUser}
                   value={formScheduledStart}
                   onChange={(e) => setFormScheduledStart(e.target.value)}
                   className="text-xs"
@@ -1370,7 +1522,7 @@ export default function LinksManagementPage() {
                 <Input
                   id="link-end"
                   type="datetime-local"
-                  disabled={subscriptionTier !== "PRO"}
+                  disabled={!isProUser}
                   value={formScheduledEnd}
                   onChange={(e) => setFormScheduledEnd(e.target.value)}
                   className="text-xs"

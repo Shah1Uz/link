@@ -529,3 +529,95 @@
 .cl-identityPreviewEditButton {
   color: #34d399 !important;
 }
+
+/* ============================================================
+   Priority Link Button Animations (PRO)
+   ============================================================ */
+
+@keyframes link-buzz {
+  0%,
+  70%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  74%,
+  82%,
+  90% {
+    transform: translateX(-3px) rotate(-0.6deg);
+  }
+  78%,
+  86%,
+  94% {
+    transform: translateX(3px) rotate(0.6deg);
+  }
+}
+
+@keyframes link-wobble {
+  0%,
+  65%,
+  100% {
+    transform: rotate(0deg);
+  }
+  72% {
+    transform: rotate(-2.2deg);
+  }
+  79% {
+    transform: rotate(2deg);
+  }
+  86% {
+    transform: rotate(-1.4deg);
+  }
+  93% {
+    transform: rotate(0.8deg);
+  }
+}
+
+@keyframes link-pop {
+  0%,
+  62%,
+  100% {
+    transform: scale(1);
+  }
+  74% {
+    transform: scale(1.038);
+  }
+  84% {
+    transform: scale(0.985);
+  }
+  92% {
+    transform: scale(1.015);
+  }
+}
+
+@keyframes link-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.42);
+  }
+  50% {
+    transform: scale(1.022);
+    box-shadow: 0 0 0 9px rgba(16, 185, 129, 0);
+  }
+}
+
+@layer utilities {
+  .animate-link-buzz {
+    animation: link-buzz 3s ease-in-out infinite;
+  }
+  .animate-link-wobble {
+    animation: link-wobble 3.2s ease-in-out infinite;
+  }
+  .animate-link-pop {
+    animation: link-pop 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .animate-link-pulse {
+    animation: link-pulse 2.4s ease-in-out infinite;
+  }
+  .animate-link-buzz:hover,
+  .animate-link-wobble:hover,
+  .animate-link-pop:hover,
+  .animate-link-pulse:hover {
+    animation-play-state: paused;
+  }
+}

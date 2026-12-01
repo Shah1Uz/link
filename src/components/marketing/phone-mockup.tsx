@@ -13,7 +13,7 @@ import { PlatformIcon } from "@/components/shared/platform-icon";
 import { YouTubeEmbed } from "@/components/shared/youtube-embed";
 import { InstagramEmbed } from "@/components/shared/instagram-embed";
 import { TikTokEmbed } from "@/components/shared/tiktok-embed";
-import { groupLinksWithYouTubeCarousels, formatUrlForHref, getHeroBlurPx, getHeroFadeConfig, isVideoMediaUrl } from "@/lib/utils";
+import { groupLinksWithYouTubeCarousels, formatUrlForHref, getHeroBlurPx, getHeroFadeConfig, isVideoMediaUrl, getLinkAnimationClass } from "@/lib/utils";
 import { BannerMedia } from "@/components/shared/banner-media";
 import { withAlpha } from "@/components/profile/theme-surface";
 import { ProfileSticker } from "@/components/profile/profile-sticker";
@@ -42,6 +42,7 @@ interface PhoneMockupProps {
     textColor?: string;
     accentColor?: string;
     fontHeading?: string;
+    animationsEnabled?: boolean;
     showBranding?: boolean;
     heroBlur?: string;
     heroFade?: string;
@@ -77,6 +78,7 @@ interface PhoneMockupProps {
     icon?: string | null;
     thumbnail?: string | null;
     displayMode?: string | null;
+    animation?: string | null;
     isPinned?: boolean;
     clicksCount?: number;
   }>;
@@ -713,6 +715,8 @@ export function PhoneMockup({
                 const link = item.link;
                 const isClicked = clickedLink === link.id;
                 const destinationUrl = interactive ? formatUrlForHref(link.url, link.icon) : undefined;
+                const animClass =
+                  theme.animationsEnabled !== false ? getLinkAnimationClass(link.animation) : "";
 
                 return (
                   <a
@@ -728,7 +732,7 @@ export function PhoneMockup({
                       setClickedLink(link.id);
                       setTimeout(() => setClickedLink(null), 1000);
                     }}
-                    className={`relative flex items-center justify-between px-4 py-3.5 text-xs font-semibold shadow-sm transition-all duration-200 no-underline ${interactive ? "cursor-pointer hover:scale-[1.02] active:scale-[0.98]" : "cursor-default"
+                    className={`relative flex items-center justify-between px-4 py-3.5 text-xs font-semibold shadow-sm transition-all duration-200 no-underline ${animClass} ${interactive ? "cursor-pointer hover:scale-[1.02] active:scale-[0.98]" : "cursor-default"
                       }`}
                     style={{
                       backgroundColor: theme.buttonColor || "#10b981",

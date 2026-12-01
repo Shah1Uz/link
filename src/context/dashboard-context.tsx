@@ -80,6 +80,7 @@ export interface LinkItem {
   icon: string | null;
   thumbnail: string | null;
   displayMode?: string | null;
+  animation?: string | null;
   isEnabled: boolean;
   isPinned: boolean;
   position: number;

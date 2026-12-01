@@ -135,6 +135,7 @@ model Link {
   icon           String?
   thumbnail      String?
   displayMode    String      @default("link") // "link" | "embed"
+  animation      String      @default("none") // "none" | "buzz" | "wobble" | "pop" | "pulse"
   isEnabled      Boolean     @default(true)
   isPinned       Boolean     @default(false)
   position       Int         @default(0)

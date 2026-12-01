@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { linkSchema } from "@/lib/validations";
-import { detectPlatformFromUrl, formatUrlForHref } from "@/lib/utils";
+import { detectPlatformFromUrl, formatUrlForHref, isPremiumTier } from "@/lib/utils";
 
 // PATCH update link
 export async function PATCH(
@@ -29,6 +29,20 @@ export async function PATCH(
     const body = await request.json();
     const validated = linkSchema.partial().parse(body);
 
+    if (
+      validated.animation &&
+      validated.animation !== "none" &&
+      !isPremiumTier(user.subscriptionTier)
+    ) {
+      return NextResponse.json(
+        {
+          error: "Priority tugma animatsiyasi faqat PRO foydalanuvchilar uchun!",
+          requiresPro: true,
+        },
+        { status: 403 }
+      );
+    }
+
     const updateData: any = { ...validated };
     if (validated.url) {
       if (!validated.icon) {
@@ -43,12 +57,25 @@ export async function PATCH(
       updateData.scheduledEnd = validated.scheduledEnd ? new Date(validated.scheduledEnd) : null;
     }
 
-    const updatedLink = await prisma.link.update({
-      where: { id },
-      data: updateData,
+    const activatePriority = Boolean(validated.animation && validated.animation !== "none");
+
+    const updatedLink = await prisma.$transaction(async (tx) => {
+      if (activatePriority) {
+        await tx.link.updateMany({
+          where: { profileId: profile.id, id: { not: id } },
+          data: { animation: "none" },
+        });
+      }
+      return tx.link.update({
+        where: { id },
+        data: updateData,
+      });
     });
 
-    return NextResponse.json({ link: updatedLink });
+    return NextResponse.json({
+      link: updatedLink,
+      priorityClearedOthers: activatePriority,
+    });
   } catch (error: any) {
     if (error instanceof ZodError) {
       const msg = error.issues.map((i) => i.message).join(". ");

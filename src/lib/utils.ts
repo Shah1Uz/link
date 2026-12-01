@@ -19,6 +19,29 @@ export function isVideoMediaUrl(url?: string | null): boolean {
   return /\.(mp4|webm|mov|m4v|ogv)$/.test(withoutQuery);
 }
 
+export const LINK_ANIMATION_OPTIONS = [
+  { id: "none", label: "Oddiy", desc: "Harakatsiz standart tugma" },
+  { id: "buzz", label: "Buzz", desc: "Diqqatni tortuvchi tebranish" },
+  { id: "wobble", label: "Wobble", desc: "O'ynoqi yonma-yon chayqalish" },
+  { id: "pop", label: "Pop", desc: "Kattalashib sakrash effekti" },
+  { id: "pulse", label: "Pulse", desc: "Yumshoq nurlanuvchi pulsatsiya" },
+] as const;
+
+export function getLinkAnimationClass(animation?: string | null): string {
+  switch ((animation || "none").toLowerCase()) {
+    case "buzz":
+      return "animate-link-buzz";
+    case "wobble":
+      return "animate-link-wobble";
+    case "pop":
+      return "animate-link-pop";
+    case "pulse":
+      return "animate-link-pulse";
+    default:
+      return "";
+  }
+}
+
 export type PlatformType =
   | "instagram"
   | "tiktok"

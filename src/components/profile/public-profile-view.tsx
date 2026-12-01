@@ -10,7 +10,7 @@ import {
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { ReportModal } from "./report-modal";
-import { formatUrlForHref, groupLinksWithYouTubeCarousels, cn, getHeroBlurPx, getHeroFadeConfig, isVideoMediaUrl } from "@/lib/utils";
+import { formatUrlForHref, groupLinksWithYouTubeCarousels, cn, getHeroBlurPx, getHeroFadeConfig, isVideoMediaUrl, getLinkAnimationClass } from "@/lib/utils";
 import { BannerMedia } from "@/components/shared/banner-media";
 import { YouTubeEmbed } from "@/components/shared/youtube-embed";
 import { InstagramEmbed } from "@/components/shared/instagram-embed";
@@ -274,6 +274,8 @@ export function PublicProfileView({
 
   const renderLinkButton = (link: any) => {
     const destinationUrl = formatUrlForHref(link.url, link.icon);
+    const animClass =
+      theme?.animationsEnabled !== false ? getLinkAnimationClass(link.animation) : "";
 
     return (
       <a
@@ -282,7 +284,10 @@ export function PublicProfileView({
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => handleLinkClick(link.id, link.url, link.icon)}
-        className="group relative flex w-full items-center justify-between gap-3 overflow-hidden px-4 py-3.5 text-left text-sm font-bold shadow-md transition-all duration-300 ease-out-expo hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-0 sm:px-5 sm:py-4 no-underline cursor-pointer"
+        className={cn(
+          "group relative flex w-full items-center justify-between gap-3 overflow-hidden px-4 py-3.5 text-left text-sm font-bold shadow-md transition-all duration-300 ease-out-expo hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-0 sm:px-5 sm:py-4 no-underline cursor-pointer",
+          animClass
+        )}
         style={buttonStyle}
       >
         {/* theme-tinted glint hairline */}
