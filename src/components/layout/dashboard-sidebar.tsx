@@ -61,6 +61,7 @@ export const DASHBOARD_NAV_GROUPS: DashboardNavGroup[] = [
       { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
       { href: "/dashboard/bio", label: "My Bio Page", icon: User },
       { href: "/dashboard/links", label: "Links", icon: Link2 },
+      { href: "/dashboard/stories", label: "Stories (24h)", icon: Sparkles, badge: "NEW" },
       { href: "/dashboard/collections", label: "Collections", icon: FolderTree },
     ],
   },

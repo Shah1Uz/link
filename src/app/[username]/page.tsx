@@ -155,9 +155,17 @@ export default async function PublicProfilePage({ params }: PageProps) {
   }
 
   const safeLinks = sanitizePublicLinks(profile.links);
+  const activeStoriesCount = await prisma.story.count({
+    where: {
+      profileId: profile.id,
+      expiresAt: { gt: new Date() },
+    },
+  });
   const sanitizedProfile = {
     ...profile,
     links: safeLinks,
+    activeStoriesCount,
+    hasActiveStories: activeStoriesCount > 0,
     verified: Boolean(
       profile.verified && isPremiumTier(profile.user?.subscriptionTier)
     ),

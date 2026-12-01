@@ -23,6 +23,8 @@ export interface ProfileData {
   bookingDescription?: string | null;
   bookingTimezone?: string;
   storeEnabled?: boolean;
+  activeStoriesCount?: number;
+  hasActiveStories?: boolean;
 }
 
 export interface ThemeData {

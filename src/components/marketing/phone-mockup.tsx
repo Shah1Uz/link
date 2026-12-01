@@ -18,6 +18,7 @@ import { groupLinksWithYouTubeCarousels, formatUrlForHref, getHeroBlurPx, getHer
 import { BannerMedia } from "@/components/shared/banner-media";
 import { withAlpha } from "@/components/profile/theme-surface";
 import { ProfileSticker } from "@/components/profile/profile-sticker";
+import { INSTAGRAM_STORY_RING_GRADIENT } from "@/components/profile/story-viewer-modal";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
 
@@ -29,6 +30,7 @@ interface PhoneMockupProps {
   bannerUrl?: string | null;
   layout?: string;
   verified?: boolean;
+  hasActiveStories?: boolean;
   theme?: {
     backgroundColor?: string;
     backgroundType?: string;
@@ -96,6 +98,7 @@ export function PhoneMockup({
   bannerUrl,
   layout = "classic",
   verified = true,
+  hasActiveStories = false,
   theme = {
     backgroundColor: "#000000",
     backgroundType: "gradient",
@@ -423,6 +426,24 @@ export function PhoneMockup({
               {layout === "hero" ? (
                 /* HERO LAYOUT: Expansive Full-Screen edge-to-edge cover with smooth gradient fade */
                 <div className="mb-2 flex w-full flex-col items-center pt-36 sm:pt-40">
+                  {hasActiveStories && (
+                    <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/55 p-0.5 pr-2.5 text-white backdrop-blur-md">
+                      <span
+                        className="h-6 w-6 rounded-full p-[1.5px]"
+                        style={{ backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }}
+                      >
+                        <img
+                          src={
+                            avatarUrl ||
+                            "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80"
+                          }
+                          alt={displayName}
+                          className="h-full w-full rounded-full border border-black object-cover"
+                        />
+                      </span>
+                      <span className="text-[9px] font-black uppercase tracking-wider">Story</span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-center gap-1.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
                     <h2
                       className="text-2xl sm:text-3xl font-extrabold tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] select-none"
@@ -454,20 +475,39 @@ export function PhoneMockup({
                     />
                   </div>
                   <div
-                    className="relative z-10 -mt-8 rounded-full border-2 p-0.5 shadow-lg transition-transform duration-300 group-hover:scale-105"
-                    style={{
-                      borderColor: theme.accentColor || "#10b981",
-                      backgroundColor: theme.backgroundColor || "#0d1117",
-                    }}
+                    className="relative z-10 -mt-8 rounded-full shadow-lg transition-transform duration-300 group-hover:scale-105"
+                    style={
+                      hasActiveStories
+                        ? {
+                            padding: "2.5px",
+                            backgroundImage: INSTAGRAM_STORY_RING_GRADIENT,
+                          }
+                        : {
+                            padding: "2px",
+                            borderWidth: "2px",
+                            borderStyle: "solid",
+                            borderColor: theme.accentColor || "#10b981",
+                            backgroundColor: theme.backgroundColor || "#0d1117",
+                          }
+                    }
                   >
-                    <img
-                      src={
-                        avatarUrl ||
-                        "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80"
+                    <div
+                      className="rounded-full"
+                      style={
+                        hasActiveStories
+                          ? { padding: "2px", backgroundColor: theme.backgroundColor || "#0d1117" }
+                          : undefined
                       }
-                      alt={displayName}
-                      className="h-16 w-16 rounded-full object-cover"
-                    />
+                    >
+                      <img
+                        src={
+                          avatarUrl ||
+                          "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80"
+                        }
+                        alt={displayName}
+                        className="h-16 w-16 rounded-full object-cover"
+                      />
+                    </div>
                   </div>
 
                   <div className="mt-2 flex items-center justify-center gap-1.5">
@@ -502,6 +542,14 @@ export function PhoneMockup({
                       className="h-full w-auto object-contain filter drop-shadow-[0_10px_15px_rgba(0,0,0,0.5)] [mask-image:linear-gradient(to_bottom,black_85%,transparent_100%)] transition-transform duration-300 group-hover:scale-105"
                     />
                   </div>
+                  {hasActiveStories && (
+                    <span
+                      className="-mt-2 mb-1 rounded-full px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-white shadow"
+                      style={{ backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }}
+                    >
+                      STORY
+                    </span>
+                  )}
                   <div className="mt-1 flex items-center justify-center gap-1.5">
                     <h2
                       className="text-xl font-bold tracking-tight select-none"
@@ -528,7 +576,9 @@ export function PhoneMockup({
                     className="flex h-20 w-20 items-center justify-center p-1 shadow-lg transition-all duration-500 group-hover:scale-105"
                     style={{
                       borderRadius: "30% 70% 70% 30% / 30% 30% 70% 70%",
-                      backgroundColor: theme.accentColor || "#a855f7",
+                      ...(hasActiveStories
+                        ? { backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }
+                        : { backgroundColor: theme.accentColor || "#a855f7" }),
                     }}
                   >
                     <div
@@ -568,17 +618,46 @@ export function PhoneMockup({
                 /* CLASSIC LAYOUT */
                 <div className="relative mb-3 flex flex-col items-center">
                   <div
-                    className="mb-2 h-20 w-20 rounded-full border-2 p-1 transition-transform duration-300 group-hover:scale-105"
-                    style={{ borderColor: theme.accentColor || "#10b981" }}
+                    className="relative mb-2 h-20 w-20 rounded-full transition-transform duration-300 group-hover:scale-105"
+                    style={
+                      hasActiveStories
+                        ? {
+                            padding: "2.5px",
+                            backgroundImage: INSTAGRAM_STORY_RING_GRADIENT,
+                          }
+                        : {
+                            padding: "4px",
+                            borderWidth: "2px",
+                            borderStyle: "solid",
+                            borderColor: theme.accentColor || "#10b981",
+                          }
+                    }
                   >
-                    <img
-                      src={
-                        avatarUrl ||
-                        "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80"
+                    <div
+                      className="h-full w-full rounded-full"
+                      style={
+                        hasActiveStories
+                          ? { padding: "2px", backgroundColor: theme.backgroundColor || "#0d1117" }
+                          : undefined
                       }
-                      alt={displayName}
-                      className="h-full w-full rounded-full object-cover shadow-md"
-                    />
+                    >
+                      <img
+                        src={
+                          avatarUrl ||
+                          "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80"
+                        }
+                        alt={displayName}
+                        className="h-full w-full rounded-full object-cover shadow-md"
+                      />
+                    </div>
+                    {hasActiveStories && (
+                      <span
+                        className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border border-zinc-950 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-white"
+                        style={{ backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }}
+                      >
+                        STORY
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center justify-center gap-1.5">
                     <h2

@@ -34,6 +34,7 @@ import { BannerMedia } from "@/components/shared/banner-media";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { ProfileSticker } from "@/components/profile/profile-sticker";
+import { INSTAGRAM_STORY_RING_GRADIENT } from "@/components/profile/story-viewer-modal";
 import { renderStickerById } from "@/components/shared/sticker-art";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
 import { Switch } from "@/components/ui/switch";
@@ -567,6 +568,7 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
   const avatarUrl = profile?.avatarUrl || null;
   const bannerUrl = profile?.bannerUrl || null;
   const layout = profile?.layout || "classic";
+  const hasActiveStories = Boolean(profile?.hasActiveStories || (profile?.activeStoriesCount ?? 0) > 0);
   const enabledLinks = links.filter((l) => l.isEnabled);
   const canHideBranding = isPremiumTier(subscriptionTier) && showBranding;
 
@@ -869,13 +871,24 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
               </div>
               <div className="relative z-10 -mt-12 flex justify-center">
                 <div
-                  className="h-20 w-20 overflow-hidden rounded-full border-4 bg-zinc-900 shadow-xl"
-                  style={{ borderColor: accentColor || "#10b981" }}
+                  className="h-20 w-20 overflow-hidden rounded-full bg-zinc-900 shadow-xl"
+                  style={
+                    hasActiveStories
+                      ? {
+                          padding: "3px",
+                          backgroundImage: INSTAGRAM_STORY_RING_GRADIENT,
+                        }
+                      : {
+                          borderWidth: "4px",
+                          borderStyle: "solid",
+                          borderColor: accentColor || "#10b981",
+                        }
+                  }
                 >
                   {avatarUrl ? (
-                    <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+                    <img src={avatarUrl} alt="" className="h-full w-full rounded-full object-cover" />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center text-xl font-bold text-white">
+                    <div className="flex h-full w-full items-center justify-center rounded-full text-xl font-bold text-white">
                       {username.slice(0, 1).toUpperCase()}
                     </div>
                   )}
@@ -888,7 +901,9 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
             <div className="relative mb-3 flex h-28 w-28 items-end justify-center overflow-hidden">
               <div
                 className="absolute inset-0 rounded-full opacity-60 blur-xl"
-                style={{ backgroundColor: accentColor }}
+                style={{
+                  background: hasActiveStories ? INSTAGRAM_STORY_RING_GRADIENT : accentColor,
+                }}
               />
               <img
                 src={
@@ -906,7 +921,9 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
               className="relative mb-3 flex h-24 w-24 items-center justify-center p-1 shadow-2xl transition-all duration-300"
               style={{
                 borderRadius: "30% 70% 70% 30% / 30% 30% 70% 70%",
-                backgroundColor: accentColor,
+                ...(hasActiveStories
+                  ? { backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }
+                  : { backgroundColor: accentColor }),
               }}
             >
               <div
@@ -927,13 +944,24 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
 
           {layout === "classic" && (
             <div
-              className="relative mb-3 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 shadow-2xl"
-              style={{ borderColor: accentColor || "#10b981" }}
+              className="relative mb-3 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full shadow-2xl"
+              style={
+                hasActiveStories
+                  ? {
+                      padding: "3px",
+                      backgroundImage: INSTAGRAM_STORY_RING_GRADIENT,
+                    }
+                  : {
+                      borderWidth: "2px",
+                      borderStyle: "solid",
+                      borderColor: accentColor || "#10b981",
+                    }
+              }
             >
               {avatarUrl ? (
-                <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+                <img src={avatarUrl} alt="" className="h-full w-full rounded-full object-cover" />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-black/50 text-2xl font-black text-white">
+                <div className="flex h-full w-full items-center justify-center rounded-full bg-black/50 text-2xl font-black text-white">
                   {username.slice(0, 1).toUpperCase()}
                 </div>
               )}

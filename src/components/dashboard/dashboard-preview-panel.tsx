@@ -107,6 +107,7 @@ export function DashboardPreviewPanel() {
               bannerUrl={profile?.bannerUrl}
               layout={profile?.layout || "classic"}
               verified={Boolean(profile?.verified && isPremiumTier(subscriptionTier))}
+              hasActiveStories={Boolean(profile?.hasActiveStories || (profile?.activeStoriesCount ?? 0) > 0)}
               theme={activeTheme}
               links={enabledLinks.map((l) => ({
                 id: l.id,
@@ -162,6 +163,7 @@ export function DashboardPreviewPanel() {
                 bannerUrl={profile?.bannerUrl}
                 layout={profile?.layout || "classic"}
                 verified={Boolean(profile?.verified && isPremiumTier(subscriptionTier))}
+                hasActiveStories={Boolean(profile?.hasActiveStories || (profile?.activeStoriesCount ?? 0) > 0)}
                 theme={activeTheme}
                 links={enabledLinks.map((l) => ({
                   id: l.id,

@@ -47,6 +47,8 @@ model User {
   aiSettings             AISettings?
   ownedPremiumUsernames  PremiumUsername[]      @relation("PremiumUsernameOwner")
   premiumUsernameOrders  PremiumUsernameOrder[]
+  storyViews             StoryView[]
+  storyLikes             StoryLike[]
 }
 
 model ActivityLog {
@@ -119,6 +121,9 @@ model Profile {
 
   // Store / Shop Configuration
   storeEnabled             Boolean   @default(true)
+
+  // 24h Stories
+  stories                  Story[]
 
   @@index([username])
 }
@@ -1027,5 +1032,58 @@ model PremiumUsernameOrder {
   @@index([userId])
   @@index([username])
   @@index([status])
+}
+
+// ==========================================
+// 16. 24-HOUR PROFILE STORIES DOMAIN
+// ==========================================
+
+model Story {
+  id          String      @id @default(cuid())
+  profileId   String
+  profile     Profile     @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  mediaType   String      @default("IMAGE") // "VIDEO" | "IMAGE" | "TEXT"
+  mediaUrl    String?
+  caption     String?
+  bgGradient  String?
+  ctaLabel    String?
+  ctaUrl      String?
+  durationSec Int         @default(6)
+  expiresAt   DateTime
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  views       StoryView[]
+  likes       StoryLike[]
+
+  @@index([profileId])
+  @@index([expiresAt])
+  @@index([createdAt])
+}
+
+model StoryView {
+  id           String   @id @default(cuid())
+  storyId      String
+  story        Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewerUserId String
+  viewer       User     @relation(fields: [viewerUserId], references: [id], onDelete: Cascade)
+  viewedAt     DateTime @default(now())
+
+  @@unique([storyId, viewerUserId])
+  @@index([storyId])
+  @@index([viewerUserId])
+}
+
+model StoryLike {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([storyId, userId])
+  @@index([storyId])
+  @@index([userId])
 }
 

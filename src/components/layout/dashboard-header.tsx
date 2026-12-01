@@ -44,7 +44,7 @@ interface DashboardHeaderProps {
 
 const SECTIONS = [
   { test: /^\/dashboard$/, key: "overview" as const },
-  { test: /^\/dashboard\/(bio|links|collections)/, key: "profileStudio" as const },
+  { test: /^\/dashboard\/(bio|links|stories|collections)/, key: "profileStudio" as const },
   { test: /^\/dashboard\/(appearance|music|templates|qr)/, key: "designStudio" as const },
   { test: /^\/dashboard\/ai/, key: "aiStudio" as const },
   { test: /^\/dashboard\/(analytics|audience|bookings|store|domains|usernames)/, key: "growth" as const },
@@ -125,6 +125,7 @@ export function DashboardHeader({
       "/dashboard": t.sidebar.items.overview,
       "/dashboard/bio": t.sidebar.items.myBio,
       "/dashboard/links": t.sidebar.items.links,
+      "/dashboard/stories": t.sidebar.items.stories,
       "/dashboard/collections": t.sidebar.items.collections,
       "/dashboard/appearance": t.sidebar.items.appearance,
       "/dashboard/music": t.sidebar.items.music,

@@ -49,18 +49,30 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    if (profile && searchUsername) {
-      const safeLinks = sanitizePublicLinks(profile.links || []);
-      profile = {
-        ...profile,
-        links: safeLinks,
-        verified: Boolean(profile.verified && isPremiumTier(profile.user?.subscriptionTier)),
-      };
-    } else if (profile) {
-      profile = {
-        ...profile,
-        verified: Boolean(profile.verified && isPremiumTier(profile.user?.subscriptionTier)),
-      };
+    if (profile) {
+      const activeStoriesCount = await prisma.story.count({
+        where: {
+          profileId: profile.id,
+          expiresAt: { gt: new Date() },
+        },
+      });
+      if (searchUsername) {
+        const safeLinks = sanitizePublicLinks(profile.links || []);
+        profile = {
+          ...profile,
+          links: safeLinks,
+          activeStoriesCount,
+          hasActiveStories: activeStoriesCount > 0,
+          verified: Boolean(profile.verified && isPremiumTier(profile.user?.subscriptionTier)),
+        };
+      } else {
+        profile = {
+          ...profile,
+          activeStoriesCount,
+          hasActiveStories: activeStoriesCount > 0,
+          verified: Boolean(profile.verified && isPremiumTier(profile.user?.subscriptionTier)),
+        };
+      }
     }
 
     let theme: any = profile?.theme;

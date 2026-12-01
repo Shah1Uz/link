@@ -110,6 +110,25 @@ export type LinkAnimationType = (typeof LINK_ANIMATIONS)[number];
 export const LINK_LOCK_TYPES = ["none", "passcode", "age", "consent"] as const;
 export type LinkLockType = (typeof LINK_LOCK_TYPES)[number];
 
+export const STORY_MEDIA_TYPES = ["VIDEO", "IMAGE", "TEXT"] as const;
+export type StoryMediaType = (typeof STORY_MEDIA_TYPES)[number];
+
+export const storyCreateSchema = z.object({
+  mediaType: z.enum(STORY_MEDIA_TYPES).default("IMAGE"),
+  mediaUrl: z.string().max(9000000).nullable().optional(),
+  caption: z.string().max(300, "Matn 300 belgidan oshmasin").nullable().optional(),
+  bgGradient: z.string().max(300).nullable().optional(),
+  ctaLabel: z.string().max(40, "Tugma matni 40 belgidan oshmasin").nullable().optional(),
+  ctaUrl: z
+    .string()
+    .nullable()
+    .optional()
+    .refine((val) => !val || isValidSecureUrl(val), {
+      message: "To'g'ri xavfsiz havola kiriting",
+    }),
+  durationSec: z.number().int().min(3).max(15).default(6).optional(),
+});
+
 export const linkSchema = z.object({
   title: z.string().min(1, "Title is required").max(100, "Title cannot exceed 100 characters"),
   url: z

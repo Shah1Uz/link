@@ -31,6 +31,12 @@ import { ProfileSticker } from "./profile-sticker";
 import { resolveThemeSurface, themeButtonStyle, withAlpha } from "./theme-surface";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
+import {
+  StoryViewerModal,
+  StoryAuthGateModal,
+  INSTAGRAM_STORY_RING_GRADIENT,
+  type StorySlideItem,
+} from "./story-viewer-modal";
 
 interface PublicProfileViewProps {
   profile: any;
@@ -140,6 +146,46 @@ export function PublicProfileView({
   const [unlockError, setUnlockError] = useState("");
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [unlockedResultUrl, setUnlockedResultUrl] = useState<string | null>(null);
+
+  // 24h Instagram Story Viewer & Full Registration Auth Gate
+  const hasActiveStories = Boolean(profile?.hasActiveStories || (profile?.activeStoriesCount ?? 0) > 0);
+  const [storiesOpen, setStoriesOpen] = useState(false);
+  const [storiesLoading, setStoriesLoading] = useState(false);
+  const [storiesList, setStoriesList] = useState<StorySlideItem[]>([]);
+  const [storiesIsOwner, setStoriesIsOwner] = useState(false);
+  const [storyGateOpen, setStoryGateOpen] = useState(false);
+  const [storyGateCode, setStoryGateCode] = useState<string>("UNAUTHENTICATED");
+  const [storyGateMessage, setStoryGateMessage] = useState<string>("");
+
+  const handleOpenStories = async () => {
+    if (inPreview || !hasActiveStories || storiesLoading) return;
+    setStoriesLoading(true);
+    try {
+      const res = await fetch(`/api/stories?profileId=${encodeURIComponent(profile.id)}`, {
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 || res.status === 403) {
+        setStoryGateCode(data.code || (res.status === 401 ? "UNAUTHENTICATED" : "INCOMPLETE_REGISTRATION"));
+        setStoryGateMessage(data.error || "");
+        setStoryGateOpen(true);
+        return;
+      }
+      if (!res.ok) return;
+      const fetched: StorySlideItem[] = Array.isArray(data.stories) ? data.stories : [];
+      if (fetched.length === 0) {
+        setProfile((prev: any) => ({ ...prev, hasActiveStories: false, activeStoriesCount: 0 }));
+        return;
+      }
+      setStoriesList(fetched);
+      setStoriesIsOwner(Boolean(data.isOwner));
+      setStoriesOpen(true);
+    } catch {
+      // Ignore network hiccup
+    } finally {
+      setStoriesLoading(false);
+    }
+  };
 
   // Auto-record page view event on mount (non-blocking)
   useEffect(() => {
@@ -661,8 +707,34 @@ export function PublicProfileView({
         {/* Profile Header by Layout */}
         <div className="mb-8 flex w-full flex-col items-center text-center">
           {profile.layout === "hero" ? (
-            /* HERO LAYOUT: Expansive edge-to-edge full screen header spacer */
-            <div className="mb-3 flex w-full flex-col items-center pt-48 sm:pt-60 md:pt-68" />
+            /* HERO LAYOUT: Expansive edge-to-edge full screen header spacer + Story ring trigger when active */
+            <div className="mb-3 flex w-full flex-col items-center pt-48 sm:pt-60 md:pt-68">
+              {hasActiveStories && (
+                <button
+                  type="button"
+                  onClick={() => void handleOpenStories()}
+                  aria-label="Story'ni ochish"
+                  className="group mb-3 inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-black/60 p-1 pr-3.5 text-white shadow-xl backdrop-blur-md transition-transform hover:scale-105"
+                >
+                  <span
+                    className="h-9 w-9 shrink-0 rounded-full p-[2.5px]"
+                    style={{ backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }}
+                  >
+                    <img
+                      src={
+                        profile.avatarUrl ||
+                        "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80"
+                      }
+                      alt={profile.displayName || profile.username}
+                      className="h-full w-full rounded-full border border-black object-cover"
+                    />
+                  </span>
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider">
+                    {storiesLoading ? "Yuklanmoqda..." : "Story"}
+                  </span>
+                </button>
+              )}
+            </div>
           ) : profile.layout === "banner" ? (
             <div className="group relative mb-6 flex w-full flex-col items-center">
               <div className="relative h-32 w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-r from-purple-500/30 via-pink-500/20 to-emerald-500/30 shadow-lg sm:h-44">
@@ -672,97 +744,225 @@ export function PublicProfileView({
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div
-                className="relative z-10 -mt-14 rounded-full p-1 shadow-2xl transition-transform duration-300 group-hover:scale-105 sm:-mt-16"
-                style={{
-                  borderColor: theme?.backgroundColor || "#121212",
-                  backgroundColor: theme?.backgroundColor || "#121212",
-                }}
-              >
-                <img
-                  src={
-                    profile.avatarUrl ||
-                    "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80"
-                  }
-                  alt={profile.displayName || profile.username}
-                  className="h-24 w-24 rounded-full object-cover shadow-inner sm:h-28 sm:w-28"
-                />
-              </div>
+              {hasActiveStories ? (
+                <button
+                  type="button"
+                  onClick={() => void handleOpenStories()}
+                  aria-label="Story'ni ochish"
+                  className="relative z-10 -mt-14 cursor-pointer rounded-full p-[3.5px] shadow-2xl transition-transform duration-300 hover:scale-105 sm:-mt-16"
+                  style={{ backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }}
+                >
+                  <div
+                    className="rounded-full p-[2.5px]"
+                    style={{ backgroundColor: theme?.backgroundColor || "#121212" }}
+                  >
+                    <img
+                      src={
+                        profile.avatarUrl ||
+                        "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80"
+                      }
+                      alt={profile.displayName || profile.username}
+                      className="h-24 w-24 rounded-full object-cover shadow-inner sm:h-28 sm:w-28"
+                    />
+                  </div>
+                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-950 bg-gradient-to-r from-pink-500 via-fuchsia-500 to-amber-500 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-md">
+                    {storiesLoading ? "..." : "STORY"}
+                  </span>
+                </button>
+              ) : (
+                <div
+                  className="relative z-10 -mt-14 rounded-full p-1 shadow-2xl transition-transform duration-300 group-hover:scale-105 sm:-mt-16"
+                  style={{
+                    borderColor: theme?.backgroundColor || "#121212",
+                    backgroundColor: theme?.backgroundColor || "#121212",
+                  }}
+                >
+                  <img
+                    src={
+                      profile.avatarUrl ||
+                      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80"
+                    }
+                    alt={profile.displayName || profile.username}
+                    className="h-24 w-24 rounded-full object-cover shadow-inner sm:h-28 sm:w-28"
+                  />
+                </div>
+              )}
             </div>
           ) : profile.layout === "cutout" ? (
-            <div className="group relative mb-4 flex items-center justify-center">
+            <div className="group relative mb-4 flex flex-col items-center justify-center">
               <div
                 aria-hidden="true"
                 className="absolute bottom-2 h-24 w-28 rounded-full opacity-60 blur-2xl transition-opacity duration-500 group-hover:opacity-90"
-                style={{ backgroundColor: withAlpha(accent, 0.35) }}
-              />
-              <div className="relative flex h-36 w-36 items-end justify-center overflow-hidden sm:h-44 sm:w-44">
-                <img
-                  src={
-                    profile.avatarUrl ||
-                    "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&auto=format&fit=crop&q=80"
-                  }
-                  alt={profile.displayName || profile.username}
-                  className="h-full w-auto object-contain filter drop-shadow-[0_15px_25px_rgba(0,0,0,0.5)] transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_bottom,black_85%,transparent_100%)]"
-                />
-              </div>
-            </div>
-          ) : profile.layout === "shape" ? (
-            <div className="group relative mb-5 flex items-center justify-center">
-              <div
-                aria-hidden="true"
-                className="absolute h-28 w-28 rounded-full opacity-50 blur-2xl transition-opacity duration-500 group-hover:opacity-80 sm:h-32 sm:w-32"
-                style={{ backgroundColor: withAlpha(accent, 0.4) }}
-              />
-              <div
-                className="relative flex h-28 w-28 items-center justify-center p-1.5 shadow-2xl transition-all duration-500 group-hover:scale-105 sm:h-32 sm:w-32"
                 style={{
-                  borderRadius: "30% 70% 70% 30% / 30% 30% 70% 70%",
-                  backgroundColor: theme?.accentColor || "#a855f7",
+                  background: hasActiveStories
+                    ? INSTAGRAM_STORY_RING_GRADIENT
+                    : withAlpha(accent, 0.35),
                 }}
-              >
-                <div
-                  className="h-full w-full overflow-hidden"
-                  style={{ borderRadius: "30% 70% 70% 30% / 30% 30% 70% 70%" }}
+              />
+              {hasActiveStories ? (
+                <button
+                  type="button"
+                  onClick={() => void handleOpenStories()}
+                  aria-label="Story'ni ochish"
+                  className="relative flex cursor-pointer flex-col items-center focus:outline-none"
                 >
+                  <div className="relative flex h-36 w-36 items-end justify-center overflow-hidden sm:h-44 sm:w-44">
+                    <img
+                      src={
+                        profile.avatarUrl ||
+                        "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&auto=format&fit=crop&q=80"
+                      }
+                      alt={profile.displayName || profile.username}
+                      className="h-full w-auto object-contain filter drop-shadow-[0_15px_25px_rgba(0,0,0,0.5)] transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_bottom,black_85%,transparent_100%)]"
+                    />
+                  </div>
+                  <span
+                    className="-mt-3 inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-lg ring-2 ring-zinc-950"
+                    style={{ backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }}
+                  >
+                    {storiesLoading ? "Yuklanmoqda..." : "STORY"}
+                  </span>
+                </button>
+              ) : (
+                <div className="relative flex h-36 w-36 items-end justify-center overflow-hidden sm:h-44 sm:w-44">
                   <img
                     src={
                       profile.avatarUrl ||
                       "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&auto=format&fit=crop&q=80"
                     }
                     alt={profile.displayName || profile.username}
-                    className="h-full w-full scale-110 object-cover"
+                    className="h-full w-auto object-contain filter drop-shadow-[0_15px_25px_rgba(0,0,0,0.5)] transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_bottom,black_85%,transparent_100%)]"
                   />
                 </div>
-              </div>
+              )}
+            </div>
+          ) : profile.layout === "shape" ? (
+            <div className="group relative mb-5 flex items-center justify-center">
+              <div
+                aria-hidden="true"
+                className="absolute h-28 w-28 rounded-full opacity-50 blur-2xl transition-opacity duration-500 group-hover:opacity-80 sm:h-32 sm:w-32"
+                style={{
+                  background: hasActiveStories
+                    ? INSTAGRAM_STORY_RING_GRADIENT
+                    : withAlpha(accent, 0.4),
+                }}
+              />
+              {hasActiveStories ? (
+                <button
+                  type="button"
+                  onClick={() => void handleOpenStories()}
+                  aria-label="Story'ni ochish"
+                  className="relative flex h-28 w-28 cursor-pointer items-center justify-center p-1.5 shadow-2xl transition-all duration-500 hover:scale-105 sm:h-32 sm:w-32"
+                  style={{
+                    borderRadius: "30% 70% 70% 30% / 30% 30% 70% 70%",
+                    backgroundImage: INSTAGRAM_STORY_RING_GRADIENT,
+                  }}
+                >
+                  <div
+                    className="h-full w-full overflow-hidden p-0.5"
+                    style={{
+                      borderRadius: "30% 70% 70% 30% / 30% 30% 70% 70%",
+                      backgroundColor: theme?.backgroundColor || "#0d1117",
+                    }}
+                  >
+                    <img
+                      src={
+                        profile.avatarUrl ||
+                        "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&auto=format&fit=crop&q=80"
+                      }
+                      alt={profile.displayName || profile.username}
+                      className="h-full w-full scale-110 rounded-full object-cover"
+                    />
+                  </div>
+                  <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-950 bg-gradient-to-r from-pink-500 via-fuchsia-500 to-amber-500 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-md">
+                    {storiesLoading ? "..." : "STORY"}
+                  </span>
+                </button>
+              ) : (
+                <div
+                  className="relative flex h-28 w-28 items-center justify-center p-1.5 shadow-2xl transition-all duration-500 group-hover:scale-105 sm:h-32 sm:w-32"
+                  style={{
+                    borderRadius: "30% 70% 70% 30% / 30% 30% 70% 70%",
+                    backgroundColor: theme?.accentColor || "#a855f7",
+                  }}
+                >
+                  <div
+                    className="h-full w-full overflow-hidden"
+                    style={{ borderRadius: "30% 70% 70% 30% / 30% 30% 70% 70%" }}
+                  >
+                    <img
+                      src={
+                        profile.avatarUrl ||
+                        "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&auto=format&fit=crop&q=80"
+                      }
+                      alt={profile.displayName || profile.username}
+                      className="h-full w-full scale-110 object-cover"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
-            /* Classic Circular Avatar — gradient glow ring built from the creator accent */
+            /* Classic Circular Avatar — gradient glow ring (or Instagram Story ring when active) */
             <div className="group relative mb-4">
               <div
                 aria-hidden="true"
-                className="absolute inset-2 rounded-full opacity-50 blur-2xl transition-opacity duration-500 group-hover:opacity-90"
-                style={{ backgroundColor: withAlpha(accent, 0.45) }}
-              />
-              <div
-                className="relative h-24 w-24 rounded-full p-[3px] transition-transform duration-500 ease-out-expo group-hover:scale-[1.04] sm:h-28 sm:w-28"
+                className="absolute inset-2 rounded-full opacity-55 blur-2xl transition-opacity duration-500 group-hover:opacity-90"
                 style={{
-                  backgroundImage: `linear-gradient(145deg, ${accent} 0%, ${withAlpha(
-                    accent,
-                    0.45
-                  )} 45%, ${withAlpha(themeText, 0.3)} 100%)`,
-                  boxShadow: `0 20px 44px -22px ${withAlpha(accent, 0.9)}`,
+                  background: hasActiveStories
+                    ? INSTAGRAM_STORY_RING_GRADIENT
+                    : withAlpha(accent, 0.45),
                 }}
-              >
-                <img
-                  src={
-                    profile.avatarUrl ||
-                    "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80"
-                  }
-                  alt={profile.displayName || profile.username}
-                  className="h-full w-full rounded-full object-cover"
-                />
-              </div>
+              />
+              {hasActiveStories ? (
+                <button
+                  type="button"
+                  onClick={() => void handleOpenStories()}
+                  aria-label="Story'ni ochish"
+                  className="relative h-24 w-24 cursor-pointer rounded-full p-[3.5px] transition-transform duration-300 ease-out-expo hover:scale-[1.06] sm:h-28 sm:w-28"
+                  style={{
+                    backgroundImage: INSTAGRAM_STORY_RING_GRADIENT,
+                    boxShadow: "0 20px 44px -20px rgba(221, 42, 123, 0.85)",
+                  }}
+                >
+                  <div
+                    className="h-full w-full rounded-full p-[2.5px]"
+                    style={{ backgroundColor: theme?.backgroundColor || "#0d1117" }}
+                  >
+                    <img
+                      src={
+                        profile.avatarUrl ||
+                        "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80"
+                      }
+                      alt={profile.displayName || profile.username}
+                      className="h-full w-full rounded-full object-cover"
+                    />
+                  </div>
+                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-950 bg-gradient-to-r from-pink-500 via-fuchsia-500 to-amber-500 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-md">
+                    {storiesLoading ? "..." : "STORY"}
+                  </span>
+                </button>
+              ) : (
+                <div
+                  className="relative h-24 w-24 rounded-full p-[3px] transition-transform duration-500 ease-out-expo group-hover:scale-[1.04] sm:h-28 sm:w-28"
+                  style={{
+                    backgroundImage: `linear-gradient(145deg, ${accent} 0%, ${withAlpha(
+                      accent,
+                      0.45
+                    )} 45%, ${withAlpha(themeText, 0.3)} 100%)`,
+                    boxShadow: `0 20px 44px -22px ${withAlpha(accent, 0.9)}`,
+                  }}
+                >
+                  <img
+                    src={
+                      profile.avatarUrl ||
+                      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80"
+                    }
+                    alt={profile.displayName || profile.username}
+                    className="h-full w-full rounded-full object-cover"
+                  />
+                </div>
+              )}
             </div>
           )}
 
@@ -1235,6 +1435,43 @@ export function PublicProfileView({
           </div>
         </div>
       )}
+
+      {/* 24h Instagram Story Viewer & Full Registration Auth Gate */}
+      <StoryViewerModal
+        isOpen={storiesOpen}
+        onClose={() => setStoriesOpen(false)}
+        creator={{
+          username: profile.username,
+          displayName: profile.displayName,
+          avatarUrl: profile.avatarUrl,
+          verified: Boolean(profile.verified),
+        }}
+        stories={storiesList}
+        isOwner={storiesIsOwner}
+        onStoriesChange={(next) => setStoriesList(next)}
+        onDeleteStory={async (storyId) => {
+          const res = await fetch(`/api/stories/${storyId}`, { method: "DELETE" });
+          if (res.ok) {
+            const remaining = storiesList.filter((s) => s.id !== storyId);
+            setStoriesList(remaining);
+            setProfile((prev: any) => ({
+              ...prev,
+              activeStoriesCount: remaining.length,
+              hasActiveStories: remaining.length > 0,
+            }));
+          }
+        }}
+      />
+
+      <StoryAuthGateModal
+        isOpen={storyGateOpen}
+        onClose={() => setStoryGateOpen(false)}
+        code={storyGateCode}
+        message={storyGateMessage}
+        creatorUsername={profile.username}
+        creatorDisplayName={profile.displayName}
+        creatorAvatarUrl={profile.avatarUrl}
+      />
 
       {/* Report Modal */}
       <ReportModal
