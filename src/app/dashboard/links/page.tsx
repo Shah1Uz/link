@@ -29,6 +29,8 @@ import {
   isPremiumTier,
   LINK_ANIMATION_OPTIONS,
   getLinkAnimationClass,
+  LINK_LOCK_OPTIONS,
+  isLinkLocked,
   type YouTubeVideoItem,
 } from "@/lib/utils";
 import { YouTubeEmbed } from "@/components/shared/youtube-embed";
@@ -57,6 +59,9 @@ import {
   Globe,
   Zap,
   Crown,
+  Lock,
+  KeyRound,
+  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -102,6 +107,10 @@ export default function LinksManagementPage() {
   const [formIcon, setFormIcon] = useState("");
   const [formDisplayMode, setFormDisplayMode] = useState<"link" | "embed">("link");
   const [formAnimation, setFormAnimation] = useState<"none" | "buzz" | "wobble" | "pop" | "pulse">("none");
+  const [formLockType, setFormLockType] = useState<"none" | "passcode" | "age" | "consent">("none");
+  const [formLockCode, setFormLockCode] = useState("");
+  const [formLockMinAge, setFormLockMinAge] = useState<number>(18);
+  const [formLockMessage, setFormLockMessage] = useState("");
   const [formExtraVideos, setFormExtraVideos] = useState<Array<{ id: string; url: string; title: string }>>([]);
   const [formCollectionId, setFormCollectionId] = useState<string>("");
   const [formIsPinned, setFormIsPinned] = useState(false);
@@ -167,6 +176,10 @@ export default function LinksManagementPage() {
     setFormIcon(initialIcon);
     setFormDisplayMode(mode);
     setFormAnimation("none");
+    setFormLockType("none");
+    setFormLockCode("");
+    setFormLockMinAge(18);
+    setFormLockMessage("");
     setFormExtraVideos([]);
     setFormCollectionId("");
     setFormIsPinned(false);
@@ -209,6 +222,10 @@ export default function LinksManagementPage() {
     setFormCollectionId(link.collectionId || "");
     setFormIsPinned(link.isPinned);
     setFormAnimation(((link.animation as any) || "none"));
+    setFormLockType(((link.lockType as any) || "none"));
+    setFormLockCode(link.lockCode || "");
+    setFormLockMinAge(Number(link.lockMinAge || 18));
+    setFormLockMessage(link.lockMessage || "");
     setFormScheduledStart(toDatetimeLocal(link.scheduledStart));
     setFormScheduledEnd(toDatetimeLocal(link.scheduledEnd));
     setIsModalOpen(true);
@@ -285,6 +302,12 @@ export default function LinksManagementPage() {
       return;
     }
 
+    const effectiveLockType = isProUser ? formLockType : "none";
+    if (effectiveLockType === "passcode" && !formLockCode.trim()) {
+      toast.error("Parol bilan qulflash uchun maxfiy kod kiriting");
+      return;
+    }
+
     setIsSaving(true);
     try {
       // Prepare extra carousel videos / posts payload
@@ -316,6 +339,10 @@ export default function LinksManagementPage() {
             thumbnail: thumbnailPayload,
             displayMode: formDisplayMode,
             animation: isProUser ? formAnimation : "none",
+            lockType: effectiveLockType,
+            lockCode: effectiveLockType === "passcode" ? formLockCode.trim() : null,
+            lockMinAge: effectiveLockType === "age" ? Number(formLockMinAge || 18) : 18,
+            lockMessage: effectiveLockType !== "none" ? formLockMessage.trim() || null : null,
             collectionId: formCollectionId || null,
             isPinned: formIsPinned,
             scheduledStart: formScheduledStart ? new Date(formScheduledStart).toISOString() : null,
@@ -346,6 +373,10 @@ export default function LinksManagementPage() {
             thumbnail: thumbnailPayload,
             displayMode: formDisplayMode,
             animation: isProUser ? formAnimation : "none",
+            lockType: effectiveLockType,
+            lockCode: effectiveLockType === "passcode" ? formLockCode.trim() : null,
+            lockMinAge: effectiveLockType === "age" ? Number(formLockMinAge || 18) : 18,
+            lockMessage: effectiveLockType !== "none" ? formLockMessage.trim() || null : null,
             collectionId: formCollectionId || null,
             isPinned: formIsPinned,
             isEnabled: true,
@@ -721,6 +752,18 @@ export default function LinksManagementPage() {
                               <Badge className="flex items-center gap-1 border-amber-500/35 bg-amber-500/15 px-1.5 py-0 text-[9px] font-extrabold text-amber-600 dark:text-amber-300">
                                 <Zap className="h-2.5 w-2.5 fill-current" />
                                 <span>PRIORITY • {link.animation.toUpperCase()}</span>
+                              </Badge>
+                            )}
+                            {isLinkLocked(link) && (
+                              <Badge className="flex items-center gap-1 border-violet-500/35 bg-violet-500/15 px-1.5 py-0 text-[9px] font-extrabold text-violet-600 dark:text-violet-300">
+                                <Lock className="h-2.5 w-2.5" />
+                                <span>
+                                  {link.lockType === "passcode"
+                                    ? "KOD BILAN QULFLANGAN"
+                                    : link.lockType === "age"
+                                      ? `${link.lockMinAge || 18}+ YOSH`
+                                      : "ROZILIK SHARTI"}
+                                </span>
                               </Badge>
                             )}
                             {collection && (
@@ -1489,6 +1532,144 @@ export default function LinksManagementPage() {
                 );
               })}
             </div>
+          </div>
+
+          {/* Link Lock (Pro feature) */}
+          <div className="space-y-3 rounded-2xl border border-violet-500/25 bg-gradient-to-b from-violet-500/[0.06] to-surface/40 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <Lock className="h-3.5 w-3.5 text-violet-500" />
+                <span>Link Lock (Qulflangan havola)</span>
+              </span>
+              {isProUser ? (
+                <Badge variant="pro" className="text-[9px]">PRO ACTIVE</Badge>
+              ) : (
+                <Link
+                  href="/dashboard/upgrade"
+                  className="inline-flex items-center gap-1 rounded-full border border-violet-500/35 bg-violet-500/15 px-2 py-0.5 text-[9px] font-extrabold text-violet-600 hover:bg-violet-500/25 dark:text-violet-300"
+                >
+                  <Crown className="h-2.5 w-2.5" />
+                  PRO ONLY
+                </Link>
+              )}
+            </div>
+
+            <p className="text-[11px] leading-relaxed text-text-secondary">
+              Havolani parol, tug&apos;ilgan sana (18+) yoki shartli rozilik bilan yoping — kod tasdiqlanmaguncha haqiqiy manzil sir saqlanadi.
+            </p>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {LINK_LOCK_OPTIONS.map((opt) => {
+                const isSelected = formLockType === opt.id;
+                const locked = opt.id !== "none" && !isProUser;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      if (locked) {
+                        toast.error("Link Lock funksiyasi faqat PRO tarifi uchun!");
+                        return;
+                      }
+                      setFormLockType(opt.id);
+                    }}
+                    title={opt.desc}
+                    className={cn(
+                      "flex flex-col items-center justify-center rounded-xl border px-2 py-2 text-center text-[11px] font-bold transition-all",
+                      isSelected
+                        ? "border-violet-500 bg-violet-500/15 text-violet-700 shadow-xs dark:text-violet-200"
+                        : locked
+                          ? "border-border/60 bg-background/40 text-text-secondary/70 hover:border-violet-500/30"
+                          : "border-border/80 bg-background/70 text-foreground hover:border-violet-500/40"
+                    )}
+                  >
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {isProUser && formLockType === "passcode" && (
+              <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="link-lock-code" className="flex items-center gap-1 text-xs">
+                    <KeyRound className="h-3 w-3 text-violet-500" />
+                    <span>Maxfiy kod / Parol *</span>
+                  </Label>
+                  <Input
+                    id="link-lock-code"
+                    type="text"
+                    value={formLockCode}
+                    onChange={(e) => setFormLockCode(e.target.value)}
+                    placeholder="Masalan: VIP2026"
+                    className="h-9 font-mono text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="link-lock-msg" className="text-xs">
+                    Mehmonga ko&apos;rsatiladigan izoh
+                  </Label>
+                  <Input
+                    id="link-lock-msg"
+                    type="text"
+                    value={formLockMessage}
+                    onChange={(e) => setFormLockMessage(e.target.value)}
+                    placeholder="Masalan: Kurs kodini kiriting"
+                    className="h-9 text-xs"
+                  />
+                </div>
+              </div>
+            )}
+
+            {isProUser && formLockType === "age" && (
+              <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="link-lock-age" className="text-xs">
+                    Minimal yosh chegarasi
+                  </Label>
+                  <select
+                    id="link-lock-age"
+                    value={formLockMinAge}
+                    onChange={(e) => setFormLockMinAge(Number(e.target.value))}
+                    className={selectClass}
+                  >
+                    <option value={16}>16+ yosh</option>
+                    <option value={18}>18+ yosh (Standart)</option>
+                    <option value={21}>21+ yosh</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="link-lock-msg-age" className="text-xs">
+                    Qo&apos;shimcha xabar (ixtiyoriy)
+                  </Label>
+                  <Input
+                    id="link-lock-msg-age"
+                    type="text"
+                    value={formLockMessage}
+                    onChange={(e) => setFormLockMessage(e.target.value)}
+                    placeholder="Yoshingizni tasdiqlang"
+                    className="h-9 text-xs"
+                  />
+                </div>
+              </div>
+            )}
+
+            {isProUser && formLockType === "consent" && (
+              <div className="space-y-1 pt-1">
+                <Label htmlFor="link-lock-msg-consent" className="flex items-center gap-1 text-xs">
+                  <ShieldCheck className="h-3 w-3 text-violet-500" />
+                  <span>Rozilik matni / Shartlar</span>
+                </Label>
+                <Input
+                  id="link-lock-msg-consent"
+                  type="text"
+                  value={formLockMessage}
+                  onChange={(e) => setFormLockMessage(e.target.value)}
+                  placeholder="Masalan: Yopiq fayllarni uchinchi shaxslarga tarqatmaslikka roziman."
+                  className="h-9 text-xs"
+                />
+              </div>
+            )}
           </div>
 
           {/* Scheduling (Pro feature) */}

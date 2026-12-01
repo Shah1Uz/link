@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { profileUpdateSchema } from "@/lib/validations";
-import { isPremiumTier, isVideoMediaUrl } from "@/lib/utils";
+import { isPremiumTier, isVideoMediaUrl, sanitizePublicLinks } from "@/lib/utils";
 import { checkUsernameMarketplaceStatus } from "@/lib/premium-usernames";
 
 export async function GET(req: NextRequest) {
@@ -49,7 +49,14 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    if (profile) {
+    if (profile && searchUsername) {
+      const safeLinks = sanitizePublicLinks(profile.links || []);
+      profile = {
+        ...profile,
+        links: safeLinks,
+        verified: Boolean(profile.verified && isPremiumTier(profile.user?.subscriptionTier)),
+      };
+    } else if (profile) {
       profile = {
         ...profile,
         verified: Boolean(profile.verified && isPremiumTier(profile.user?.subscriptionTier)),

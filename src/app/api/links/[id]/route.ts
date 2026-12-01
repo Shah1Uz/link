@@ -30,20 +30,40 @@ export async function PATCH(
     const validated = linkSchema.partial().parse(body);
 
     if (
-      validated.animation &&
-      validated.animation !== "none" &&
+      ((validated.animation && validated.animation !== "none") ||
+        (validated.lockType && validated.lockType !== "none")) &&
       !isPremiumTier(user.subscriptionTier)
     ) {
       return NextResponse.json(
         {
-          error: "Priority tugma animatsiyasi faqat PRO foydalanuvchilar uchun!",
+          error:
+            validated.lockType && validated.lockType !== "none"
+              ? "Havolani qulflash (Link Lock) faqat PRO foydalanuvchilar uchun!"
+              : "Priority tugma animatsiyasi faqat PRO foydalanuvchilar uchun!",
           requiresPro: true,
         },
         { status: 403 }
       );
     }
 
+    const nextLockType = validated.lockType ?? link.lockType;
+    const nextLockCode =
+      validated.lockCode !== undefined ? validated.lockCode?.trim() || null : link.lockCode;
+
+    if (nextLockType === "passcode" && !nextLockCode) {
+      return NextResponse.json(
+        { error: "Parol bilan qulflash uchun maxfiy kod kiriting" },
+        { status: 400 }
+      );
+    }
+
     const updateData: any = { ...validated };
+    if (validated.lockCode !== undefined || validated.lockType !== undefined) {
+      updateData.lockCode = nextLockType === "passcode" ? nextLockCode : null;
+    }
+    if (validated.lockMessage !== undefined) {
+      updateData.lockMessage = validated.lockMessage?.trim() || null;
+    }
     if (validated.url) {
       if (!validated.icon) {
         updateData.icon = detectPlatformFromUrl(validated.url);

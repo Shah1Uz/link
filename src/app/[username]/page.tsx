@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
 import { PublicProfileView } from "@/components/profile/public-profile-view";
 import { isReservedUsername } from "@/lib/validations";
-import { isPremiumTier } from "@/lib/utils";
+import { isPremiumTier, sanitizePublicLinks } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -154,8 +154,10 @@ export default async function PublicProfilePage({ params }: PageProps) {
     };
   }
 
+  const safeLinks = sanitizePublicLinks(profile.links);
   const sanitizedProfile = {
     ...profile,
+    links: safeLinks,
     verified: Boolean(
       profile.verified && isPremiumTier(profile.user?.subscriptionTier)
     ),
@@ -165,7 +167,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
     <PublicProfileView
       profile={sanitizedProfile}
       theme={theme}
-      links={profile.links}
+      links={safeLinks}
       collections={profile.collections}
       products={profile.products}
     />

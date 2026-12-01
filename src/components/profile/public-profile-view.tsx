@@ -6,11 +6,19 @@ import {
   Link2,
   ShoppingBag,
   Sparkles,
+  Lock,
+  KeyRound,
+  Calendar,
+  ShieldCheck,
+  ExternalLink,
+  X,
+  Loader2,
+  CheckCircle2,
 } from "lucide-react";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { ReportModal } from "./report-modal";
-import { formatUrlForHref, groupLinksWithYouTubeCarousels, cn, getHeroBlurPx, getHeroFadeConfig, isVideoMediaUrl, getLinkAnimationClass } from "@/lib/utils";
+import { formatUrlForHref, groupLinksWithYouTubeCarousels, cn, getHeroBlurPx, getHeroFadeConfig, isVideoMediaUrl, getLinkAnimationClass, isLinkLocked } from "@/lib/utils";
 import { BannerMedia } from "@/components/shared/banner-media";
 import { YouTubeEmbed } from "@/components/shared/youtube-embed";
 import { InstagramEmbed } from "@/components/shared/instagram-embed";
@@ -124,6 +132,15 @@ export function PublicProfileView({
   const [activeProfileTab, setActiveProfileTab] = useState<"links" | "shop">("links");
   const isStoreActive = Boolean(profile.storeEnabled !== false && products && products.length > 0);
 
+  // Link Lock challenge modal state
+  const [lockedModalLink, setLockedModalLink] = useState<any | null>(null);
+  const [unlockPasscode, setUnlockPasscode] = useState("");
+  const [unlockBirthDate, setUnlockBirthDate] = useState("");
+  const [unlockConsent, setUnlockConsent] = useState(false);
+  const [unlockError, setUnlockError] = useState("");
+  const [isUnlocking, setIsUnlocking] = useState(false);
+  const [unlockedResultUrl, setUnlockedResultUrl] = useState<string | null>(null);
+
   // Auto-record page view event on mount (non-blocking)
   useEffect(() => {
     try {
@@ -178,6 +195,47 @@ export function PublicProfileView({
   const openReportModal = () => {
     setSelectedReportLinkId(undefined);
     setReportModalOpen(true);
+  };
+
+  const openLockModal = (link: any) => {
+    setLockedModalLink(link);
+    setUnlockPasscode("");
+    setUnlockBirthDate("");
+    setUnlockConsent(false);
+    setUnlockError("");
+    setIsUnlocking(false);
+    setUnlockedResultUrl(null);
+  };
+
+  const handleUnlockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!lockedModalLink || isUnlocking) return;
+
+    setUnlockError("");
+    setIsUnlocking(true);
+    try {
+      const res = await fetch(`/api/links/${lockedModalLink.id}/unlock`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          passcode: unlockPasscode,
+          birthDate: unlockBirthDate,
+          consentAccepted: unlockConsent,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.unlocked || !json.url) {
+        throw new Error(json.error || "Tasdiqlash amalga oshmadi");
+      }
+
+      handleLinkClick(lockedModalLink.id, json.url, lockedModalLink.icon);
+      setUnlockedResultUrl(json.url);
+      window.open(json.url, "_blank", "noopener,noreferrer");
+    } catch (err: any) {
+      setUnlockError(err?.message || "Kod yoki ma'lumot noto'g'ri");
+    } finally {
+      setIsUnlocking(false);
+    }
   };
 
   // Filter out scheduled links that are outside their active date window
@@ -273,7 +331,8 @@ export function PublicProfileView({
   );
 
   const renderLinkButton = (link: any) => {
-    const destinationUrl = formatUrlForHref(link.url, link.icon);
+    const locked = isLinkLocked(link);
+    const destinationUrl = locked ? "#locked" : formatUrlForHref(link.url, link.icon);
     const animClass =
       theme?.animationsEnabled !== false ? getLinkAnimationClass(link.animation) : "";
 
@@ -281,9 +340,18 @@ export function PublicProfileView({
       <a
         key={link.id}
         href={destinationUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={() => handleLinkClick(link.id, link.url, link.icon)}
+        target={locked ? undefined : "_blank"}
+        rel={locked ? undefined : "noopener noreferrer"}
+        onClick={(e) => {
+          if (locked) {
+            e.preventDefault();
+            if (!inPreview) {
+              openLockModal(link);
+            }
+            return;
+          }
+          handleLinkClick(link.id, link.url, link.icon);
+        }}
         className={cn(
           "group relative flex w-full items-center justify-between gap-3 overflow-hidden px-4 py-3.5 text-left text-sm font-bold shadow-md transition-all duration-300 ease-out-expo hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-0 sm:px-5 sm:py-4 no-underline cursor-pointer",
           animClass
@@ -321,8 +389,23 @@ export function PublicProfileView({
           </span>
         </span>
 
-        {link.isPinned && (
-          <span className="flex shrink-0 items-center gap-1.5 opacity-80 transition-opacity duration-200 group-hover:opacity-100">
+        <span className="flex shrink-0 items-center gap-1.5 opacity-85 transition-opacity duration-200 group-hover:opacity-100">
+          {locked && (
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.1em]"
+              style={{ backgroundColor: withAlpha(theme?.buttonTextColor || "#042f2e", 0.16) }}
+            >
+              <Lock className="h-2.5 w-2.5" />
+              <span className="hidden min-[360px]:inline">
+                {link.lockType === "age"
+                  ? `${link.lockMinAge || 18}+`
+                  : link.lockType === "passcode"
+                    ? "Kod"
+                    : "Shart"}
+              </span>
+            </span>
+          )}
+          {link.isPinned && (
             <span
               className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.12em]"
               style={{ backgroundColor: withAlpha(theme?.buttonTextColor || "#042f2e", 0.16) }}
@@ -330,8 +413,8 @@ export function PublicProfileView({
               <Sparkles className="h-2.5 w-2.5" />
               <span className="hidden min-[380px]:inline">Featured</span>
             </span>
-          </span>
-        )}
+          )}
+        </span>
       </a>
     );
   };
@@ -1011,6 +1094,147 @@ export function PublicProfileView({
           </a>
         </nav>
       </footer>
+
+      {/* Link Lock Challenge Modal */}
+      {lockedModalLink && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLockedModalLink(null)}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md animate-in fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border border-white/15 bg-zinc-950 p-6 text-left text-white shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-violet-500/30 bg-violet-500/15 text-violet-300">
+                  {lockedModalLink.lockType === "passcode" ? (
+                    <KeyRound className="h-5 w-5" />
+                  ) : lockedModalLink.lockType === "age" ? (
+                    <Calendar className="h-5 w-5" />
+                  ) : (
+                    <ShieldCheck className="h-5 w-5" />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-violet-300">
+                    {lockedModalLink.lockType === "passcode"
+                      ? "Parol bilan yopilgan"
+                      : lockedModalLink.lockType === "age"
+                        ? `${lockedModalLink.lockMinAge || 18}+ Yosh tasdig'i`
+                        : "Shartli kirish"}
+                  </p>
+                  <h3 className="truncate text-base font-extrabold text-white">
+                    {lockedModalLink.title}
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLockedModalLink(null)}
+                aria-label="Yopish"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {unlockedResultUrl ? (
+              <div className="mt-5 space-y-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+                <div className="flex items-center gap-2 text-sm font-bold text-emerald-300">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Havola ochildi!</span>
+                </div>
+                <p className="text-xs text-zinc-300">
+                  Agar yangi oyna avtomatik ochilmagan bo&apos;lsa, quyidagi tugmani bosing:
+                </p>
+                <a
+                  href={unlockedResultUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setLockedModalLink(null)}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-xs font-extrabold text-slate-950 transition-colors hover:bg-emerald-400"
+                >
+                  <span>Havolaga o&apos;tish</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            ) : (
+              <form onSubmit={handleUnlockSubmit} className="mt-5 space-y-4">
+                <p className="text-xs leading-relaxed text-zinc-300">
+                  {lockedModalLink.lockMessage ||
+                    (lockedModalLink.lockType === "passcode"
+                      ? "Ushbu yopiq havolani ochish uchun maxfiy kodni kiriting."
+                      : lockedModalLink.lockType === "age"
+                        ? `Davom etish uchun tug'ilgan sanangizni kiriting (kamida ${lockedModalLink.lockMinAge || 18} yosh).`
+                        : "Ushbu havolani ochishdan oldin quyidagi shartga roziligingizni tasdiqlang.")}
+                </p>
+
+                {lockedModalLink.lockType === "passcode" && (
+                  <input
+                    type="text"
+                    autoFocus
+                    required
+                    value={unlockPasscode}
+                    onChange={(e) => setUnlockPasscode(e.target.value)}
+                    placeholder="Maxfiy kodni kiriting..."
+                    className="h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3.5 font-mono text-sm text-white placeholder:text-zinc-500 focus:border-violet-400 focus:outline-none"
+                  />
+                )}
+
+                {lockedModalLink.lockType === "age" && (
+                  <div className="space-y-1.5">
+                    <label htmlFor="unlock-birthdate" className="block text-[11px] font-semibold text-zinc-400">
+                      Tug&apos;ilgan sanangiz
+                    </label>
+                    <input
+                      id="unlock-birthdate"
+                      type="date"
+                      required
+                      value={unlockBirthDate}
+                      onChange={(e) => setUnlockBirthDate(e.target.value)}
+                      className="h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3.5 text-sm text-white focus:border-violet-400 focus:outline-none [color-scheme:dark]"
+                    />
+                  </div>
+                )}
+
+                {lockedModalLink.lockType === "consent" && (
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-zinc-200">
+                    <input
+                      type="checkbox"
+                      checked={unlockConsent}
+                      onChange={(e) => setUnlockConsent(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-white/30 accent-violet-500"
+                    />
+                    <span>Ha, shartlar bilan tanishdim va roziman.</span>
+                  </label>
+                )}
+
+                {unlockError && (
+                  <p className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300">
+                    {unlockError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isUnlocking}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-500 px-4 text-xs font-extrabold text-white transition-colors hover:bg-violet-400 disabled:opacity-60"
+                >
+                  {isUnlocking ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5" />
+                  )}
+                  <span>{isUnlocking ? "Tekshirilmoqda..." : "Tasdiqlash va ochish"}</span>
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Report Modal */}
       <ReportModal

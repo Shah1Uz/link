@@ -42,6 +42,41 @@ export function getLinkAnimationClass(animation?: string | null): string {
   }
 }
 
+export const LINK_LOCK_OPTIONS = [
+  { id: "none", label: "Ochiq", desc: "Hamma uchun ochiq" },
+  { id: "passcode", label: "Maxfiy kod", desc: "Parol yoki kod kiritish" },
+  { id: "age", label: "Yosh (18+)", desc: "Tug'ilgan sana orqali tekshiruv" },
+  { id: "consent", label: "Shartli rozilik", desc: "Tasdiqlash sharti bilan ochish" },
+] as const;
+
+export function isLinkLocked(
+  link?: { lockType?: string | null; isLocked?: boolean } | null
+): boolean {
+  if (!link) return false;
+  return Boolean(link.isLocked || (link.lockType && link.lockType !== "none"));
+}
+
+export function sanitizePublicLinks<T extends Record<string, any>>(links: T[]): T[] {
+  return (links || []).map((link) => {
+    const lockType = (link.lockType || "none").toLowerCase();
+    if (lockType === "none") {
+      const { lockCode: _omit, ...rest } = link;
+      return { ...rest, isLocked: false } as unknown as T;
+    }
+    const { lockCode: _omit, ...rest } = link;
+    return {
+      ...rest,
+      url: "#locked",
+      thumbnail: null,
+      displayMode: "link",
+      isLocked: true,
+      lockType,
+      lockMinAge: Number(link.lockMinAge || 18),
+      lockMessage: link.lockMessage || null,
+    } as unknown as T;
+  });
+}
+
 export type PlatformType =
   | "instagram"
   | "tiktok"
@@ -522,13 +557,17 @@ export function groupLinksWithYouTubeCarousels(links: any[]): RenderableLinkItem
   };
 
   for (const item of links) {
+    const locked = isLinkLocked(item);
     const isYtEmbed =
+      !locked &&
       isYouTubeUrl(item.url) &&
       (item.displayMode === "embed" || item.displayMode === "video");
     const isInstaEmbed =
+      !locked &&
       isInstagramUrl(item.url) &&
       (item.displayMode === "embed" || item.displayMode === "card");
     const isTikTokEmbed =
+      !locked &&
       isTikTokUrl(item.url) &&
       (item.displayMode === "embed" || item.displayMode === "card");
 

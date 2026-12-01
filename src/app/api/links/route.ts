@@ -53,13 +53,29 @@ export async function POST(request: NextRequest) {
     const validated = linkSchema.parse(body);
 
     const requestedAnimation = validated.animation || "none";
-    if (requestedAnimation !== "none" && !isPremiumTier(user.subscriptionTier)) {
+    const requestedLockType = validated.lockType || "none";
+
+    if (
+      (requestedAnimation !== "none" || requestedLockType !== "none") &&
+      !isPremiumTier(user.subscriptionTier)
+    ) {
       return NextResponse.json(
         {
-          error: "Priority tugma animatsiyasi faqat PRO foydalanuvchilar uchun!",
+          error:
+            requestedLockType !== "none"
+              ? "Havolani qulflash (Link Lock) faqat PRO foydalanuvchilar uchun!"
+              : "Priority tugma animatsiyasi faqat PRO foydalanuvchilar uchun!",
           requiresPro: true,
         },
         { status: 403 }
+      );
+    }
+
+    const cleanLockCode = validated.lockCode?.trim() || null;
+    if (requestedLockType === "passcode" && !cleanLockCode) {
+      return NextResponse.json(
+        { error: "Parol bilan qulflash uchun maxfiy kod kiriting" },
+        { status: 400 }
       );
     }
 
@@ -90,6 +106,10 @@ export async function POST(request: NextRequest) {
           thumbnail: validated.thumbnail || null,
           displayMode: validated.displayMode || "link",
           animation: requestedAnimation,
+          lockType: requestedLockType,
+          lockCode: requestedLockType === "passcode" ? cleanLockCode : null,
+          lockMinAge: validated.lockMinAge ?? 18,
+          lockMessage: validated.lockMessage?.trim() || null,
           collectionId: validated.collectionId || null,
           isEnabled: validated.isEnabled,
           isPinned: validated.isPinned,

@@ -18,6 +18,7 @@ import {
   Asterisk,
   Undo2,
   Redo2,
+  Lock,
 } from "lucide-react";
 import {
   AnimatePresence,
@@ -1008,12 +1009,15 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
                         : buttonRadius,
                 }}
                 className={cn(
-                  "relative flex w-full items-center justify-center border p-3.5 text-center text-sm font-bold shadow-sm transition-all",
+                  "relative flex w-full items-center justify-center gap-1.5 border p-3.5 text-center text-sm font-bold shadow-sm transition-all",
                   getButtonClass(),
                   animationsEnabled ? getLinkAnimationClass((link as { animation?: string | null }).animation) : ""
                 )}
               >
                 <span className="truncate">{link.title}</span>
+                {Boolean((link as { lockType?: string | null }).lockType && (link as { lockType?: string | null }).lockType !== "none") && (
+                  <Lock className="h-3.5 w-3.5 shrink-0 opacity-80" />
+                )}
               </div>
             ))}
           </div>

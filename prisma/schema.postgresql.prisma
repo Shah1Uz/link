@@ -136,6 +136,10 @@ model Link {
   thumbnail      String?
   displayMode    String      @default("link") // "link" | "embed"
   animation      String      @default("none") // "none" | "buzz" | "wobble" | "pop" | "pulse"
+  lockType       String      @default("none") // "none" | "passcode" | "age" | "consent"
+  lockCode       String?
+  lockMinAge     Int         @default(18)
+  lockMessage    String?
   isEnabled      Boolean     @default(true)
   isPinned       Boolean     @default(false)
   position       Int         @default(0)

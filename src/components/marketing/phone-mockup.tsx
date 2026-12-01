@@ -7,6 +7,7 @@ import {
   BatteryMedium,
   Music,
   Play,
+  Lock,
 } from "lucide-react";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { PlatformIcon } from "@/components/shared/platform-icon";
@@ -79,6 +80,8 @@ interface PhoneMockupProps {
     thumbnail?: string | null;
     displayMode?: string | null;
     animation?: string | null;
+    lockType?: string | null;
+    isLocked?: boolean;
     isPinned?: boolean;
     clicksCount?: number;
   }>;
@@ -301,11 +304,11 @@ export function PhoneMockup({
                 style={
                   layout === "hero"
                     ? {
-                        maskImage:
-                          "linear-gradient(to bottom, transparent 0%, transparent 165px, rgba(0, 0, 0, 0.4) 215px, black 255px, black 100%)",
-                        WebkitMaskImage:
-                          "linear-gradient(to bottom, transparent 0%, transparent 165px, rgba(0, 0, 0, 0.4) 215px, black 255px, black 100%)",
-                      }
+                      maskImage:
+                        "linear-gradient(to bottom, transparent 0%, transparent 165px, rgba(0, 0, 0, 0.4) 215px, black 255px, black 100%)",
+                      WebkitMaskImage:
+                        "linear-gradient(to bottom, transparent 0%, transparent 165px, rgba(0, 0, 0, 0.4) 215px, black 255px, black 100%)",
+                    }
                     : undefined
                 }
               >
@@ -357,11 +360,11 @@ export function PhoneMockup({
                 style={
                   layout === "hero"
                     ? {
-                        maskImage:
-                          "linear-gradient(to bottom, transparent 0%, transparent 165px, rgba(0, 0, 0, 0.4) 215px, black 255px, black 100%)",
-                        WebkitMaskImage:
-                          "linear-gradient(to bottom, transparent 0%, transparent 165px, rgba(0, 0, 0, 0.4) 215px, black 255px, black 100%)",
-                      }
+                      maskImage:
+                        "linear-gradient(to bottom, transparent 0%, transparent 165px, rgba(0, 0, 0, 0.4) 215px, black 255px, black 100%)",
+                      WebkitMaskImage:
+                        "linear-gradient(to bottom, transparent 0%, transparent 165px, rgba(0, 0, 0, 0.4) 215px, black 255px, black 100%)",
+                    }
                     : undefined
                 }
               >
@@ -758,6 +761,12 @@ export function PhoneMockup({
                         <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px]">
                           Pinned
                         </span>
+                      </div>
+                    )}
+
+                    {(link.isLocked || (link.lockType && link.lockType !== "none")) && (
+                      <div className="flex shrink-0 items-center opacity-80">
+                        <Lock className="h-3.5 w-3.5" />
                       </div>
                     )}
 

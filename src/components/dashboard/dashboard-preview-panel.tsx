@@ -116,6 +116,7 @@ export function DashboardPreviewPanel() {
                 thumbnail: l.thumbnail,
                 displayMode: l.displayMode,
                 animation: l.animation,
+                lockType: l.lockType,
                 isPinned: l.isPinned,
                 clicksCount: l.clicksCount,
               }))}
@@ -170,6 +171,7 @@ export function DashboardPreviewPanel() {
                   thumbnail: l.thumbnail,
                   displayMode: l.displayMode,
                   animation: l.animation,
+                  lockType: l.lockType,
                   isPinned: l.isPinned,
                   clicksCount: l.clicksCount,
                 }))}

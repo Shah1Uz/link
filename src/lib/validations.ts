@@ -107,6 +107,9 @@ export const notificationPrefsSchema = z.object({
 export const LINK_ANIMATIONS = ["none", "buzz", "wobble", "pop", "pulse"] as const;
 export type LinkAnimationType = (typeof LINK_ANIMATIONS)[number];
 
+export const LINK_LOCK_TYPES = ["none", "passcode", "age", "consent"] as const;
+export type LinkLockType = (typeof LINK_LOCK_TYPES)[number];
+
 export const linkSchema = z.object({
   title: z.string().min(1, "Title is required").max(100, "Title cannot exceed 100 characters"),
   url: z
@@ -120,6 +123,10 @@ export const linkSchema = z.object({
   thumbnail: z.string().nullable().optional(),
   displayMode: z.enum(["link", "embed"]).default("link").nullable().optional(),
   animation: z.enum(LINK_ANIMATIONS).default("none").optional(),
+  lockType: z.enum(LINK_LOCK_TYPES).default("none").optional(),
+  lockCode: z.string().max(64, "Maxfiy kod 64 belgidan oshmasin").nullable().optional(),
+  lockMinAge: z.number().int().min(13).max(99).default(18).optional(),
+  lockMessage: z.string().max(240, "Xabar 240 belgidan oshmasin").nullable().optional(),
   collectionId: z.string().nullable().optional(),
   isEnabled: z.boolean().default(true),
   isPinned: z.boolean().default(false),

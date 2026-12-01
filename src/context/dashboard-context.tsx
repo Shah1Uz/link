@@ -81,6 +81,10 @@ export interface LinkItem {
   thumbnail: string | null;
   displayMode?: string | null;
   animation?: string | null;
+  lockType?: string | null;
+  lockCode?: string | null;
+  lockMinAge?: number | null;
+  lockMessage?: string | null;
   isEnabled: boolean;
   isPinned: boolean;
   position: number;
