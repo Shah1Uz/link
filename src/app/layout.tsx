@@ -31,11 +31,11 @@ export const metadata: Metadata = {
   title: "BioSpace — Everything you are, in one link",
   description:
     "The premium Link-in-Bio SaaS platform for creators, influencers, and brands. Beautiful customizable landing pages, real-time analytics, and advanced creator tools.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://biospace.site"),
   openGraph: {
     title: "BioSpace — Everything you are, in one link",
     description: "Connect your audience to everything you create with a single, high-converting bio link.",
-    url: "https://biospace.com",
+    url: "https://biospace.site",
     siteName: "BioSpace",
     type: "website",
   },

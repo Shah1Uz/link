@@ -24,7 +24,7 @@ export default function QRCodeStudioPage() {
   const username = profile?.username || "creator";
   const publicUrl = typeof window !== "undefined"
     ? `${window.location.origin}/${username}`
-    : `https://biospace.com/${username}`;
+    : `https://biospace.site/${username}`;
 
   const [foregroundColor, setForegroundColor] = useState("#000000");
   const [backgroundColor, setBackgroundColor] = useState("#ffffff");

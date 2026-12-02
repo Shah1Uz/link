@@ -364,7 +364,7 @@ export default function UserSettingsPage() {
               </div>
               <div className="flex items-center rounded-xl border border-border/90 bg-background/60 px-3 shadow-xs transition-colors focus-within:border-emerald-500/60 focus-within:ring-4 focus-within:ring-emerald-500/10">
                 <span className="mr-0.5 select-none text-xs font-semibold text-text-secondary">
-                  biospace.com/
+                  biospace.site/
                 </span>
                 <input
                   id="settings-username"

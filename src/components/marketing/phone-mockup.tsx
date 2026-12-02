@@ -131,7 +131,7 @@ export function PhoneMockup({
     {
       id: "3",
       title: "BioSpace — Next-Gen Link-in-Bio",
-      url: "https://biospace.com",
+      url: "https://biospace.site",
       icon: "website",
       isPinned: true,
     },

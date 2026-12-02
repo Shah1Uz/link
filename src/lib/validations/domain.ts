@@ -13,6 +13,13 @@ export const DOMAIN_STATUSES = [
 export const DomainStatusEnum = z.enum(DOMAIN_STATUSES);
 
 export const RESERVED_DOMAINS = [
+  "biospace.site",
+  "www.biospace.site",
+  "app.biospace.site",
+  "api.biospace.site",
+  "admin.biospace.site",
+  "cname.biospace.site",
+  "custom-domain.biospace.site",
   "biospace.com",
   "www.biospace.com",
   "app.biospace.com",

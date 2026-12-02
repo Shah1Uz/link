@@ -3,7 +3,7 @@ import crypto from "crypto";
 import dns from "dns/promises";
 import { isApexDomain, normalizeDomain } from "@/lib/validations/domain";
 
-export const CNAME_TARGET = process.env.CUSTOM_DOMAIN_CNAME_TARGET || "cname.biospace.com";
+export const CNAME_TARGET = process.env.CUSTOM_DOMAIN_CNAME_TARGET || "cname.biospace.site";
 export const APEX_A_RECORD = process.env.CUSTOM_DOMAIN_A_RECORD || "76.76.21.21";
 
 export interface DNSInstruction {
@@ -227,6 +227,7 @@ export async function verifyCustomDomainDNS(
         if (
           cnameRecords.some(
             (c) =>
+              c.toLowerCase().includes("biospace.site") ||
               c.toLowerCase().includes("biospace.com") ||
               c.toLowerCase().includes(CNAME_TARGET.toLowerCase())
           )

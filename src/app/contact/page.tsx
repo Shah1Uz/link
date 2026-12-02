@@ -104,10 +104,10 @@ export default function ContactPage() {
                     Prefer email? Reach us directly and we will pick it up from there.
                   </p>
                   <a
-                    href="mailto:support@biospace.com"
+                    href="mailto:support@biospace.site"
                     className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition-colors hover:text-emerald-600 dark:text-emerald-300 dark:hover:text-emerald-200"
                   >
-                    support@biospace.com
+                    support@biospace.site
                     <ArrowRight className="h-3.5 w-3.5" />
                   </a>
 

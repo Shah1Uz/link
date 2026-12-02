@@ -8,7 +8,7 @@ const steps = [
     step: "01",
     title: "Claim your unique link",
     description:
-      "Sign up in 30 seconds and secure your personal biospace.com/username before someone else does.",
+      "Sign up in 30 seconds and secure your personal biospace.site/username before someone else does.",
     icon: UserPlus,
   },
   {

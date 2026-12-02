@@ -3,10 +3,15 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
 import { PublicProfileView } from "@/components/profile/public-profile-view";
+import { AuctionUsernameLanding } from "@/components/profile/auction-username-landing";
 import { isReservedUsername } from "@/lib/validations";
 import { isPremiumTier, sanitizePublicLinks } from "@/lib/utils";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { getProfileStoryStateForViewer } from "@/lib/stories";
+import {
+  checkUsernameMarketplaceStatus,
+  ensureStarterShowcaseUsernames,
+} from "@/lib/premium-usernames";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -45,6 +50,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   if (!profile) {
+    const mkt = await checkUsernameMarketplaceStatus(cleanUsername).catch(() => null);
+    if (
+      mkt?.isPremium &&
+      (mkt.available || mkt.reasonCode === "RESERVED" || mkt.reasonCode === "SOLD")
+    ) {
+      return {
+        title: `@${cleanUsername} ($${mkt.price}) — BioSpace Auksion Username`,
+        description: `biospace.site/${cleanUsername} — ${mkt.tier || "PREMIUM"} username narxi: $${mkt.price} (${mkt.priceUzs.toLocaleString("ru-RU")} so'm).`,
+      };
+    }
     return {
       title: "Profile Not Found — BioSpace",
     };
@@ -126,7 +141,43 @@ export default async function PublicProfilePage({ params }: PageProps) {
     });
   }
 
-  if (!profile || !profile.isPublished) {
+  if (!profile) {
+    await ensureStarterShowcaseUsernames();
+    const [mkt, dbListing] = await Promise.all([
+      checkUsernameMarketplaceStatus(cleanUsername).catch(() => null),
+      prisma.premiumUsername.findUnique({
+        where: { username: cleanUsername },
+        select: { status: true, notes: true },
+      }),
+    ]);
+
+    if (
+      mkt?.isPremium &&
+      (mkt.available || mkt.reasonCode === "RESERVED" || mkt.reasonCode === "SOLD")
+    ) {
+      const auctionStatus: "AVAILABLE" | "RESERVED" | "SOLD" =
+        dbListing?.status === "RESERVED" || mkt.reasonCode === "RESERVED"
+          ? "RESERVED"
+          : dbListing?.status === "SOLD" || mkt.reasonCode === "SOLD"
+            ? "SOLD"
+            : "AVAILABLE";
+      return (
+        <AuctionUsernameLanding
+          username={cleanUsername}
+          price={mkt.price}
+          priceUzs={mkt.priceUzs}
+          tier={mkt.tier ? String(mkt.tier) : "RARE"}
+          category={mkt.category ? String(mkt.category) : null}
+          notes={dbListing?.notes || mkt.message}
+          status={auctionStatus}
+        />
+      );
+    }
+
+    notFound();
+  }
+
+  if (!profile.isPublished) {
     notFound();
   }
 

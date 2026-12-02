@@ -36,7 +36,7 @@ const testimonials = [
 const faqs = [
   {
     q: "Can I use BioSpace for free?",
-    a: "Yes! BioSpace offers a generous Starter Free plan that allows you to claim your unique URL (biospace.com/yourname), add up to 10 active links, pick from standard templates, and view basic analytics forever.",
+    a: "Yes! BioSpace offers a generous Starter Free plan that allows you to claim your unique URL (biospace.site/yourname), add up to 10 active links, pick from standard templates, and view basic analytics forever.",
   },
   {
     q: "How is BioSpace different from legacy link-in-bio tools?",

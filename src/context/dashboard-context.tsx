@@ -172,7 +172,7 @@ export function DashboardProvider({
   const [theme, setTheme] = useState<ThemeData | null>(initialTheme);
   const [links, setLinks] = useState<LinkItem[]>(initialLinks);
   const [collections, setCollections] = useState<CollectionItem[]>(initialCollections);
-  const [subscriptionTier] = useState<"FREE" | "PRO">(initialTier);
+  const [subscriptionTier, setSubscriptionTier] = useState<"FREE" | "PRO">(initialTier);
   const [isMobilePreviewOpen, setIsMobilePreviewOpen] = useState(false);
   const [isAdminUser] = useState<boolean>(Boolean(isAdmin));
   const [userEmailVal] = useState<string | undefined>(userEmail);
@@ -215,6 +215,9 @@ export function DashboardProvider({
         setTheme(data.theme);
         setLinks(data.links || []);
         setCollections(data.collections || []);
+        if (data.subscriptionTier === "PRO" || data.subscriptionTier === "FREE") {
+          setSubscriptionTier(data.subscriptionTier);
+        }
       }
     } catch (err) {
       console.error("Failed to refresh dashboard data:", err);

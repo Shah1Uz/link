@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
+import Link from "next/link";
 import {
   AtSign,
   Crown,
@@ -16,6 +17,7 @@ import {
   Send,
   Sparkles,
   Lock,
+  ExternalLink,
 } from "lucide-react";
 import { AdminHeader } from "@/components/layout/admin-header";
 import { Card } from "@/components/ui/card";
@@ -632,9 +634,18 @@ export default function AdminUsernamesPage() {
                           {item.tier}
                         </span>
                       </div>
-                      <p className="text-[11px] text-text-secondary">
-                        biospace.com/{item.username} · {item.category}
-                      </p>
+                      <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
+                        <Link
+                          href={`/${item.username}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 hover:text-emerald-500 hover:underline"
+                        >
+                          <span>biospace.site/{item.username}</span>
+                          <ExternalLink className="h-2.5 w-2.5" />
+                        </Link>
+                        <span>· {item.category}</span>
+                      </div>
                     </div>
 
                     <button

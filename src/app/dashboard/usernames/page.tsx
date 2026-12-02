@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   AtSign,
   Crown,
@@ -15,6 +16,7 @@ import {
   Lock,
   Zap,
   AlertCircle,
+  ExternalLink,
 } from "lucide-react";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { Card } from "@/components/ui/card";
@@ -117,10 +119,12 @@ export default function UsernameStorePage() {
   useEffect(() => {
     loadStore();
 
-    // Verify Stripe session if returning from Stripe Checkout
+    // Verify Stripe session or auto-open auction purchase modal via ?buy=<username>
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const sessionId = params.get("session_id");
+      const buyParam = params.get("buy")?.trim().toLowerCase();
+
       if (sessionId) {
         fetch(`/api/usernames/purchase?session_id=${encodeURIComponent(sessionId)}`)
           .then((r) => r.json())
@@ -131,6 +135,22 @@ export default function UsernameStorePage() {
               loadStore();
               toast.success(`Tabriklaymiz! "@${data.username}" endi sizniki!`);
               window.history.replaceState({}, "", "/dashboard/usernames");
+            }
+          })
+          .catch(() => {});
+      } else if (buyParam) {
+        setCustomQuery(buyParam);
+        fetch(`/api/profile/check-username?username=${encodeURIComponent(buyParam)}`)
+          .then((r) => r.json())
+          .then((data) => {
+            if (data?.available && data?.isPremium && !data?.ownedByUser) {
+              setBuyTarget({
+                username: buyParam,
+                price: data.price,
+                priceUzs: data.priceUzs,
+                tier: data.tier || "RARE",
+                notes: data.message,
+              });
             }
           })
           .catch(() => {});
@@ -260,7 +280,7 @@ export default function UsernameStorePage() {
 
           <div className="mt-4 flex items-center rounded-2xl border border-border/90 bg-background/80 px-3.5 shadow-xs focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/10">
             <span className="select-none text-xs font-semibold text-text-secondary sm:text-sm">
-              biospace.com/
+              biospace.site/
             </span>
             <input
               type="text"
@@ -367,7 +387,15 @@ export default function UsernameStorePage() {
                         SIZNIKI
                       </Badge>
                     </div>
-                    <p className="text-[11px] text-text-secondary">biospace.com/{item.username}</p>
+                    <Link
+                      href={`/${item.username}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] text-text-secondary hover:text-emerald-500 hover:underline"
+                    >
+                      <span>biospace.site/{item.username}</span>
+                      <ExternalLink className="h-2.5 w-2.5" />
+                    </Link>
                   </div>
                   {item.isActiveProfile ? (
                     <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
@@ -419,8 +447,9 @@ export default function UsernameStorePage() {
             {filteredListings.map((item) => (
               <Card
                 key={item.id}
+                onClick={() => setBuyTarget(item)}
                 className={cn(
-                  "group flex flex-col justify-between gap-4 p-4 transition-all hover:border-emerald-500/40 hover:shadow-md",
+                  "group flex cursor-pointer flex-col justify-between gap-4 p-4 transition-all hover:-translate-y-0.5 hover:border-emerald-500/45 hover:shadow-md",
                   item.isFeatured && "border-amber-500/30 bg-gradient-to-b from-amber-500/[0.04] to-card"
                 )}
               >
@@ -428,7 +457,7 @@ export default function UsernameStorePage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate font-mono text-lg font-extrabold tracking-tight text-foreground">
+                        <span className="truncate font-mono text-lg font-extrabold tracking-tight text-foreground transition-colors group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
                           @{item.username}
                         </span>
                         <span
@@ -440,9 +469,16 @@ export default function UsernameStorePage() {
                           {item.tier}
                         </span>
                       </div>
-                      <p className="text-[11px] text-text-secondary">
-                        biospace.com/{item.username}
-                      </p>
+                      <Link
+                        href={`/${item.username}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-text-secondary hover:text-emerald-500 hover:underline"
+                      >
+                        <span>biospace.site/{item.username}</span>
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </Link>
                     </div>
                     {item.isFeatured && (
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500">
@@ -466,7 +502,11 @@ export default function UsernameStorePage() {
                   </div>
 
                   <Button
-                    onClick={() => setBuyTarget(item)}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setBuyTarget(item);
+                    }}
                     className="min-h-[44px] rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
                   >
                     Sotib olish
@@ -527,16 +567,19 @@ export default function UsernameStorePage() {
             </h3>
             <div className="flex flex-wrap gap-2">
               {soldShowcase.map((s) => (
-                <span
+                <Link
                   key={s.id}
-                  className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-surface/50 px-3 py-1.5 text-xs"
+                  href={`/${s.username}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-surface/50 px-3 py-1.5 text-xs transition-colors hover:border-emerald-500/40 hover:bg-surface"
                 >
                   <Lock className="h-3 w-3 text-text-secondary" />
                   <span className="font-mono font-bold text-foreground">@{s.username}</span>
                   <span className="font-mono text-[11px] tabular-nums text-emerald-600 dark:text-emerald-400">
                     ${s.price}
                   </span>
-                </span>
+                </Link>
               ))}
             </div>
           </div>
@@ -568,7 +611,15 @@ export default function UsernameStorePage() {
                 <h3 className="mt-2 font-mono text-2xl font-extrabold text-foreground">
                   @{buyTarget.username}
                 </h3>
-                <p className="text-xs text-text-secondary">biospace.com/{buyTarget.username}</p>
+                <Link
+                  href={`/${buyTarget.username}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-text-secondary hover:text-emerald-500 hover:underline"
+                >
+                  <span>biospace.site/{buyTarget.username}</span>
+                  <ExternalLink className="h-3 w-3" />
+                </Link>
               </div>
               <button
                 type="button"

@@ -251,7 +251,7 @@ export default function BioEditPage() {
                     Publish public profile
                   </h4>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-text-secondary">
-                    When enabled, visitors can access biospace.com/{profile?.username}
+                    When enabled, visitors can access biospace.site/{profile?.username}
                   </p>
                 </div>
                 <Switch

@@ -157,6 +157,7 @@ export async function GET(req: NextRequest) {
       theme,
       links: profile?.links || [],
       collections: profile?.collections || [],
+      subscriptionTier: !searchUsername ? profile?.user?.subscriptionTier || "FREE" : undefined,
     });
   } catch (error) {
     console.error("Fetch profile error:", error);

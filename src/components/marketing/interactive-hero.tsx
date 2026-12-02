@@ -168,7 +168,7 @@ export function InteractiveHero() {
                 <div className="flex min-w-0 flex-1 items-center gap-1.5 pl-2.5">
                   <Link2 className="h-4 w-4 shrink-0 text-emerald-600/70 dark:text-emerald-400/70" />
                   <span className="shrink-0 select-none text-sm font-semibold text-text-secondary">
-                    biospace.com/
+                    biospace.site/
                   </span>
                   <input
                     type="text"

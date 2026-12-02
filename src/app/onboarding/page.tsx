@@ -500,7 +500,7 @@ export default function OnboardingPage() {
                     <Label htmlFor="onboarding-username">Desired username</Label>
                     <div className="flex items-center rounded-2xl border border-border/90 bg-background/60 px-3.5 shadow-xs transition-all focus-within:border-emerald-500/60 focus-within:ring-4 focus-within:ring-emerald-500/10">
                       <span className="select-none text-sm font-semibold text-text-secondary">
-                        biospace.com/
+                        biospace.site/
                       </span>
                       <input
                         id="onboarding-username"
@@ -830,7 +830,7 @@ export default function OnboardingPage() {
                   <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface/50 px-3 py-1.5 text-[11px] font-semibold text-text-secondary">
                       <AtSign className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                      biospace.com/{username || "yourname"}
+                      biospace.site/{username || "yourname"}
                     </span>
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface/50 px-3 py-1.5 text-[11px] font-semibold text-text-secondary">
                       <LayoutTemplate className="h-3 w-3 text-violet-600 dark:text-violet-400" />
@@ -899,7 +899,7 @@ export default function OnboardingPage() {
                         Congratulations! Anyone can now visit your public profile at:
                       </p>
                       <div className="inline-flex max-w-full items-center gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.08] px-5 py-2.5 font-mono text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                        <span className="truncate">biospace.com/{username || "shahuztech"}</span>
+                        <span className="truncate">biospace.site/{username || "shahuztech"}</span>
                       </div>
                     </div>
 

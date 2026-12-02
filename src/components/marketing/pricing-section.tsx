@@ -117,7 +117,7 @@ export function PricingSection({ showHeading = true }: PricingSectionProps) {
                   <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
                     <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
                   </span>
-                  <span>1 Custom Public Profile (`biospace.com/username`)</span>
+                  <span>1 Custom Public Profile (`biospace.site/username`)</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">

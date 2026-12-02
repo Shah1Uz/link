@@ -335,7 +335,7 @@ export const dictionaries = {
           subtitle: "All your content and links on one single page",
           description: "BioSpace lets you unite all your social media profiles, videos, music, and products into a beautiful, high-converting personal page.",
           features: [
-            "Personal bio link: biospace.com/@username",
+            "Personal bio link: biospace.site/@username",
             "100% responsive for mobile and desktop",
             "Blazing fast performance and modern design",
           ],
@@ -788,7 +788,7 @@ export const dictionaries = {
           subtitle: "Все ваши материалы и ссылки на одной странице",
           description: "BioSpace позволяет объединить все социальные сети, видео, музыку и товары в красивую персональную страницу с высокой конверсией.",
           features: [
-            "Персональная ссылка: biospace.com/@username",
+            "Персональная ссылка: biospace.site/@username",
             "100% адаптивность для смартфонов и ПК",
             "Молниеносная скорость и современный дизайн",
           ],
@@ -1241,7 +1241,7 @@ export const dictionaries = {
           subtitle: "Barcha ijodingiz va havolalaringiz yagona sahifada",
           description: "BioSpace sizga barcha ijtimoiy tarmoqlaringiz, videolaringiz, musiqalaringiz va mahsulotlaringizni bitta chiroyli, yuqori konversiyali shaxsiy sahifada jamlash imkonini beradi.",
           features: [
-            "Shaxsiy bio link: biospace.com/@username",
+            "Shaxsiy bio link: biospace.site/@username",
             "Mobil va kompyuter uchun 100% moslashuvchan",
             "Yuqori tezlik va zamonaviy dizayn",
           ],

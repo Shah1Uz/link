@@ -34,7 +34,7 @@ export default async function AdminSubscriptionsPage() {
     <div>
       <AdminHeader
         title="Subscription & Billing Intelligence"
-        description="Monitor Free vs Pro creator tier conversion, MRR estimates, and Stripe customer linkages."
+        description="Monitor Free vs Pro creator tier conversion, MRR estimates, and Click Merchant subscription payments."
       />
 
       <div className="mx-auto max-w-6xl space-y-5 p-6 sm:space-y-6 sm:p-8">
@@ -154,7 +154,7 @@ export default async function AdminSubscriptionsPage() {
                   Active PRO subscriptions
                 </h2>
                 <p className="truncate text-[11px] text-text-secondary">
-                  Stripe-linked creator billing records
+                  Click Merchant &amp; PRO billing records
                 </p>
               </div>
             </div>
@@ -184,7 +184,7 @@ export default async function AdminSubscriptionsPage() {
                       "User",
                       "Profile",
                       "Plan Status",
-                      "Stripe Ref",
+                      "Billing / Click Ref",
                       "Subscribed Date",
                     ].map((heading) => (
                       <th
@@ -225,7 +225,9 @@ export default async function AdminSubscriptionsPage() {
                       </td>
                       <td className="max-w-[14rem] px-4 py-3.5">
                         <span className="block truncate font-mono text-[10.5px] text-text-secondary">
-                          {u.subscription?.stripeCustomerId || "manual_seed_grant"}
+                          {u.subscription?.lastClickTransId
+                            ? `CLICK #${u.subscription.lastClickTransId}`
+                            : u.subscription?.stripeCustomerId || "manual_grant"}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[10.5px] text-text-secondary">

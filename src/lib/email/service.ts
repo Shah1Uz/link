@@ -19,7 +19,7 @@ export function isEmailProviderConfigured(): boolean {
 export async function sendEmail(options: SendEmailOptions): Promise<{ success: boolean; messageId?: string; error?: string }> {
   const { to, subject, html, template, subscriberId } = options;
   const resendApiKey = process.env.RESEND_API_KEY;
-  const fromEmail = process.env.EMAIL_FROM || "BioSpace <newsletter@biospace.com>";
+  const fromEmail = process.env.EMAIL_FROM || "BioSpace <newsletter@biospace.site>";
 
   // 1. If Resend API Key is available, dispatch via Resend REST API
   if (resendApiKey) {

@@ -49,6 +49,7 @@ model User {
   premiumUsernameOrders  PremiumUsernameOrder[]
   storyViews             StoryView[]
   storyLikes             StoryLike[]
+  clickTransactions      ClickTransaction[]
 }
 
 model ActivityLog {
@@ -613,6 +614,10 @@ model Subscription {
   stripeCustomerId     String?
   stripeSubscriptionId String?
   stripePriceId        String?
+  provider             String    @default("CLICK") // CLICK | STRIPE | MANUAL
+  billingCycle         String?   // monthly | yearly
+  lastAmountUzs        Int?
+  lastClickTransId     String?
   plan                 String    @default("FREE")
   status               String    @default("ACTIVE")
   currentPeriodStart   DateTime?
@@ -1086,4 +1091,30 @@ model StoryLike {
   @@index([storyId])
   @@index([userId])
 }
+
+model ClickTransaction {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  merchantTransId   String    @unique
+  merchantPrepareId Int?      @unique
+  clickTransId      String?
+  clickPaydocId     String?
+  purpose           String    @default("PRO_SUBSCRIPTION")
+  billingCycle      String    @default("monthly") // monthly | yearly
+  amount            Int
+  currency          String    @default("UZS")
+  status            String    @default("PENDING") // PENDING, PREPARED, PAID, CANCELLED, FAILED
+  errorCode         Int?
+  errorNote         String?
+  metadata          String?
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([clickTransId])
+  @@index([status])
+}
+
 
