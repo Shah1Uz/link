@@ -561,7 +561,7 @@ export default function StoreDashboardPage() {
               <ShoppingBag className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-bold text-zinc-900 dark:text-white">
                   Do&apos;kon bo&apos;limi (Shop Section)
                 </h3>
@@ -617,7 +617,7 @@ export default function StoreDashboardPage() {
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end">
               <Badge
                 variant="outline"
                 className={`text-xs font-bold px-3 py-1 ${

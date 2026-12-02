@@ -132,6 +132,7 @@ export function DashboardNavList({
     "/dashboard": t.sidebar.items.overview,
     "/dashboard/bio": t.sidebar.items.myBio,
     "/dashboard/links": t.sidebar.items.links,
+    "/dashboard/stories": t.sidebar.items.stories,
     "/dashboard/collections": t.sidebar.items.collections,
     "/dashboard/appearance": t.sidebar.items.appearance,
     "/dashboard/music": t.sidebar.items.music,

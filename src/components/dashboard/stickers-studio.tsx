@@ -601,7 +601,7 @@ export function StickersStudio({
               <Label className="text-xs font-bold uppercase tracking-wider text-text-secondary">
                 Slanted Angle (Rotation)
               </Label>
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
                 {ROTATIONS.map((rot) => {
                   const isSelected = stickerRotation === rot.id;
                   return (

@@ -215,7 +215,7 @@ export function InteractiveTourModal() {
           </label>
 
           {/* Right Navigation Buttons */}
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
             {currentStep > 0 && (
               <Button
                 variant="outline"
@@ -232,7 +232,7 @@ export function InteractiveTourModal() {
               <Link
                 href={step.actionHref}
                 onClick={closeTour}
-                className="hidden sm:inline-flex"
+                className="inline-flex"
               >
                 <Button
                   variant="secondary"

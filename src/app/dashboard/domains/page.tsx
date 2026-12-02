@@ -417,7 +417,7 @@ export default function CustomDomainsPage() {
 
                 {/* DNS Configuration Table */}
                 <div className="pt-2">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
                     <span className="text-xs font-bold text-zinc-900 dark:text-white">
                       Required DNS Records
                     </span>
@@ -426,7 +426,39 @@ export default function CustomDomainsPage() {
                     </span>
                   </div>
 
-                  <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-x-auto bg-zinc-50/50 dark:bg-zinc-900/30">
+                  {/* Mobile stacked cards (< sm) */}
+                  <div className="space-y-2 sm:hidden">
+                    {d.instructions.map((inst, idx) => (
+                      <div
+                        key={idx}
+                        className="space-y-1.5 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/40"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="rounded-md bg-zinc-900 px-2 py-0.5 font-mono text-[10px] font-bold text-white dark:bg-white dark:text-zinc-950">
+                            {inst.type}
+                          </span>
+                          <span className="text-[11px] text-zinc-500">TTL: {inst.ttl}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Name / Host</p>
+                            <p className="truncate font-mono text-[11px] font-semibold text-zinc-800 dark:text-zinc-200">{inst.name}</p>
+                          </div>
+                          <CopyButton text={inst.name} size="sm" className="h-8 w-8 shrink-0 p-0" />
+                        </div>
+                        <div className="flex items-center justify-between gap-2 border-t border-zinc-200/70 pt-1.5 dark:border-zinc-800">
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Value / Target</p>
+                            <p className="truncate font-mono text-[11px] font-semibold text-zinc-800 dark:text-zinc-200">{inst.value}</p>
+                          </div>
+                          <CopyButton text={inst.value} size="sm" className="h-8 w-8 shrink-0 p-0" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop DNS Table (>= sm) */}
+                  <div className="hidden overflow-x-auto rounded-xl border border-zinc-200 bg-zinc-50/50 dark:border-zinc-800 dark:bg-zinc-900/30 sm:block">
                     <div className="min-w-[460px]">
                       <div className="grid grid-cols-12 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500 border-b border-zinc-200 dark:border-zinc-800">
                       <span className="col-span-2">Type</span>

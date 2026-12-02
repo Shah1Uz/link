@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ import {
   Zap,
   Asterisk,
   Layout,
+  Eye,
 } from "lucide-react";
 import { toast } from "sonner";
 import { HeaderLayoutCard } from "@/components/dashboard/header-layout-card";
@@ -30,7 +32,6 @@ import { StickersStudio } from "@/components/dashboard/stickers-studio";
 import { WallpaperStudio, CURATED_WALLPAPERS } from "@/components/dashboard/wallpaper-studio";
 import { TypographyStudio } from "@/components/dashboard/typography-studio";
 import { renderStickerById } from "@/components/shared/sticker-art";
-import { MobileLiveDesignStudio } from "@/components/dashboard/mobile-live-design-studio";
 
 const quickSwatches = [
   "#000000",
@@ -285,7 +286,7 @@ interface ThemeStateSnapshot {
 
 export default function AppearanceEditorPage() {
   const { t } = useI18n();
-  const { profile, updateProfile, theme, updateTheme, subscriptionTier } = useDashboard();
+  const { profile, updateProfile, theme, updateTheme, subscriptionTier, setIsMobilePreviewOpen } = useDashboard();
 
   // Navigation view state: null = Main Menu; 'theme' | 'wallpaper' | 'buttons' | 'text' | 'colors' | 'header' | 'stickers' | 'footer'
   const [activeSection, setActiveSection] = useState<string | null>(null);
@@ -838,55 +839,56 @@ export default function AppearanceEditorPage() {
   const currentButtonObj = buttonStyles.find((b) => b.id === buttonStyle);
   const buttonBadgeLabel = currentButtonObj?.label.split(" ")[0] || "Rounded";
 
+  const currentSectionLabel =
+    activeSection === null
+      ? t.appearancePage.title
+      : activeSection === "theme"
+        ? t.appearancePage.sections.theme
+        : activeSection === "wallpaper"
+          ? t.appearancePage.sections.wallpaper
+          : activeSection === "buttons"
+            ? t.appearancePage.sections.buttons
+            : activeSection === "text"
+              ? t.appearancePage.sections.text
+              : activeSection === "colors"
+                ? t.appearancePage.sections.colors
+                : activeSection === "header"
+                  ? t.appearancePage.sections.header
+                  : activeSection === "stickers"
+                    ? t.appearancePage.sections.stickers
+                    : t.appearancePage.sections.footer;
+
   return (
     <>
-      {/* Mobile & Portrait Tablet (< 1024px): Live Preview ALWAYS Visible + All 8 Studio Tools in Bottom Sheet */}
-      <div className="block lg:hidden">
-        <MobileLiveDesignStudio />
-      </div>
-
-      {/* Desktop & Landscape Tablet (>= 1024px): Full Studio Editor + Persistent Live Preview on Right */}
-      <div className="mx-auto hidden w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8 lg:block">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex min-w-0 items-center gap-2.5">
+      <DashboardHeader
+        title={currentSectionLabel}
+        action={
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {activeSection !== null && (
               <button
                 type="button"
                 onClick={() => setActiveSection(null)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card text-foreground shadow-xs transition-all hover:bg-surface/80 active:scale-95"
+                className="flex h-9 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3 text-xs font-bold text-foreground shadow-xs transition-all hover:bg-surface/80 active:scale-95"
                 title={t.appearancePage.backToDesign}
                 aria-label={t.appearancePage.backToDesign}
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>{t.appearancePage.backToDesign}</span>
               </button>
             )}
-            <h1 className="truncate text-2xl font-extrabold tracking-tight text-foreground lg:text-3xl">
-              {activeSection === null
-                ? t.appearancePage.title
-                : activeSection === "theme"
-                  ? t.appearancePage.sections.theme
-                  : activeSection === "wallpaper"
-                    ? t.appearancePage.sections.wallpaper
-                    : activeSection === "buttons"
-                      ? t.appearancePage.sections.buttons
-                      : activeSection === "text"
-                        ? t.appearancePage.sections.text
-                        : activeSection === "colors"
-                          ? t.appearancePage.sections.colors
-                          : activeSection === "header"
-                            ? t.appearancePage.sections.header
-                            : activeSection === "stickers"
-                              ? t.appearancePage.sections.stickers
-                              : t.appearancePage.sections.footer}
-            </h1>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setIsMobilePreviewOpen(true)}
+              className="flex h-9 items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 transition-all hover:bg-emerald-500/20 active:scale-95 dark:text-emerald-300 lg:hidden"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>{t.header.preview}</span>
+            </button>
             <button
               type="button"
               onClick={handleUndo}
               disabled={historyIndex <= 0}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-muted/70 disabled:pointer-events-none disabled:opacity-30"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card text-foreground/80 transition-colors hover:bg-muted/70 disabled:pointer-events-none disabled:opacity-30"
               title={t.appearancePage.undo}
               aria-label={t.appearancePage.undo}
             >
@@ -896,7 +898,7 @@ export default function AppearanceEditorPage() {
               type="button"
               onClick={handleRedo}
               disabled={historyIndex >= history.length - 1}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-muted/70 disabled:pointer-events-none disabled:opacity-30"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card text-foreground/80 transition-colors hover:bg-muted/70 disabled:pointer-events-none disabled:opacity-30"
               title={t.appearancePage.redo}
               aria-label={t.appearancePage.redo}
             >
@@ -905,7 +907,7 @@ export default function AppearanceEditorPage() {
             <button
               type="button"
               onClick={handleCancel}
-              className="h-9 rounded-full border border-border/80 bg-card px-4 text-xs font-semibold text-foreground shadow-xs transition-all hover:bg-surface/70 active:scale-95"
+              className="h-9 rounded-full border border-border/80 bg-card px-3.5 text-xs font-semibold text-foreground shadow-xs transition-all hover:bg-surface/70 active:scale-95"
             >
               {t.appearancePage.cancel}
             </button>
@@ -913,13 +915,17 @@ export default function AppearanceEditorPage() {
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className="flex h-9 items-center gap-1.5 rounded-full bg-emerald-500 px-5 text-xs font-bold text-zinc-950 shadow-sm transition-all hover:bg-emerald-400 active:scale-95 disabled:opacity-60"
+              className="flex h-9 items-center gap-1.5 rounded-full bg-emerald-500 px-4 sm:px-5 text-xs font-bold text-zinc-950 shadow-sm transition-all hover:bg-emerald-400 active:scale-95 disabled:opacity-60"
             >
               <Save className="h-3.5 w-3.5" />
               <span>{isSaving ? t.appearancePage.saving : t.appearancePage.save}</span>
             </button>
           </div>
-        </div>
+        }
+      />
+
+      {/* Unified Studio Editor (100% Parity on Mobile, Tablet & Desktop) */}
+      <div className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">
 
       {/* VIEW 1: MAIN DESIGN MENU */}
       {activeSection === null && (

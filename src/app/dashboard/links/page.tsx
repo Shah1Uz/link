@@ -609,7 +609,7 @@ export default function LinksManagementPage() {
               size="sm"
               variant="outline"
               onClick={() => openCreateModal("embed", "instagram")}
-              className="hidden sm:inline-flex gap-1.5 rounded-xl text-xs font-semibold border-pink-500/30 hover:border-pink-500 hover:bg-pink-500/10 text-pink-600 dark:text-pink-400"
+              className="gap-1.5 rounded-xl text-xs font-semibold border-pink-500/30 hover:border-pink-500 hover:bg-pink-500/10 text-pink-600 dark:text-pink-400"
             >
               <Instagram className="h-3.5 w-3.5 text-pink-500" />
               <span>+ Instagram</span>
@@ -618,7 +618,7 @@ export default function LinksManagementPage() {
               size="sm"
               variant="outline"
               onClick={() => openCreateModal("embed", "tiktok")}
-              className="hidden sm:inline-flex gap-1.5 rounded-xl text-xs font-semibold border-cyan-500/30 hover:border-cyan-500 hover:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400"
+              className="gap-1.5 rounded-xl text-xs font-semibold border-cyan-500/30 hover:border-cyan-500 hover:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400"
             >
               <PlatformIcon platform="tiktok" size={13} className="text-cyan-500" />
               <span>+ TikTok</span>
@@ -713,13 +713,13 @@ export default function LinksManagementPage() {
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
                       {/* Left: reorder, icon, info */}
                       <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <div className="flex flex-col gap-0.5 text-text-secondary/60">
+                        <div className="flex flex-col gap-1 text-text-secondary/80">
                           <button
                             type="button"
                             onClick={() => handleMove(index, "up")}
                             disabled={index === 0}
                             aria-label="Move link up"
-                            className="rounded p-0.5 transition-colors hover:text-foreground disabled:opacity-20"
+                            className="inline-flex h-7 w-7 sm:h-6 sm:w-6 items-center justify-center rounded-lg border border-border/50 bg-surface/40 transition-colors hover:border-border hover:text-foreground disabled:opacity-20"
                           >
                             <ChevronUp className="h-3.5 w-3.5" />
                           </button>
@@ -728,7 +728,7 @@ export default function LinksManagementPage() {
                             onClick={() => handleMove(index, "down")}
                             disabled={index === links.length - 1}
                             aria-label="Move link down"
-                            className="rounded p-0.5 transition-colors hover:text-foreground disabled:opacity-20"
+                            className="inline-flex h-7 w-7 sm:h-6 sm:w-6 items-center justify-center rounded-lg border border-border/50 bg-surface/40 transition-colors hover:border-border hover:text-foreground disabled:opacity-20"
                           >
                             <ChevronDown className="h-3.5 w-3.5" />
                           </button>
@@ -821,7 +821,7 @@ export default function LinksManagementPage() {
                       </div>
 
                       {/* Right: actions */}
-                      <div className="flex shrink-0 items-center justify-end gap-1.5 border-t border-border/60 pt-2.5 sm:border-0 sm:pt-0">
+                      <div className="flex flex-wrap shrink-0 items-center justify-end gap-1.5 border-t border-border/60 pt-2.5 sm:border-0 sm:pt-0">
                         {isYouTubeUrl(link.url) && (
                           <button
                             type="button"
@@ -874,7 +874,7 @@ export default function LinksManagementPage() {
                           variant="ghost"
                           size="icon"
                           onClick={() => handleTogglePriorityAnim(link)}
-                          className={`h-8 w-8 ${
+                          className={`h-9 w-9 sm:h-8 sm:w-8 ${
                             link.animation && link.animation !== "none"
                               ? "text-amber-500 bg-amber-500/10"
                               : "text-text-secondary hover:text-amber-500"
@@ -899,7 +899,7 @@ export default function LinksManagementPage() {
                           variant="ghost"
                           size="icon"
                           onClick={() => handleTogglePin(link)}
-                          className={`h-8 w-8 ${link.isPinned ? "text-amber-500" : "text-text-secondary"}`}
+                          className={`h-9 w-9 sm:h-8 sm:w-8 ${link.isPinned ? "text-amber-500" : "text-text-secondary"}`}
                           title={link.isPinned ? "Unpin link" : "Pin to top"}
                           aria-label={link.isPinned ? "Unpin link" : "Pin link to top"}
                         >
@@ -910,7 +910,7 @@ export default function LinksManagementPage() {
                           variant="ghost"
                           size="icon"
                           onClick={() => openEditModal(link)}
-                          className="h-8 w-8 text-text-secondary hover:text-foreground"
+                          className="h-9 w-9 sm:h-8 sm:w-8 text-text-secondary hover:text-foreground"
                           aria-label="Edit link"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
@@ -920,7 +920,7 @@ export default function LinksManagementPage() {
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDuplicate(link)}
-                          className="h-8 w-8 text-text-secondary hover:text-foreground"
+                          className="h-9 w-9 sm:h-8 sm:w-8 text-text-secondary hover:text-foreground"
                           aria-label="Duplicate link"
                           title="Duplicate link"
                         >
@@ -931,7 +931,7 @@ export default function LinksManagementPage() {
                           variant="ghost"
                           size="icon"
                           onClick={() => setDeleteId(link.id)}
-                          className="h-8 w-8 text-text-secondary hover:text-rose-500"
+                          className="h-9 w-9 sm:h-8 sm:w-8 text-text-secondary hover:text-rose-500"
                           aria-label="Delete link"
                         >
                           <Trash2 className="h-3.5 w-3.5" />

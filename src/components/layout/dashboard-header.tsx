@@ -82,7 +82,16 @@ export function DashboardHeader({
 }: DashboardHeaderProps) {
   const pathname = usePathname();
   const { t } = useI18n();
-  const { profile, isMobilePreviewOpen, setIsMobilePreviewOpen, isAdmin, userEmail, userRole } = useDashboard();
+  const {
+    profile,
+    isMobilePreviewOpen,
+    setIsMobilePreviewOpen,
+    isMobileNavOpen,
+    setIsMobileNavOpen,
+    isAdmin,
+    userEmail,
+    userRole,
+  } = useDashboard();
   const { user: clerkUser } = useUser();
   const clerkEmail = clerkUser?.primaryEmailAddress?.emailAddress?.toLowerCase();
 
@@ -98,7 +107,6 @@ export function DashboardHeader({
   const displayDescription = description || text;
   const displayAction = action || children;
 
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -212,18 +220,18 @@ export function DashboardHeader({
   return (
     <>
       {/* Mobile navigation drawer — rendered outside the header so `fixed` is never clipped */}
-      {mobileOpen && (
+      {isMobileNavOpen && (
         <div className="fixed inset-0 z-[60] lg:hidden">
           <div
-            className="absolute inset-0 bg-zinc-950/50 backdrop-blur-sm animate-in fade-in"
-            onClick={() => setMobileOpen(false)}
+            className="absolute inset-0 bg-zinc-950/55 backdrop-blur-sm animate-in fade-in"
+            onClick={() => setIsMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <div className="absolute inset-y-0 left-0 flex w-[19rem] max-w-[86vw] flex-col border-r border-border/70 bg-background shadow-lift animate-in slide-in-from-left-6">
-            <div className="flex h-14 shrink-0 items-center justify-between px-4">
+          <div className="absolute inset-y-0 left-0 flex w-[19.5rem] max-w-[86vw] flex-col border-r border-border/70 bg-background shadow-lift animate-in slide-in-from-left-6">
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/60 px-4">
               <Link
                 href="/dashboard"
-                onClick={() => setMobileOpen(false)}
+                onClick={() => setIsMobileNavOpen(false)}
                 className="flex items-center gap-2.5"
               >
                 <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.45)]">
@@ -235,9 +243,9 @@ export function DashboardHeader({
               </Link>
               <button
                 type="button"
-                onClick={() => setMobileOpen(false)}
+                onClick={() => setIsMobileNavOpen(false)}
                 aria-label="Close navigation"
-                className="rounded-lg p-1.5 text-text-secondary transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -245,26 +253,49 @@ export function DashboardHeader({
             <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
               <DashboardNavList
                 pathname={pathname}
-                onNavigate={() => setMobileOpen(false)}
+                onNavigate={() => setIsMobileNavOpen(false)}
               />
             </div>
-            <div className="shrink-0 space-y-2 border-t border-border/70 p-3">
-              <a
-                href={`/${username}`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-between rounded-xl border border-border/70 bg-surface/60 px-3 py-2.5 text-[12px] font-semibold text-foreground"
-              >
-                <span className="flex items-center gap-2">
-                  <ExternalLink className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>{t.sidebar.viewPublicPage}</span>
-                </span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-text-secondary" />
-              </a>
+            <div className="shrink-0 space-y-2 border-t border-border/70 bg-surface/30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href={`/${username}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-border/70 bg-background/80 px-2.5 py-2.5 text-[12px] font-semibold text-foreground"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span className="truncate">{t.header.viewBio}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileNavOpen(false);
+                    openPlatformTour();
+                  }}
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-border/70 bg-background/80 px-2.5 py-2.5 text-[12px] font-semibold text-foreground"
+                >
+                  <HelpCircle className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                  <span className="truncate">{t.header.tour}</span>
+                </button>
+              </div>
+              {isUserAdmin && (
+                <Link
+                  href="/admin"
+                  onClick={() => setIsMobileNavOpen(false)}
+                  className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-[12px] font-bold text-emerald-700 dark:text-emerald-300"
+                >
+                  <span className="flex items-center gap-2">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                    <span>{t.sidebar.adminPanel}</span>
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
               <Link
                 href="/dashboard/upgrade"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-2.5 text-[12px] font-bold text-emerald-700 dark:text-emerald-300"
+                onClick={() => setIsMobileNavOpen(false)}
+                className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-2 text-[12px] font-bold text-emerald-700 dark:text-emerald-300"
               >
                 <span className="flex items-center gap-2">
                   <Sparkles className="h-3.5 w-3.5" />
@@ -276,10 +307,10 @@ export function DashboardHeader({
                 type="button"
                 disabled={isSigningOut}
                 onClick={() => {
-                  setMobileOpen(false);
+                  setIsMobileNavOpen(false);
                   handleSignOut();
                 }}
-                className="flex w-full items-center justify-between rounded-xl border border-rose-500/20 bg-rose-500/[0.06] px-3 py-2.5 text-[12px] font-semibold text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-500/15 disabled:opacity-60 cursor-pointer"
+                className="flex w-full items-center justify-between rounded-xl border border-rose-500/20 bg-rose-500/[0.06] px-3 py-2 text-[12px] font-semibold text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-500/15 disabled:opacity-60 cursor-pointer"
               >
                 <span className="flex items-center gap-2">
                   <LogOut className="h-3.5 w-3.5" />
@@ -297,19 +328,23 @@ export function DashboardHeader({
           <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-1.5 sm:gap-2 px-3 sm:px-6 lg:px-8">
             <button
               type="button"
-              onClick={() => setMobileOpen(true)}
+              onClick={() => setIsMobileNavOpen(true)}
               aria-label="Open navigation"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/60 text-text-secondary transition-colors hover:text-foreground lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/60 text-foreground transition-colors hover:bg-surface lg:hidden"
             >
-              <Menu className="h-4 w-4" />
+              <Menu className="h-4.5 w-4.5" />
             </button>
 
-            <Link href="/dashboard" className="flex items-center gap-2 shrink-0 lg:hidden">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950">
+            <Link href="/dashboard" className="flex min-w-0 items-center gap-2 lg:hidden">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950">
                 <Sparkles className="h-3.5 w-3.5" strokeWidth={2.5} />
               </span>
-              <span className="hidden font-heading text-[13px] font-extrabold tracking-[-0.03em] min-[440px]:inline">
-                Bio<span className="text-gradient-ink">Space</span>
+              <span className="truncate font-heading text-[13px] font-extrabold tracking-[-0.03em]">
+                {displayTitle || (
+                  <>
+                    Bio<span className="text-gradient-ink">Space</span>
+                  </>
+                )}
               </span>
             </Link>
 
@@ -328,15 +363,15 @@ export function DashboardHeader({
             </nav>
 
             <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-              {/* Quick jump / search */}
-              <div className="relative hidden md:block" ref={searchRef}>
+              {/* Quick jump / search — enabled on both phone and desktop */}
+              <div className="relative" ref={searchRef}>
                 <button
                   type="button"
                   onClick={() => {
                     setSearchOpen((open) => !open);
                     setQuery("");
                   }}
-                  className="inline-flex h-9 items-center gap-2 rounded-xl border border-border/70 bg-surface/50 px-3 text-[12px] font-medium text-text-secondary transition-colors hover:border-border hover:text-foreground"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/70 bg-surface/50 text-[12px] font-medium text-text-secondary transition-colors hover:border-border hover:text-foreground md:w-auto md:gap-2 md:px-3"
                   aria-label="Search dashboard pages"
                   aria-expanded={searchOpen}
                 >
@@ -348,7 +383,7 @@ export function DashboardHeader({
                 </button>
 
                 {searchOpen && (
-                  <div className="absolute right-0 top-full z-50 mt-2 w-[22rem] overflow-hidden rounded-2xl border border-border/80 bg-popover/95 shadow-lift backdrop-blur-xl animate-in fade-in zoom-in-95">
+                  <div className="fixed inset-x-3 top-[60px] z-50 overflow-hidden rounded-2xl border border-border/80 bg-popover/95 shadow-lift backdrop-blur-xl animate-in fade-in zoom-in-95 md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2 md:w-[22rem]">
                     <div className="flex items-center gap-2 border-b border-border/70 px-3 py-2.5">
                       <Search className="h-3.5 w-3.5 text-text-secondary" />
                       <input
@@ -391,16 +426,16 @@ export function DashboardHeader({
                 )}
               </div>
 
-              {/* Interactive Platform Tour button */}
+              {/* Interactive Platform Tour button (desktop/tablet bar; inside unified drawer on phone) */}
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => openPlatformTour()}
-                className="gap-1.5 rounded-xl text-xs font-semibold border-emerald-500/30 bg-emerald-500/[0.08] text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15"
+                className="hidden sm:inline-flex gap-1.5 rounded-xl text-xs font-semibold border-emerald-500/30 bg-emerald-500/[0.08] text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15"
                 title={t.header.tour}
               >
                 <HelpCircle className="h-3.5 w-3.5 text-emerald-500" />
-                <span className="hidden sm:inline">{t.header.tour}</span>
+                <span className="hidden md:inline">{t.header.tour}</span>
               </Button>
 
               {/* Live public profile */}
@@ -425,7 +460,7 @@ export function DashboardHeader({
                 variant="outline"
                 size="sm"
                 onClick={() => setIsMobilePreviewOpen(!isMobilePreviewOpen)}
-                className="h-9 w-9 p-0 rounded-xl text-xs font-semibold xl:hidden sm:h-9 sm:w-auto sm:px-3 sm:gap-1.5 shrink-0"
+                className="hidden sm:inline-flex h-9 px-3 gap-1.5 rounded-xl text-xs font-semibold lg:hidden shrink-0"
                 title={isMobilePreviewOpen ? t.header.hide : t.header.preview}
               >
                 <Eye className="h-4 w-4" />

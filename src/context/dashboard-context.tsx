@@ -117,6 +117,8 @@ interface DashboardContextType {
   impersonatedBy?: { id: string; email: string; name: string | null } | null;
   isMobilePreviewOpen: boolean;
   setIsMobilePreviewOpen: (open: boolean) => void;
+  isMobileNavOpen: boolean;
+  setIsMobileNavOpen: (open: boolean) => void;
   updateProfile: (data: Partial<ProfileData>) => void;
   updateTheme: (data: Partial<ThemeData>) => void;
   setLinks: React.Dispatch<React.SetStateAction<LinkItem[]>>;
@@ -173,7 +175,18 @@ export function DashboardProvider({
   const [links, setLinks] = useState<LinkItem[]>(initialLinks);
   const [collections, setCollections] = useState<CollectionItem[]>(initialCollections);
   const [subscriptionTier, setSubscriptionTier] = useState<"FREE" | "PRO">(initialTier);
-  const [isMobilePreviewOpen, setIsMobilePreviewOpen] = useState(false);
+  const [isMobilePreviewOpen, setIsMobilePreviewOpenState] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpenState] = useState(false);
+
+  const setIsMobilePreviewOpen = (open: boolean) => {
+    setIsMobilePreviewOpenState(open);
+    if (open) setIsMobileNavOpenState(false);
+  };
+
+  const setIsMobileNavOpen = (open: boolean) => {
+    setIsMobileNavOpenState(open);
+    if (open) setIsMobilePreviewOpenState(false);
+  };
   const [isAdminUser] = useState<boolean>(Boolean(isAdmin));
   const [userEmailVal] = useState<string | undefined>(userEmail);
   const [userRoleVal] = useState<string | undefined>(userRole);
@@ -238,6 +251,8 @@ export function DashboardProvider({
         impersonatedBy: impersonatedByVal,
         isMobilePreviewOpen,
         setIsMobilePreviewOpen,
+        isMobileNavOpen,
+        setIsMobileNavOpen,
         updateProfile,
         updateTheme,
         setLinks,

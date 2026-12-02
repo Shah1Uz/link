@@ -101,6 +101,14 @@ export const dictionaries = {
         growth: "Growth & Store",
         account: "Account",
       },
+      mobileDock: {
+        overview: "Home",
+        links: "Links",
+        preview: "Preview",
+        hide: "Hide",
+        design: "Design",
+        menu: "Menu",
+      },
     },
     dashboard: {
       overview: "Overview",
@@ -554,6 +562,14 @@ export const dictionaries = {
         growth: "Рост и продажи",
         account: "Аккаунт",
       },
+      mobileDock: {
+        overview: "Главная",
+        links: "Ссылки",
+        preview: "Вид",
+        hide: "Скрыть",
+        design: "Дизайн",
+        menu: "Меню",
+      },
     },
     dashboard: {
       overview: "Обзор",
@@ -1006,6 +1022,14 @@ export const dictionaries = {
         aiStudio: "AI Studiya",
         growth: "O'sish va Savdo",
         account: "Sozlamalar",
+      },
+      mobileDock: {
+        overview: "Asosiy",
+        links: "Havolalar",
+        preview: "Ko'rish",
+        hide: "Yopish",
+        design: "Dizayn",
+        menu: "Menyu",
       },
     },
     dashboard: {

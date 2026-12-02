@@ -71,7 +71,7 @@ export function Modal({
   if (!isOpen || !mounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 font-sans antialiased">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 font-sans antialiased">
       {/* Deep Backdrop to prevent background element bleed-through */}
       <div
         className="fixed inset-0 bg-black/85 backdrop-blur-2xl transition-opacity animate-in fade-in duration-200"
@@ -87,7 +87,7 @@ export function Modal({
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         className={cn(
-          "relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-zinc-200/80 bg-white/95 p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.8),0_40px_90px_-40px_rgba(9,11,17,0.6)] backdrop-blur-xl outline-none animate-in zoom-in-95 duration-200 dark:border-white/10 dark:bg-[#0d0f15]/95 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_40px_90px_-30px_rgba(0,0,0,0.85)]",
+          "relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-zinc-200/80 bg-white/95 p-4 sm:p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.8),0_40px_90px_-40px_rgba(9,11,17,0.6)] backdrop-blur-xl outline-none animate-in zoom-in-95 duration-200 dark:border-white/10 dark:bg-[#0d0f15]/95 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_40px_90px_-30px_rgba(0,0,0,0.85)]",
           className
         )}
       >

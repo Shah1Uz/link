@@ -93,7 +93,7 @@ export default async function DashboardLayout({
         {/* Center Main Editing Area */}
         <div className="relative z-10 flex min-w-0 w-full max-w-full flex-1 flex-col overflow-x-hidden">
           <ImpersonationBanner />
-          <main className="flex-1 min-w-0 w-full max-w-full pb-24 lg:pb-16">{children}</main>
+          <main className="flex-1 min-w-0 w-full max-w-full overflow-x-clip pb-28 lg:pb-16">{children}</main>
         </div>
 
         {/* Right Live Phone Mockup Preview Panel */}
