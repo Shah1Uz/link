@@ -28,6 +28,13 @@ import { formatUrlForHref, cn } from "@/lib/utils";
 export const INSTAGRAM_STORY_RING_GRADIENT =
   "linear-gradient(45deg, #f58529 0%, #dd2a7b 38%, #8134af 72%, #515bd4 100%)";
 
+export const VIEWED_STORY_RING_GRADIENT =
+  "linear-gradient(135deg, #64748b 0%, #cbd5e1 50%, #64748b 100%)";
+
+export function getStoryRingBackground(allStoriesViewed = false): string {
+  return allStoriesViewed ? VIEWED_STORY_RING_GRADIENT : INSTAGRAM_STORY_RING_GRADIENT;
+}
+
 export interface StoryViewerAccount {
   userId: string;
   username: string;
@@ -148,6 +155,14 @@ export function StoryViewerModal({
     if (!isOpen || !activeStory?.id) return;
     if (recordedViewIdsRef.current.has(activeStory.id)) return;
     recordedViewIdsRef.current.add(activeStory.id);
+
+    if (!activeStory.viewedByMe) {
+      mergeUpdatedStory({
+        ...activeStory,
+        viewedByMe: true,
+        viewsCount: activeStory.viewsCount + 1,
+      });
+    }
 
     fetch(`/api/stories/${activeStory.id}/view`, {
       method: "POST",

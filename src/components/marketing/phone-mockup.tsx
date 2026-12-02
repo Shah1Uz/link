@@ -18,7 +18,7 @@ import { groupLinksWithYouTubeCarousels, formatUrlForHref, getHeroBlurPx, getHer
 import { BannerMedia } from "@/components/shared/banner-media";
 import { withAlpha } from "@/components/profile/theme-surface";
 import { ProfileSticker } from "@/components/profile/profile-sticker";
-import { INSTAGRAM_STORY_RING_GRADIENT } from "@/components/profile/story-viewer-modal";
+import { getStoryRingBackground } from "@/components/profile/story-viewer-modal";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
 
@@ -31,6 +31,7 @@ interface PhoneMockupProps {
   layout?: string;
   verified?: boolean;
   hasActiveStories?: boolean;
+  allStoriesViewed?: boolean;
   theme?: {
     backgroundColor?: string;
     backgroundType?: string;
@@ -99,6 +100,7 @@ export function PhoneMockup({
   layout = "classic",
   verified = true,
   hasActiveStories = false,
+  allStoriesViewed = false,
   theme = {
     backgroundColor: "#000000",
     backgroundType: "gradient",
@@ -430,7 +432,7 @@ export function PhoneMockup({
                     <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/55 p-0.5 pr-2.5 text-white backdrop-blur-md">
                       <span
                         className="h-6 w-6 rounded-full p-[1.5px]"
-                        style={{ backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }}
+                        style={{ backgroundImage: getStoryRingBackground(allStoriesViewed) }}
                       >
                         <img
                           src={
@@ -441,7 +443,9 @@ export function PhoneMockup({
                           className="h-full w-full rounded-full border border-black object-cover"
                         />
                       </span>
-                      <span className="text-[9px] font-black uppercase tracking-wider">Story</span>
+                      <span className="text-[9px] font-black uppercase tracking-wider">
+                        {allStoriesViewed ? "Ko'rildi" : "Story"}
+                      </span>
                     </div>
                   )}
                   <div className="flex items-center justify-center gap-1.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
@@ -480,7 +484,7 @@ export function PhoneMockup({
                       hasActiveStories
                         ? {
                             padding: "2.5px",
-                            backgroundImage: INSTAGRAM_STORY_RING_GRADIENT,
+                            backgroundImage: getStoryRingBackground(allStoriesViewed),
                           }
                         : {
                             padding: "2px",
@@ -545,9 +549,9 @@ export function PhoneMockup({
                   {hasActiveStories && (
                     <span
                       className="-mt-2 mb-1 rounded-full px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-white shadow"
-                      style={{ backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }}
+                      style={{ backgroundImage: getStoryRingBackground(allStoriesViewed) }}
                     >
-                      STORY
+                      {allStoriesViewed ? "KO'RILDI" : "STORY"}
                     </span>
                   )}
                   <div className="mt-1 flex items-center justify-center gap-1.5">
@@ -577,7 +581,7 @@ export function PhoneMockup({
                     style={{
                       borderRadius: "30% 70% 70% 30% / 30% 30% 70% 70%",
                       ...(hasActiveStories
-                        ? { backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }
+                        ? { backgroundImage: getStoryRingBackground(allStoriesViewed) }
                         : { backgroundColor: theme.accentColor || "#a855f7" }),
                     }}
                   >
@@ -623,7 +627,7 @@ export function PhoneMockup({
                       hasActiveStories
                         ? {
                             padding: "2.5px",
-                            backgroundImage: INSTAGRAM_STORY_RING_GRADIENT,
+                            backgroundImage: getStoryRingBackground(allStoriesViewed),
                           }
                         : {
                             padding: "4px",
@@ -653,9 +657,9 @@ export function PhoneMockup({
                     {hasActiveStories && (
                       <span
                         className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border border-zinc-950 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-white"
-                        style={{ backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }}
+                        style={{ backgroundImage: getStoryRingBackground(allStoriesViewed) }}
                       >
-                        STORY
+                        {allStoriesViewed ? "KO'RILDI" : "STORY"}
                       </span>
                     )}
                   </div>

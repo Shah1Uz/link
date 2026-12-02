@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { PublicProfileView } from "@/components/profile/public-profile-view";
 import { isReservedUsername } from "@/lib/validations";
 import { isPremiumTier, sanitizePublicLinks } from "@/lib/utils";
+import { getAuthenticatedUser } from "@/lib/auth";
+import { getProfileStoryStateForViewer } from "@/lib/stories";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -155,17 +157,12 @@ export default async function PublicProfilePage({ params }: PageProps) {
   }
 
   const safeLinks = sanitizePublicLinks(profile.links);
-  const activeStoriesCount = await prisma.story.count({
-    where: {
-      profileId: profile.id,
-      expiresAt: { gt: new Date() },
-    },
-  });
+  const viewer = await getAuthenticatedUser().catch(() => null);
+  const storyState = await getProfileStoryStateForViewer(profile.id, viewer?.id);
   const sanitizedProfile = {
     ...profile,
     links: safeLinks,
-    activeStoriesCount,
-    hasActiveStories: activeStoriesCount > 0,
+    ...storyState,
     verified: Boolean(
       profile.verified && isPremiumTier(profile.user?.subscriptionTier)
     ),

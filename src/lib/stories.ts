@@ -194,3 +194,65 @@ export async function fetchSerializedStoryById(
   if (!story) return null;
   return serializeStoryRecord(story, currentUserId, isOwner);
 }
+
+export interface ProfileStoryState {
+  activeStoriesCount: number;
+  hasActiveStories: boolean;
+  hasUnseenStories: boolean;
+  allStoriesViewed: boolean;
+}
+
+/**
+ * Returns only aggregate active/viewed Story flags for avatar ring rendering —
+ * never exposes Story media URLs, captions, or viewer lists to unauthorized callers.
+ */
+export async function getProfileStoryStateForViewer(
+  profileId: string,
+  viewerUserId?: string | null
+): Promise<ProfileStoryState> {
+  const activeStories = await prisma.story.findMany({
+    where: {
+      profileId,
+      expiresAt: { gt: new Date() },
+    },
+    select: {
+      id: true,
+      views: viewerUserId
+        ? {
+            where: { viewerUserId },
+            select: { id: true },
+            take: 1,
+          }
+        : false,
+    },
+  });
+
+  const activeStoriesCount = activeStories.length;
+  const hasActiveStories = activeStoriesCount > 0;
+
+  if (!hasActiveStories) {
+    return {
+      activeStoriesCount: 0,
+      hasActiveStories: false,
+      hasUnseenStories: false,
+      allStoriesViewed: false,
+    };
+  }
+
+  if (!viewerUserId) {
+    return {
+      activeStoriesCount,
+      hasActiveStories: true,
+      hasUnseenStories: true,
+      allStoriesViewed: false,
+    };
+  }
+
+  const hasUnseenStories = activeStories.some((s) => !s.views || s.views.length === 0);
+  return {
+    activeStoriesCount,
+    hasActiveStories: true,
+    hasUnseenStories,
+    allStoriesViewed: !hasUnseenStories,
+  };
+}

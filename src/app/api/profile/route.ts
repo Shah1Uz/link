@@ -4,13 +4,17 @@ import { getAuthenticatedUser } from "@/lib/auth";
 import { profileUpdateSchema } from "@/lib/validations";
 import { isPremiumTier, isVideoMediaUrl, sanitizePublicLinks } from "@/lib/utils";
 import { checkUsernameMarketplaceStatus } from "@/lib/premium-usernames";
+import { getProfileStoryStateForViewer } from "@/lib/stories";
 
 export async function GET(req: NextRequest) {
   try {
     const searchUsername = req.nextUrl?.searchParams?.get("username");
     let profile: any = null;
+    let viewerUserId: string | null = null;
 
     if (searchUsername) {
+      const viewer = await getAuthenticatedUser().catch(() => null);
+      viewerUserId = viewer?.id ?? null;
       profile = await prisma.profile.findUnique({
         where: { username: searchUsername.toLowerCase() },
         include: {
@@ -33,6 +37,7 @@ export async function GET(req: NextRequest) {
       if (!user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
+      viewerUserId = user.id;
 
       profile = await prisma.profile.findUnique({
         where: { userId: user.id },
@@ -50,26 +55,19 @@ export async function GET(req: NextRequest) {
     }
 
     if (profile) {
-      const activeStoriesCount = await prisma.story.count({
-        where: {
-          profileId: profile.id,
-          expiresAt: { gt: new Date() },
-        },
-      });
+      const storyState = await getProfileStoryStateForViewer(profile.id, viewerUserId);
       if (searchUsername) {
         const safeLinks = sanitizePublicLinks(profile.links || []);
         profile = {
           ...profile,
           links: safeLinks,
-          activeStoriesCount,
-          hasActiveStories: activeStoriesCount > 0,
+          ...storyState,
           verified: Boolean(profile.verified && isPremiumTier(profile.user?.subscriptionTier)),
         };
       } else {
         profile = {
           ...profile,
-          activeStoriesCount,
-          hasActiveStories: activeStoriesCount > 0,
+          ...storyState,
           verified: Boolean(profile.verified && isPremiumTier(profile.user?.subscriptionTier)),
         };
       }

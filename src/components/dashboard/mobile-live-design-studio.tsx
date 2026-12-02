@@ -34,7 +34,7 @@ import { BannerMedia } from "@/components/shared/banner-media";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { ProfileSticker } from "@/components/profile/profile-sticker";
-import { INSTAGRAM_STORY_RING_GRADIENT } from "@/components/profile/story-viewer-modal";
+import { getStoryRingBackground } from "@/components/profile/story-viewer-modal";
 import { renderStickerById } from "@/components/shared/sticker-art";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
 import { Switch } from "@/components/ui/switch";
@@ -569,6 +569,8 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
   const bannerUrl = profile?.bannerUrl || null;
   const layout = profile?.layout || "classic";
   const hasActiveStories = Boolean(profile?.hasActiveStories || (profile?.activeStoriesCount ?? 0) > 0);
+  const allStoriesViewed = Boolean(profile?.allStoriesViewed);
+  const storyRingBg = getStoryRingBackground(allStoriesViewed);
   const enabledLinks = links.filter((l) => l.isEnabled);
   const canHideBranding = isPremiumTier(subscriptionTier) && showBranding;
 
@@ -876,7 +878,7 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
                     hasActiveStories
                       ? {
                           padding: "3px",
-                          backgroundImage: INSTAGRAM_STORY_RING_GRADIENT,
+                          backgroundImage: storyRingBg,
                         }
                       : {
                           borderWidth: "4px",
@@ -902,7 +904,7 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
               <div
                 className="absolute inset-0 rounded-full opacity-60 blur-xl"
                 style={{
-                  background: hasActiveStories ? INSTAGRAM_STORY_RING_GRADIENT : accentColor,
+                  background: hasActiveStories ? storyRingBg : accentColor,
                 }}
               />
               <img
@@ -922,7 +924,7 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
               style={{
                 borderRadius: "30% 70% 70% 30% / 30% 30% 70% 70%",
                 ...(hasActiveStories
-                  ? { backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }
+                  ? { backgroundImage: storyRingBg }
                   : { backgroundColor: accentColor }),
               }}
             >
@@ -949,7 +951,7 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
                 hasActiveStories
                   ? {
                       padding: "3px",
-                      backgroundImage: INSTAGRAM_STORY_RING_GRADIENT,
+                      backgroundImage: storyRingBg,
                     }
                   : {
                       borderWidth: "2px",

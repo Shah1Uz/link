@@ -34,7 +34,7 @@ import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
 import {
   StoryViewerModal,
   StoryAuthGateModal,
-  INSTAGRAM_STORY_RING_GRADIENT,
+  getStoryRingBackground,
   type StorySlideItem,
 } from "./story-viewer-modal";
 
@@ -150,12 +150,34 @@ export function PublicProfileView({
   // 24h Instagram Story Viewer & Full Registration Auth Gate
   const hasActiveStories = Boolean(profile?.hasActiveStories || (profile?.activeStoriesCount ?? 0) > 0);
   const [storiesOpen, setStoriesOpen] = useState(false);
+  const [storiesInitialIndex, setStoriesInitialIndex] = useState(0);
   const [storiesLoading, setStoriesLoading] = useState(false);
   const [storiesList, setStoriesList] = useState<StorySlideItem[]>([]);
   const [storiesIsOwner, setStoriesIsOwner] = useState(false);
   const [storyGateOpen, setStoryGateOpen] = useState(false);
   const [storyGateCode, setStoryGateCode] = useState<string>("UNAUTHENTICATED");
   const [storyGateMessage, setStoryGateMessage] = useState<string>("");
+
+  const allStoriesViewed = Boolean(
+    hasActiveStories &&
+      (storiesList.length > 0 &&
+      storiesList.length === (profile?.activeStoriesCount ?? storiesList.length)
+        ? storiesList.every((s) => s.viewedByMe)
+        : profile?.allStoriesViewed)
+  );
+  const storyRingBg = getStoryRingBackground(allStoriesViewed);
+  const storyBadgeText = storiesLoading ? "..." : allStoriesViewed ? "KO'RILDI" : "STORY";
+
+  const handleStoriesChange = (next: StorySlideItem[]) => {
+    setStoriesList(next);
+    const allViewedNow = next.length > 0 && next.every((s) => s.viewedByMe);
+    setProfile((prev: any) => ({
+      ...prev,
+      activeStoriesCount: next.length,
+      hasActiveStories: next.length > 0,
+      allStoriesViewed: allViewedNow,
+    }));
+  };
 
   const handleOpenStories = async () => {
     if (inPreview || !hasActiveStories || storiesLoading) return;
@@ -174,9 +196,16 @@ export function PublicProfileView({
       if (!res.ok) return;
       const fetched: StorySlideItem[] = Array.isArray(data.stories) ? data.stories : [];
       if (fetched.length === 0) {
-        setProfile((prev: any) => ({ ...prev, hasActiveStories: false, activeStoriesCount: 0 }));
+        setProfile((prev: any) => ({
+          ...prev,
+          hasActiveStories: false,
+          activeStoriesCount: 0,
+          allStoriesViewed: false,
+        }));
         return;
       }
+      const firstUnseenIdx = fetched.findIndex((s) => !s.viewedByMe);
+      setStoriesInitialIndex(firstUnseenIdx >= 0 ? firstUnseenIdx : 0);
       setStoriesList(fetched);
       setStoriesIsOwner(Boolean(data.isOwner));
       setStoriesOpen(true);
@@ -718,7 +747,7 @@ export function PublicProfileView({
                 >
                   <span
                     className="h-9 w-9 shrink-0 rounded-full p-[2.5px]"
-                    style={{ backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }}
+                    style={{ backgroundImage: storyRingBg }}
                   >
                     <img
                       src={
@@ -729,8 +758,13 @@ export function PublicProfileView({
                       className="h-full w-full rounded-full border border-black object-cover"
                     />
                   </span>
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider">
-                    {storiesLoading ? "Yuklanmoqda..." : "Story"}
+                  <span
+                    className={cn(
+                      "text-[11px] font-extrabold uppercase tracking-wider",
+                      allStoriesViewed ? "text-zinc-300" : "text-white"
+                    )}
+                  >
+                    {storiesLoading ? "Yuklanmoqda..." : allStoriesViewed ? "Ko'rildi" : "Story"}
                   </span>
                 </button>
               )}
@@ -750,7 +784,7 @@ export function PublicProfileView({
                   onClick={() => void handleOpenStories()}
                   aria-label="Story'ni ochish"
                   className="relative z-10 -mt-14 cursor-pointer rounded-full p-[3.5px] shadow-2xl transition-transform duration-300 hover:scale-105 sm:-mt-16"
-                  style={{ backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }}
+                  style={{ backgroundImage: storyRingBg }}
                 >
                   <div
                     className="rounded-full p-[2.5px]"
@@ -765,8 +799,15 @@ export function PublicProfileView({
                       className="h-24 w-24 rounded-full object-cover shadow-inner sm:h-28 sm:w-28"
                     />
                   </div>
-                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-950 bg-gradient-to-r from-pink-500 via-fuchsia-500 to-amber-500 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-md">
-                    {storiesLoading ? "..." : "STORY"}
+                  <span
+                    className={cn(
+                      "absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-950 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider shadow-md",
+                      allStoriesViewed
+                        ? "bg-zinc-800 text-zinc-300"
+                        : "bg-gradient-to-r from-pink-500 via-fuchsia-500 to-amber-500 text-white"
+                    )}
+                  >
+                    {storyBadgeText}
                   </span>
                 </button>
               ) : (
@@ -794,9 +835,7 @@ export function PublicProfileView({
                 aria-hidden="true"
                 className="absolute bottom-2 h-24 w-28 rounded-full opacity-60 blur-2xl transition-opacity duration-500 group-hover:opacity-90"
                 style={{
-                  background: hasActiveStories
-                    ? INSTAGRAM_STORY_RING_GRADIENT
-                    : withAlpha(accent, 0.35),
+                  background: hasActiveStories ? storyRingBg : withAlpha(accent, 0.35),
                 }}
               />
               {hasActiveStories ? (
@@ -817,10 +856,13 @@ export function PublicProfileView({
                     />
                   </div>
                   <span
-                    className="-mt-3 inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-lg ring-2 ring-zinc-950"
-                    style={{ backgroundImage: INSTAGRAM_STORY_RING_GRADIENT }}
+                    className={cn(
+                      "-mt-3 inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-lg ring-2 ring-zinc-950",
+                      allStoriesViewed ? "text-zinc-200" : "text-white"
+                    )}
+                    style={{ backgroundImage: storyRingBg }}
                   >
-                    {storiesLoading ? "Yuklanmoqda..." : "STORY"}
+                    {storiesLoading ? "Yuklanmoqda..." : allStoriesViewed ? "KO'RILDI" : "STORY"}
                   </span>
                 </button>
               ) : (
@@ -842,9 +884,7 @@ export function PublicProfileView({
                 aria-hidden="true"
                 className="absolute h-28 w-28 rounded-full opacity-50 blur-2xl transition-opacity duration-500 group-hover:opacity-80 sm:h-32 sm:w-32"
                 style={{
-                  background: hasActiveStories
-                    ? INSTAGRAM_STORY_RING_GRADIENT
-                    : withAlpha(accent, 0.4),
+                  background: hasActiveStories ? storyRingBg : withAlpha(accent, 0.4),
                 }}
               />
               {hasActiveStories ? (
@@ -855,7 +895,7 @@ export function PublicProfileView({
                   className="relative flex h-28 w-28 cursor-pointer items-center justify-center p-1.5 shadow-2xl transition-all duration-500 hover:scale-105 sm:h-32 sm:w-32"
                   style={{
                     borderRadius: "30% 70% 70% 30% / 30% 30% 70% 70%",
-                    backgroundImage: INSTAGRAM_STORY_RING_GRADIENT,
+                    backgroundImage: storyRingBg,
                   }}
                 >
                   <div
@@ -874,8 +914,15 @@ export function PublicProfileView({
                       className="h-full w-full scale-110 rounded-full object-cover"
                     />
                   </div>
-                  <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-950 bg-gradient-to-r from-pink-500 via-fuchsia-500 to-amber-500 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-md">
-                    {storiesLoading ? "..." : "STORY"}
+                  <span
+                    className={cn(
+                      "absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-950 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider shadow-md",
+                      allStoriesViewed
+                        ? "bg-zinc-800 text-zinc-300"
+                        : "bg-gradient-to-r from-pink-500 via-fuchsia-500 to-amber-500 text-white"
+                    )}
+                  >
+                    {storyBadgeText}
                   </span>
                 </button>
               ) : (
@@ -909,9 +956,7 @@ export function PublicProfileView({
                 aria-hidden="true"
                 className="absolute inset-2 rounded-full opacity-55 blur-2xl transition-opacity duration-500 group-hover:opacity-90"
                 style={{
-                  background: hasActiveStories
-                    ? INSTAGRAM_STORY_RING_GRADIENT
-                    : withAlpha(accent, 0.45),
+                  background: hasActiveStories ? storyRingBg : withAlpha(accent, 0.45),
                 }}
               />
               {hasActiveStories ? (
@@ -921,8 +966,10 @@ export function PublicProfileView({
                   aria-label="Story'ni ochish"
                   className="relative h-24 w-24 cursor-pointer rounded-full p-[3.5px] transition-transform duration-300 ease-out-expo hover:scale-[1.06] sm:h-28 sm:w-28"
                   style={{
-                    backgroundImage: INSTAGRAM_STORY_RING_GRADIENT,
-                    boxShadow: "0 20px 44px -20px rgba(221, 42, 123, 0.85)",
+                    backgroundImage: storyRingBg,
+                    boxShadow: allStoriesViewed
+                      ? "0 14px 30px -18px rgba(100, 116, 139, 0.55)"
+                      : "0 20px 44px -20px rgba(221, 42, 123, 0.85)",
                   }}
                 >
                   <div
@@ -938,8 +985,15 @@ export function PublicProfileView({
                       className="h-full w-full rounded-full object-cover"
                     />
                   </div>
-                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-950 bg-gradient-to-r from-pink-500 via-fuchsia-500 to-amber-500 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-md">
-                    {storiesLoading ? "..." : "STORY"}
+                  <span
+                    className={cn(
+                      "absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-950 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider shadow-md",
+                      allStoriesViewed
+                        ? "bg-zinc-800 text-zinc-300"
+                        : "bg-gradient-to-r from-pink-500 via-fuchsia-500 to-amber-500 text-white"
+                    )}
+                  >
+                    {storyBadgeText}
                   </span>
                 </button>
               ) : (
@@ -1448,17 +1502,13 @@ export function PublicProfileView({
         }}
         stories={storiesList}
         isOwner={storiesIsOwner}
-        onStoriesChange={(next) => setStoriesList(next)}
+        initialIndex={storiesInitialIndex}
+        onStoriesChange={handleStoriesChange}
         onDeleteStory={async (storyId) => {
           const res = await fetch(`/api/stories/${storyId}`, { method: "DELETE" });
           if (res.ok) {
             const remaining = storiesList.filter((s) => s.id !== storyId);
-            setStoriesList(remaining);
-            setProfile((prev: any) => ({
-              ...prev,
-              activeStoriesCount: remaining.length,
-              hasActiveStories: remaining.length > 0,
-            }));
+            handleStoriesChange(remaining);
           }
         }}
       />

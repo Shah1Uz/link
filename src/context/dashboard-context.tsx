@@ -25,6 +25,7 @@ export interface ProfileData {
   storeEnabled?: boolean;
   activeStoriesCount?: number;
   hasActiveStories?: boolean;
+  allStoriesViewed?: boolean;
 }
 
 export interface ThemeData {

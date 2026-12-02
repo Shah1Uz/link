@@ -13,7 +13,7 @@ import { useDashboard } from "@/context/dashboard-context";
 import { cn } from "@/lib/utils";
 import {
   StoryViewerModal,
-  INSTAGRAM_STORY_RING_GRADIENT,
+  getStoryRingBackground,
   formatRelativeStoryTime,
   type StorySlideItem,
 } from "@/components/profile/story-viewer-modal";
@@ -117,7 +117,11 @@ export default function DashboardStoriesPage() {
       const expired: StorySlideItem[] = Array.isArray(data.expiredStories) ? data.expiredStories : [];
       setActiveStories(active);
       setExpiredStories(expired);
-      updateProfile({ activeStoriesCount: active.length, hasActiveStories: active.length > 0 });
+      updateProfile({
+        activeStoriesCount: active.length,
+        hasActiveStories: active.length > 0,
+        allStoriesViewed: active.length > 0 && active.every((s) => s.viewedByMe),
+      });
     } catch {
       setFeedback({ type: "error", text: "Server bilan ulanishda xatolik" });
     } finally {
@@ -202,7 +206,11 @@ export default function DashboardStoriesPage() {
 
       const nextActive = [data.story, ...activeStories];
       setActiveStories(nextActive);
-      updateProfile({ activeStoriesCount: nextActive.length, hasActiveStories: nextActive.length > 0 });
+      updateProfile({
+        activeStoriesCount: nextActive.length,
+        hasActiveStories: nextActive.length > 0,
+        allStoriesViewed: nextActive.length > 0 && nextActive.every((s) => s.viewedByMe),
+      });
 
       setMediaUrl("");
       setCaption("");
@@ -231,7 +239,11 @@ export default function DashboardStoriesPage() {
       const nextExpired = expiredStories.filter((s) => s.id !== storyId);
       setActiveStories(nextActive);
       setExpiredStories(nextExpired);
-      updateProfile({ activeStoriesCount: nextActive.length, hasActiveStories: nextActive.length > 0 });
+      updateProfile({
+        activeStoriesCount: nextActive.length,
+        hasActiveStories: nextActive.length > 0,
+        allStoriesViewed: nextActive.length > 0 && nextActive.every((s) => s.viewedByMe),
+      });
       setFeedback({ type: "success", text: "Story o'chirildi" });
     } catch (err: any) {
       setFeedback({ type: "error", text: err?.message || "Story o'chirilmadi" });
@@ -242,6 +254,8 @@ export default function DashboardStoriesPage() {
 
   const username = profile?.username || "creator";
   const displayName = profile?.displayName || `@${username}`;
+  const allStoriesViewed =
+    activeStories.length > 0 && activeStories.every((s) => s.viewedByMe);
 
   return (
     <div>
@@ -272,7 +286,7 @@ export default function DashboardStoriesPage() {
                 )}
                 style={
                   activeStories.length > 0
-                    ? { background: INSTAGRAM_STORY_RING_GRADIENT }
+                    ? { background: getStoryRingBackground(allStoriesViewed) }
                     : undefined
                 }
               >
@@ -290,8 +304,15 @@ export default function DashboardStoriesPage() {
                   )}
                 </div>
                 {activeStories.length > 0 && (
-                  <span className="absolute -bottom-1 rounded-full border border-zinc-950 bg-gradient-to-r from-pink-500 to-amber-500 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white">
-                    LIVE
+                  <span
+                    className={cn(
+                      "absolute -bottom-1 rounded-full border border-zinc-950 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider",
+                      allStoriesViewed
+                        ? "bg-zinc-800 text-zinc-300"
+                        : "bg-gradient-to-r from-pink-500 to-amber-500 text-white"
+                    )}
+                  >
+                    {allStoriesViewed ? "KO'RILDI" : "LIVE"}
                   </span>
                 )}
               </button>
@@ -843,7 +864,14 @@ export default function DashboardStoriesPage() {
         stories={activeStories}
         isOwner={true}
         initialIndex={viewerInitialIndex}
-        onStoriesChange={(next) => setActiveStories(next)}
+        onStoriesChange={(next) => {
+          setActiveStories(next);
+          updateProfile({
+            activeStoriesCount: next.length,
+            hasActiveStories: next.length > 0,
+            allStoriesViewed: next.length > 0 && next.every((s) => s.viewedByMe),
+          });
+        }}
         onDeleteStory={handleDeleteStory}
       />
     </div>
