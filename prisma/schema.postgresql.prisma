@@ -455,6 +455,10 @@ model PlatformSettings {
   customDomainEnabled Boolean  @default(true)
   announcementText    String?
   announcementActive  Boolean  @default(false)
+  proMonthlyPriceUzs  Int      @default(12800)
+  proYearlyPriceUzs   Int?
+  proDiscountPercent  Int      @default(0)
+  proDiscountLabel    String?
   updatedAt           DateTime @updatedAt
 }
 

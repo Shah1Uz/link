@@ -17,8 +17,10 @@ import {
   SlidersHorizontal,
   Megaphone,
   Gauge,
+  Banknote,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ProPricingFields } from "@/components/admin/pro-pricing-manager";
 
 function SectionHeading({
   icon: Icon,
@@ -142,10 +144,28 @@ export default function AdminSettingsPage() {
       const res = await fetch("/api/admin/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
+        body: JSON.stringify({
+          siteName: settings.siteName,
+          siteDescription: settings.siteDescription,
+          logoUrl: settings.logoUrl ?? null,
+          defaultTheme: settings.defaultTheme,
+          registrationEnabled: settings.registrationEnabled,
+          maintenanceMode: settings.maintenanceMode,
+          maxFreeLinks: settings.maxFreeLinks,
+          maxProLinks: settings.maxProLinks,
+          customDomainEnabled: settings.customDomainEnabled,
+          announcementText: settings.announcementText ?? null,
+          announcementActive: settings.announcementActive,
+          proMonthlyPriceUzs: settings.proMonthlyPriceUzs,
+          proYearlyPriceUzs: settings.proYearlyPriceUzs ?? null,
+          proDiscountPercent: settings.proDiscountPercent ?? 0,
+          proDiscountLabel: settings.proDiscountLabel ?? null,
+        }),
       });
 
-      if (!res.ok) throw new Error("Failed to update settings");
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to update settings");
+      if (json.settings) setSettings(json.settings);
       toast.success("Platform settings updated successfully!");
     } catch (err: any) {
       toast.error(err.message || "Error saving settings");
@@ -346,6 +366,35 @@ export default function AdminSettingsPage() {
                 <p className="pt-1 text-[10.5px] text-text-secondary">
                   Visible on all public-facing pages while the banner is enabled.
                 </p>
+              </div>
+            </Card>
+
+            {/* PRO Subscription Pricing & Discounts */}
+            <Card className="space-y-5 p-5 sm:col-span-2 sm:p-6">
+              <SectionHeading
+                icon={Banknote}
+                title="Creator PRO Pricing & Discount (Skidka)"
+                description="Control monthly subscription price (UZS) and active promotional discount across Click checkout and pricing pages."
+              />
+
+              <div className="border-t border-zinc-100 pt-4 dark:border-white/[0.06]">
+                <ProPricingFields
+                  value={{
+                    proMonthlyPriceUzs: settings.proMonthlyPriceUzs ?? 12800,
+                    proYearlyPriceUzs: settings.proYearlyPriceUzs ?? null,
+                    proDiscountPercent: settings.proDiscountPercent ?? 0,
+                    proDiscountLabel: settings.proDiscountLabel || "",
+                  }}
+                  onChange={(next) =>
+                    setSettings({
+                      ...settings,
+                      proMonthlyPriceUzs: next.proMonthlyPriceUzs,
+                      proYearlyPriceUzs: next.proYearlyPriceUzs,
+                      proDiscountPercent: next.proDiscountPercent,
+                      proDiscountLabel: next.proDiscountLabel,
+                    })
+                  }
+                />
               </div>
             </Card>
 

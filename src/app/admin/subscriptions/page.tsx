@@ -3,6 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { AdminHeader } from "@/components/layout/admin-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { AdminProPricingManager } from "@/components/admin/pro-pricing-manager";
+import { getClickConfig, getDynamicProPricing } from "@/lib/click";
+import { formatUzs } from "@/lib/pro-pricing";
 import {
   CreditCard,
   Sparkles,
@@ -14,19 +17,23 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminSubscriptionsPage() {
-  const [totalUsers, proUsers, freeUsers, usersWithSubs] = await Promise.all([
-    prisma.user.count(),
-    prisma.user.count({ where: { subscriptionTier: "PRO" } }),
-    prisma.user.count({ where: { subscriptionTier: "FREE" } }),
-    prisma.user.findMany({
-      where: { subscriptionTier: "PRO" },
-      include: { profile: true, subscription: true },
-      take: 20,
-      orderBy: { createdAt: "desc" },
-    }),
-  ]);
+  const clickCfg = getClickConfig();
+  const [totalUsers, proUsers, freeUsers, usersWithSubs, platformSettings, pricing] =
+    await Promise.all([
+      prisma.user.count(),
+      prisma.user.count({ where: { subscriptionTier: "PRO" } }),
+      prisma.user.count({ where: { subscriptionTier: "FREE" } }),
+      prisma.user.findMany({
+        where: { subscriptionTier: "PRO" },
+        include: { profile: true, subscription: true },
+        take: 20,
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.platformSettings.findUnique({ where: { id: "default" } }),
+      getDynamicProPricing(),
+    ]);
 
-  const estimatedMRR = proUsers * 10;
+  const estimatedMrrUzs = proUsers * pricing.monthly.amountUzs;
   const conversionRate =
     totalUsers > 0 ? ((proUsers / totalUsers) * 100).toFixed(1) : "0";
 
@@ -96,14 +103,31 @@ export default async function AdminSubscriptionsPage() {
                 <DollarSign className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-3 font-heading text-3xl font-extrabold leading-none tracking-[-0.04em] text-foreground">
-              ${estimatedMRR.toLocaleString()}
+            <p className="mt-3 font-heading text-2xl font-extrabold leading-none tracking-[-0.04em] text-foreground sm:text-3xl">
+              {formatUzs(estimatedMrrUzs)}
             </p>
             <p className="mt-2 text-[11px] text-text-secondary">
-              Based on $10/mo per PRO creator
+              Oylik narx: {formatUzs(pricing.monthly.amountUzs)}
+              {pricing.discountPercent > 0 ? ` (-${pricing.discountPercent}% skidka)` : ""}
             </p>
           </Card>
         </div>
+
+        {/* Dynamic Monthly Price & Discount Manager */}
+        <AdminProPricingManager
+          initialMonthlyPriceUzs={
+            platformSettings?.proMonthlyPriceUzs ?? pricing.monthlyBaseUzs
+          }
+          initialYearlyPriceUzs={platformSettings?.proYearlyPriceUzs ?? null}
+          initialDiscountPercent={
+            platformSettings?.proDiscountPercent ?? pricing.discountPercent
+          }
+          initialDiscountLabel={
+            platformSettings?.proDiscountLabel ?? pricing.discountLabel
+          }
+          envMonthlyUzs={clickCfg.monthlyPriceUzs}
+          envYearlyUzs={clickCfg.yearlyPriceUzs}
+        />
 
         {/* Conversion bar */}
         <Card className="p-5 sm:p-6">

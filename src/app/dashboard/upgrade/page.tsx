@@ -23,6 +23,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
+import {
+  calculateProPricing,
+  formatUzs as formatUzsValue,
+  type ProPlanDetails,
+} from "@/lib/pro-pricing";
 
 const FREE_FEATURES = [
   "1 ta ommaviy profil havolasi",
@@ -39,14 +44,6 @@ const PRO_FEATURES = [
   "Barcha 20+ PRO temalar va 30+ shriftlar",
   "To'liq 90 kunlik chuqur analitika",
 ];
-
-interface ClickPlanInfo {
-  billingCycle: "monthly" | "yearly";
-  amountUzs: number;
-  monthlyEquivalentUzs: number;
-  usdDisplay: string;
-  labelUz: string;
-}
 
 interface ClickTxItem {
   id: string;
@@ -75,12 +72,14 @@ interface BillingStatePayload {
     currentPeriodEnd: string | null;
   } | null;
   plans: {
-    monthly: ClickPlanInfo;
-    yearly: ClickPlanInfo;
+    monthly: ProPlanDetails;
+    yearly: ProPlanDetails;
   };
   activeTransaction: ClickTxItem | null;
   transactions: ClickTxItem[];
 }
+
+const DEFAULT_PLANS = calculateProPricing();
 
 export default function UpgradePlanPage() {
   const router = useRouter();
@@ -93,7 +92,7 @@ export default function UpgradePlanPage() {
   const [returningTxStatus, setReturningTxStatus] = useState<ClickTxItem | null>(null);
   const [pollingTxId, setPollingTxId] = useState<string | null>(null);
 
-  const formatUzs = (val: number) => `${val.toLocaleString("ru-RU")} so'm`;
+  const formatUzs = formatUzsValue;
 
   const loadBillingInfo = useCallback(
     async (clickTx?: string | null) => {
@@ -178,20 +177,8 @@ export default function UpgradePlanPage() {
     billing?.subscriptionTier === "PRO" || subscriptionTier === "PRO" ? "PRO" : "FREE";
 
   const selectedCycle = isYearly ? "yearly" : "monthly";
-  const monthlyPlan = billing?.plans.monthly || {
-    billingCycle: "monthly" as const,
-    amountUzs: 12800,
-    monthlyEquivalentUzs: 12800,
-    usdDisplay: "$1/oy",
-    labelUz: "Creator PRO (1 oylik)",
-  };
-  const yearlyPlan = billing?.plans.yearly || {
-    billingCycle: "yearly" as const,
-    amountUzs: 123000,
-    monthlyEquivalentUzs: 10250,
-    usdDisplay: "$0.80/oy",
-    labelUz: "Creator PRO (1 yillik · 20% chegirma)",
-  };
+  const monthlyPlan = billing?.plans.monthly || DEFAULT_PLANS.monthly;
+  const yearlyPlan = billing?.plans.yearly || DEFAULT_PLANS.yearly;
   const activePlan = isYearly ? yearlyPlan : monthlyPlan;
 
   const handleClickCheckout = async () => {
@@ -325,17 +312,22 @@ export default function UpgradePlanPage() {
 
         {/* Billing Cycle Toggle */}
         <div className="flex flex-col items-center gap-2">
-          <div className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-surface/50 p-1 text-[11px] font-semibold">
+          <div className="inline-flex flex-wrap items-center justify-center gap-1 rounded-full border border-border/70 bg-surface/50 p-1 text-[11px] font-semibold">
             <button
               type="button"
               onClick={() => setIsYearly(false)}
-              className={`rounded-full px-4 py-1.5 transition-all ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 transition-all ${
                 !isYearly
                   ? "bg-card text-foreground shadow-xs"
                   : "text-text-secondary hover:text-foreground"
               }`}
             >
-              Oylik
+              <span>Oylik</span>
+              {monthlyPlan.discountPercent > 0 && (
+                <span className="rounded-full border border-rose-500/30 bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-rose-600 dark:text-rose-300">
+                  -{monthlyPlan.discountPercent}%
+                </span>
+              )}
             </button>
             <button
               type="button"
@@ -346,9 +338,11 @@ export default function UpgradePlanPage() {
                   : "text-text-secondary hover:text-foreground"
               }`}
             >
-              Yillik
+              <span>Yillik</span>
               <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                20% chegirma
+                {yearlyPlan.discountPercent > 0
+                  ? `-${yearlyPlan.discountPercent}% aksiya`
+                  : `${yearlyPlan.annualSavingsPercent}% chegirma`}
               </span>
             </button>
           </div>
@@ -417,10 +411,21 @@ export default function UpgradePlanPage() {
               Video fonlar, Link Lock, animatsiyalar va barcha PRO dizayn vositalari.
             </p>
             <div className="mt-5">
+              {activePlan.discountPercent > 0 && (
+                <div className="mb-2 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-rose-600 dark:text-rose-300">
+                  <span>-{activePlan.discountPercent}% SKIDKA</span>
+                  {activePlan.discountLabel && <span>· {activePlan.discountLabel}</span>}
+                </div>
+              )}
               <div className="flex flex-wrap items-baseline gap-2">
                 <span className="font-heading text-3xl font-extrabold tracking-[-0.04em] text-foreground sm:text-4xl">
                   {formatUzs(activePlan.amountUzs)}
                 </span>
+                {activePlan.discountPercent > 0 && (
+                  <span className="text-base font-bold text-text-secondary/60 line-through">
+                    {formatUzs(activePlan.baseAmountUzs)}
+                  </span>
+                )}
                 <span className="text-xs font-medium text-text-secondary">
                   / {isYearly ? "yil" : "oy"}
                 </span>
@@ -429,6 +434,9 @@ export default function UpgradePlanPage() {
                 {isYearly
                   ? `Oyiga atigi ${formatUzs(activePlan.monthlyEquivalentUzs)} (${activePlan.usdDisplay})`
                   : `${activePlan.usdDisplay} ekvivalent · 30 kunlik obuna`}
+                {activePlan.savingsUzs > 0
+                  ? ` · ${formatUzs(activePlan.savingsUzs)} tejaysiz`
+                  : ""}
               </p>
             </div>
 

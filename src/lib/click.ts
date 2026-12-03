@@ -1,8 +1,17 @@
 import crypto from "crypto";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import {
+  calculateProPricing,
+  DEFAULT_PRO_MONTHLY_UZS,
+  DEFAULT_PRO_YEARLY_UZS,
+  type ProBillingCycle,
+  type ProPlanDetails,
+  type ProPricingConfigSnapshot,
+} from "@/lib/pro-pricing";
 
-export type ClickBillingCycle = "monthly" | "yearly";
+export type ClickBillingCycle = ProBillingCycle;
+export type { ProPlanDetails, ProPricingConfigSnapshot };
 
 export interface ClickConfig {
   serviceId: string;
@@ -20,8 +29,8 @@ export function getClickConfig(): ClickConfig {
   const secretKey = (process.env.CLICK_SECRET_KEY || "").trim();
   const merchantUserId = (process.env.CLICK_MERCHANT_USER_ID || "").trim();
 
-  const parsedMonthly = Number(process.env.CLICK_PRO_MONTHLY_UZS || 12800);
-  const parsedYearly = Number(process.env.CLICK_PRO_YEARLY_UZS || 123000);
+  const parsedMonthly = Number(process.env.CLICK_PRO_MONTHLY_UZS || DEFAULT_PRO_MONTHLY_UZS);
+  const parsedYearly = Number(process.env.CLICK_PRO_YEARLY_UZS || DEFAULT_PRO_YEARLY_UZS);
 
   return {
     serviceId,
@@ -29,43 +38,63 @@ export function getClickConfig(): ClickConfig {
     secretKey,
     merchantUserId,
     monthlyPriceUzs:
-      Number.isFinite(parsedMonthly) && parsedMonthly > 0 ? Math.round(parsedMonthly) : 12800,
+      Number.isFinite(parsedMonthly) && parsedMonthly > 0
+        ? Math.round(parsedMonthly)
+        : DEFAULT_PRO_MONTHLY_UZS,
     yearlyPriceUzs:
-      Number.isFinite(parsedYearly) && parsedYearly > 0 ? Math.round(parsedYearly) : 123000,
+      Number.isFinite(parsedYearly) && parsedYearly > 0
+        ? Math.round(parsedYearly)
+        : DEFAULT_PRO_YEARLY_UZS,
     configured: Boolean(serviceId && merchantId && secretKey),
   };
 }
 
-function formatUsdEquivalent(uzsPerMonth: number): string {
-  const usd = uzsPerMonth / 12800;
-  if (usd >= 5) return `$${Math.round(usd)}/oy`;
-  if (usd >= 1) return `$${Number(usd.toFixed(1))}/oy`;
-  return `$${usd.toFixed(2)}/oy`;
+/** Resolves PRO subscription pricing & active discount from PlatformSettings (falling back to .env). */
+export async function getDynamicProPricing(): Promise<ProPricingConfigSnapshot> {
+  const cfg = getClickConfig();
+  let settings: {
+    proMonthlyPriceUzs: number;
+    proYearlyPriceUzs: number | null;
+    proDiscountPercent: number;
+    proDiscountLabel: string | null;
+  } | null = null;
+
+  try {
+    settings = await prisma.platformSettings.findUnique({
+      where: { id: "default" },
+      select: {
+        proMonthlyPriceUzs: true,
+        proYearlyPriceUzs: true,
+        proDiscountPercent: true,
+        proDiscountLabel: true,
+      },
+    });
+  } catch {
+    settings = null;
+  }
+
+  return calculateProPricing({
+    proMonthlyPriceUzs: settings?.proMonthlyPriceUzs,
+    proYearlyPriceUzs: settings?.proYearlyPriceUzs,
+    proDiscountPercent: settings?.proDiscountPercent,
+    proDiscountLabel: settings?.proDiscountLabel,
+    envMonthlyUzs: cfg.monthlyPriceUzs,
+    envYearlyUzs: cfg.yearlyPriceUzs,
+  });
 }
 
-export function getProPlanDetails(cycle: ClickBillingCycle) {
+export async function getDynamicProPlanDetails(cycle: ClickBillingCycle): Promise<ProPlanDetails> {
+  const pricing = await getDynamicProPricing();
+  return cycle === "yearly" ? pricing.yearly : pricing.monthly;
+}
+
+export function getProPlanDetails(cycle: ClickBillingCycle): ProPlanDetails {
   const cfg = getClickConfig();
-  if (cycle === "yearly") {
-    const monthlyEq = Math.round(cfg.yearlyPriceUzs / 12);
-    return {
-      billingCycle: "yearly" as const,
-      planKey: "PRO_YEARLY",
-      durationDays: 365,
-      amountUzs: cfg.yearlyPriceUzs,
-      monthlyEquivalentUzs: monthlyEq,
-      usdDisplay: formatUsdEquivalent(monthlyEq),
-      labelUz: "Creator PRO (1 yillik · 20% chegirma)",
-    };
-  }
-  return {
-    billingCycle: "monthly" as const,
-    planKey: "PRO_MONTHLY",
-    durationDays: 30,
-    amountUzs: cfg.monthlyPriceUzs,
-    monthlyEquivalentUzs: cfg.monthlyPriceUzs,
-    usdDisplay: formatUsdEquivalent(cfg.monthlyPriceUzs),
-    labelUz: "Creator PRO (1 oylik)",
-  };
+  const pricing = calculateProPricing({
+    envMonthlyUzs: cfg.monthlyPriceUzs,
+    envYearlyUzs: cfg.yearlyPriceUzs,
+  });
+  return cycle === "yearly" ? pricing.yearly : pricing.monthly;
 }
 
 export function buildClickCheckoutUrl(params: {

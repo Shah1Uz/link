@@ -1,18 +1,51 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Sparkles, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import {
+  calculateProPricing,
+  formatUzs,
+  type ProPricingConfigSnapshot,
+} from "@/lib/pro-pricing";
 
 interface PricingSectionProps {
   showHeading?: boolean;
 }
 
+const FALLBACK_PRICING = calculateProPricing();
+
 export function PricingSection({ showHeading = true }: PricingSectionProps) {
   const [isYearly, setIsYearly] = useState(false);
+  const [pricing, setPricing] = useState<ProPricingConfigSnapshot>(FALLBACK_PRICING);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/pricing", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.pricing?.monthly && data?.pricing?.yearly) {
+          setPricing(data.pricing);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const activePlan = isYearly ? pricing.yearly : pricing.monthly;
+  const hasPromoDiscount = activePlan.discountPercent > 0;
+  const crossedOutAmountUzs = hasPromoDiscount
+    ? isYearly
+      ? activePlan.baseMonthlyEquivalentUzs
+      : activePlan.baseAmountUzs
+    : isYearly
+      ? pricing.monthly.amountUzs
+      : null;
 
   return (
     <section
@@ -82,7 +115,9 @@ export function PricingSection({ showHeading = true }: PricingSectionProps) {
                 Annual
               </span>
               <Badge variant="success" className="px-2 py-0.5 text-[10px] font-bold">
-                Save 20%
+                {pricing.discountPercent > 0
+                  ? `-${pricing.discountPercent}% Sale`
+                  : `Save ${pricing.yearly.annualSavingsPercent}%`}
               </Badge>
             </div>
           </div>
@@ -178,32 +213,41 @@ export function PricingSection({ showHeading = true }: PricingSectionProps) {
             />
 
             <div className="relative">
-              <div className="mb-4 flex items-center justify-between">
+              <div className="mb-4 flex items-center justify-between gap-2">
                 <h3 className="font-heading text-xl font-bold tracking-[-0.02em] text-foreground">
                   Creator PRO
                 </h3>
+                {hasPromoDiscount && (
+                  <Badge variant="success" className="text-[10px] font-extrabold">
+                    -{activePlan.discountPercent}%{activePlan.discountLabel ? ` · ${activePlan.discountLabel}` : ""}
+                  </Badge>
+                )}
               </div>
               <p className="mb-6 text-sm leading-relaxed text-text-secondary">
                 Advanced customization, deep analytics, and zero BioSpace branding.
               </p>
-              <div className="mb-1 flex items-end gap-2">
+              <div className="mb-1 flex flex-wrap items-end gap-2">
                 <span
-                  key={isYearly ? "yearly" : "monthly"}
-                  className="animate-in fade-in zoom-in-95 font-heading text-5xl font-extrabold tracking-[-0.04em] text-foreground"
+                  key={`${isYearly ? "yearly" : "monthly"}-${activePlan.monthlyEquivalentUzs}`}
+                  className="animate-in fade-in zoom-in-95 font-heading text-3xl font-extrabold tracking-[-0.04em] text-foreground sm:text-4xl"
                 >
-                  {isYearly ? "$8" : "$10"}
+                  {formatUzs(activePlan.monthlyEquivalentUzs)}
                 </span>
-                {isYearly && (
-                  <span className="pb-1.5 text-base font-semibold text-text-secondary/50 line-through">
-                    $10
+                {crossedOutAmountUzs !== null && crossedOutAmountUzs > activePlan.monthlyEquivalentUzs && (
+                  <span className="pb-1 text-sm font-semibold text-text-secondary/50 line-through">
+                    {formatUzs(crossedOutAmountUzs)}
                   </span>
                 )}
-                <span className="pb-1.5 text-sm text-text-secondary">
-                  / month {isYearly && "(billed annually)"}
+                <span className="pb-1 text-xs text-text-secondary sm:text-sm">
+                  / month {isYearly && `(billed ${formatUzs(activePlan.amountUzs)}/yr)`}
                 </span>
               </div>
-              <p className="mb-6 h-4 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                {isYearly ? "You save $24 every year" : "Switch to annual and save 20%"}
+              <p className="mb-6 min-h-4 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                {hasPromoDiscount
+                  ? `${activePlan.usdDisplay} · Save ${formatUzs(activePlan.savingsUzs)} (-${activePlan.discountPercent}%)`
+                  : isYearly
+                    ? `${activePlan.usdDisplay} · Save ${pricing.yearly.annualSavingsPercent}% with annual billing`
+                    : `${activePlan.usdDisplay} · Switch to annual and save ${pricing.yearly.annualSavingsPercent}%`}
               </p>
 
               <ul className="mb-8 space-y-3 text-sm text-text-secondary">

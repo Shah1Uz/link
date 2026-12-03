@@ -5,7 +5,8 @@ import { getAuthenticatedUser } from "@/lib/auth";
 import {
   buildClickCheckoutUrl,
   getClickConfig,
-  getProPlanDetails,
+  getDynamicProPlanDetails,
+  getDynamicProPricing,
   type ClickBillingCycle,
 } from "@/lib/click";
 
@@ -38,7 +39,8 @@ export async function GET(req: NextRequest) {
     const cfg = getClickConfig();
     const clickTxParam = req.nextUrl.searchParams.get("click_tx")?.trim();
 
-    const [dbUser, transactions, activeTx] = await Promise.all([
+    const [pricing, dbUser, transactions, activeTx] = await Promise.all([
+      getDynamicProPricing(),
       prisma.user.findUnique({
         where: { id: user.id },
         select: {
@@ -101,8 +103,8 @@ export async function GET(req: NextRequest) {
       subscriptionTier: dbUser?.subscriptionTier || user.subscriptionTier,
       subscription: dbUser?.subscription || null,
       plans: {
-        monthly: getProPlanDetails("monthly"),
-        yearly: getProPlanDetails("yearly"),
+        monthly: pricing.monthly,
+        yearly: pricing.yearly,
       },
       activeTransaction: activeTx,
       transactions,
@@ -133,7 +135,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => ({}));
     const { billingCycle } = checkoutSchema.parse(body);
-    const plan = getProPlanDetails(billingCycle as ClickBillingCycle);
+    const plan = await getDynamicProPlanDetails(billingCycle as ClickBillingCycle);
 
     const suffix = Math.floor(1000 + Math.random() * 9000);
     const merchantTransId = `PRO_${billingCycle === "yearly" ? "Y" : "M"}_${Date.now()}_${suffix}`;
@@ -150,6 +152,9 @@ export async function POST(req: NextRequest) {
         metadata: JSON.stringify({
           planKey: plan.planKey,
           durationDays: plan.durationDays,
+          baseAmountUzs: plan.baseAmountUzs,
+          discountPercent: plan.discountPercent,
+          discountLabel: plan.discountLabel,
           email: user.email,
         }),
       },
