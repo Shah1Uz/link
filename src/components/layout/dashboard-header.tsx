@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -83,6 +84,7 @@ export function DashboardHeader({
   const { t } = useI18n();
   const {
     profile,
+    subscriptionTier,
     isMobilePreviewOpen,
     setIsMobilePreviewOpen,
     isMobileNavOpen,
@@ -165,6 +167,25 @@ export function DashboardHeader({
 
   const clerk = useClerk();
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  React.useEffect(() => {
+    if (!isMobileNavOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsMobileNavOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isMobileNavOpen, setIsMobileNavOpen]);
 
   const handleSignOut = async () => {
     if (isSigningOut) return;
@@ -193,12 +214,12 @@ export function DashboardHeader({
           document.cookie = `${name}=; path=/; domain=${window.location.hostname}; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;`;
         }
       });
-    } catch {}
+    } catch { }
 
     try {
       localStorage.clear();
       sessionStorage.clear();
-    } catch {}
+    } catch { }
 
     try {
       if (clerk && typeof clerk.signOut === "function") {
@@ -218,113 +239,145 @@ export function DashboardHeader({
 
   return (
     <>
-      {/* Mobile navigation drawer — rendered outside the header so `fixed` is never clipped */}
-      {isMobileNavOpen && (
-        <div className="fixed inset-0 z-[60] lg:hidden">
+      {/* Mobile navigation drawer — portaled to body above mobile bottom dock so nothing clips the bottom actions */}
+      {mounted &&
+        isMobileNavOpen &&
+        createPortal(
           <div
-            className="absolute inset-0 bg-zinc-950/55 backdrop-blur-sm animate-in fade-in"
-            onClick={() => setIsMobileNavOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="absolute inset-y-0 left-0 flex w-[19.5rem] max-w-[86vw] flex-col border-r border-border/70 bg-background shadow-lift animate-in slide-in-from-left-6">
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/60 px-4">
-              <Link
-                href="/dashboard"
-                onClick={() => setIsMobileNavOpen(false)}
-                className="flex items-center gap-2.5"
-              >
-                <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.45)]">
-                  <Sparkles className="h-4 w-4" strokeWidth={2.5} />
-                </span>
-                <span className="font-heading text-[15px] font-extrabold tracking-[-0.03em]">
-                  Bio<span className="text-gradient-ink">Space</span>
-                </span>
-              </Link>
-              <div className="flex items-center gap-1.5">
-                <div className="min-[420px]:hidden">
-                  <LanguageToggle />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsMobileNavOpen(false)}
-                  aria-label="Close navigation"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
-              <DashboardNavList
-                pathname={pathname}
-                onNavigate={() => setIsMobileNavOpen(false)}
-              />
-            </div>
-            <div className="shrink-0 space-y-2 border-t border-border/70 bg-surface/30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              <div className="grid grid-cols-2 gap-2">
-                <a
-                  href={`/${username}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-border/70 bg-background/80 px-2.5 py-2.5 text-[12px] font-semibold text-foreground"
-                >
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span className="truncate">{t.header.viewBio}</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileNavOpen(false);
-                    openPlatformTour();
-                  }}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-border/70 bg-background/80 px-2.5 py-2.5 text-[12px] font-semibold text-foreground"
-                >
-                  <HelpCircle className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                  <span className="truncate">{t.header.tour}</span>
-                </button>
-              </div>
-              {isUserAdmin && (
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            className="fixed inset-0 z-[80] lg:hidden"
+          >
+            <div
+              className="absolute inset-0 bg-zinc-950/55 backdrop-blur-sm animate-in fade-in"
+              onClick={() => setIsMobileNavOpen(false)}
+              aria-hidden="true"
+            />
+            <div className="absolute inset-y-0 left-0 flex h-[100dvh] w-[19.5rem] max-w-[86vw] flex-col border-r border-border/70 bg-background shadow-lift animate-in slide-in-from-left-6">
+              <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/60 px-4">
                 <Link
-                  href="/admin"
+                  href="/dashboard"
                   onClick={() => setIsMobileNavOpen(false)}
-                  className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-[12px] font-bold text-emerald-700 dark:text-emerald-300"
+                  className="flex items-center gap-2.5"
                 >
-                  <span className="flex items-center gap-2">
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-                    <span>{t.sidebar.adminPanel}</span>
+                  <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.45)]">
+                    <Sparkles className="h-4 w-4" strokeWidth={2.5} />
                   </span>
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <span className="font-heading text-[15px] font-extrabold tracking-[-0.03em]">
+                    Bio<span className="text-gradient-ink">Space</span>
+                  </span>
                 </Link>
-              )}
-              <Link
-                href="/dashboard/upgrade"
-                onClick={() => setIsMobileNavOpen(false)}
-                className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-2 text-[12px] font-bold text-emerald-700 dark:text-emerald-300"
-              >
-                <span className="flex items-center gap-2">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{t.sidebar.upgradePro}</span>
-                </span>
-                <ChevronRight className="h-3.5 w-3.5" />
-              </Link>
-              <button
-                type="button"
-                disabled={isSigningOut}
-                onClick={() => {
-                  setIsMobileNavOpen(false);
-                  handleSignOut();
-                }}
-                className="flex w-full items-center justify-between rounded-xl border border-rose-500/20 bg-rose-500/[0.06] px-3 py-2 text-[12px] font-semibold text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-500/15 disabled:opacity-60 cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>{isSigningOut ? t.sidebar.signingOut : t.sidebar.signOut}</span>
-                </span>
-              </button>
+                <div className="flex items-center gap-1.5">
+                  <div className="min-[420px]:hidden">
+                    <LanguageToggle />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileNavOpen(false)}
+                    aria-label="Close navigation"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Single scrollable container so both nav links and bottom actions scroll cleanly */}
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <div className="px-3 py-4">
+                  <DashboardNavList
+                    pathname={pathname}
+                    onNavigate={() => setIsMobileNavOpen(false)}
+                  />
+                </div>
+
+                <div className="space-y-2 border-t border-border/70 bg-surface/30 p-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={`/${username}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setIsMobileNavOpen(false)}
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-border/70 bg-background/80 px-2.5 py-2.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-surface"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="truncate">{t.header.viewBio}</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMobileNavOpen(false);
+                        openPlatformTour();
+                      }}
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-border/70 bg-background/80 px-2.5 py-2.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-surface"
+                    >
+                      <HelpCircle className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                      <span className="truncate">{t.header.tour}</span>
+                    </button>
+                  </div>
+
+                  {isUserAdmin && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setIsMobileNavOpen(false)}
+                      className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2.5 text-[12px] font-bold text-emerald-700 dark:text-emerald-300 transition-colors hover:bg-emerald-500/15"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                        <span className="truncate">{t.sidebar.adminPanel}</span>
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                    </Link>
+                  )}
+
+                  {subscriptionTier !== "PRO" ? (
+                    <Link
+                      href="/dashboard/upgrade"
+                      onClick={() => setIsMobileNavOpen(false)}
+                      className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-2.5 text-[12px] font-bold text-emerald-700 dark:text-emerald-300 transition-colors hover:bg-emerald-500/15"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{t.sidebar.upgradePro}</span>
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/dashboard/upgrade"
+                      onClick={() => setIsMobileNavOpen(false)}
+                      className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-2.5 text-[12px] font-bold text-emerald-700 dark:text-emerald-300 transition-colors hover:bg-emerald-500/15"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                        <span className="truncate">{t.sidebar.creatorPro}</span>
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                    </Link>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={isSigningOut}
+                    onClick={() => {
+                      setIsMobileNavOpen(false);
+                      handleSignOut();
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-rose-500/25 bg-rose-500/[0.08] px-3 py-2.5 text-[12px] font-semibold text-rose-600 transition-colors hover:bg-rose-500/15 disabled:opacity-60 dark:text-rose-400"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <LogOut className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{isSigningOut ? t.sidebar.signingOut : t.sidebar.signOut}</span>
+                    </span>
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       <div className="relative z-30">
         {/* Sticky app bar */}

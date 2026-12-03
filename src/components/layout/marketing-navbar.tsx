@@ -153,7 +153,7 @@ export function MarketingNavbar() {
       {mobileMenuOpen && (
         <div
           id="mobile-marketing-menu"
-          className="absolute inset-x-0 top-full origin-top border-b border-zinc-200/80 bg-background/95 shadow-lift backdrop-blur-2xl animate-in slide-in-from-top duration-200 md:hidden dark:border-white/[0.08] dark:bg-background/95"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] origin-top overflow-y-auto overscroll-contain border-b border-zinc-200/80 bg-background/95 shadow-lift backdrop-blur-2xl animate-in slide-in-from-top duration-200 md:hidden dark:border-white/[0.08] dark:bg-background/95"
         >
           <div className="container mx-auto px-4 pb-5 pt-3 sm:px-6">
             <p className="px-1 pb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-text-secondary">
