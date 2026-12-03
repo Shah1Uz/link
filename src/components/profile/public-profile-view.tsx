@@ -1043,6 +1043,21 @@ export function PublicProfileView({
             @{profile.username}
           </p>
 
+          {/* Secondary collectible handles (Telegram style) */}
+          {Array.isArray(profile.secondaryUsernames) && profile.secondaryUsernames.length > 0 && (
+            <div className="mt-1.5 flex max-w-full flex-wrap items-center justify-center gap-1.5">
+              {profile.secondaryUsernames.map((alias: any) => (
+                <span
+                  key={alias.username}
+                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/15 px-2 py-0.5 font-mono text-[10px] font-semibold backdrop-blur-xs"
+                  style={{ color: withAlpha(themeText, 0.82) }}
+                >
+                  @{alias.username}
+                </span>
+              ))}
+            </div>
+          )}
+
           {/* Bio */}
           {profile.bio && (
             <p

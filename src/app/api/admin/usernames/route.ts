@@ -6,6 +6,10 @@ import {
   fulfillPremiumUsernameOrder,
   usdToUzs,
 } from "@/lib/premium-usernames";
+import {
+  finalizeExpiredAuctions,
+  settleUsernameAuctionTransfer,
+} from "@/lib/username-handles";
 import { usernameRegex, isReservedUsername } from "@/lib/validations";
 
 export async function GET() {
@@ -16,8 +20,9 @@ export async function GET() {
     }
 
     await ensureStarterShowcaseUsernames();
+    await finalizeExpiredAuctions();
 
-    const [listings, orders] = await Promise.all([
+    const [listings, orders, p2pAuctions] = await Promise.all([
       prisma.premiumUsername.findMany({
         orderBy: [{ status: "asc" }, { isFeatured: "desc" }, { price: "desc" }, { createdAt: "desc" }],
         include: {
@@ -45,11 +50,38 @@ export async function GET() {
           },
         },
       }),
+      prisma.usernameAuction.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        include: {
+          seller: {
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              profile: { select: { username: true } },
+            },
+          },
+          winner: {
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              profile: { select: { username: true } },
+            },
+          },
+          _count: { select: { bids: true } },
+        },
+      }),
     ]);
 
     const availableCount = listings.filter((l) => l.status === "AVAILABLE").length;
     const soldCount = listings.filter((l) => l.status === "SOLD").length;
     const pendingOrdersCount = orders.filter((o) => o.status === "PENDING").length;
+    const activeAuctionsCount = p2pAuctions.filter((a) => a.status === "ACTIVE").length;
+    const pendingPayoutsCount = p2pAuctions.filter(
+      (a) => a.status === "COMPLETED" && a.payoutStatus === "PENDING_PAYOUT"
+    ).length;
     const totalRevenueUsd = orders
       .filter((o) => o.status === "COMPLETED")
       .reduce((sum, o) => sum + Number(o.amount || 0), 0);
@@ -57,11 +89,14 @@ export async function GET() {
     return NextResponse.json({
       listings,
       orders,
+      p2pAuctions,
       metrics: {
         totalListings: listings.length,
         availableCount,
         soldCount,
         pendingOrdersCount,
+        activeAuctionsCount,
+        pendingPayoutsCount,
         totalRevenueUsd,
       },
     });
@@ -240,6 +275,75 @@ export async function PUT(request: NextRequest) {
 
     const body = await request.json();
 
+    // Case 0: P2P Auction Payout & Moderation actions
+    if (body.auctionId && body.auctionAction) {
+      const auctionId = String(body.auctionId);
+      const auctionAction = String(body.auctionAction);
+      const existingAuction = await prisma.usernameAuction.findUnique({
+        where: { id: auctionId },
+      });
+      if (!existingAuction) {
+        return NextResponse.json({ error: "Auksion topilmadi" }, { status: 404 });
+      }
+
+      if (auctionAction === "MARK_PAID_OUT") {
+        const updated = await prisma.usernameAuction.update({
+          where: { id: auctionId },
+          data: { payoutStatus: "PAID_OUT" },
+        });
+        await prisma.notification
+          .create({
+            data: {
+              userId: existingAuction.sellerId,
+              title: `@${existingAuction.username} sotuv daromadi o'tkazildi`,
+              message: `${(existingAuction.sellerPayoutUzs || 0).toLocaleString("ru-RU")} so'm muvaffaqiyatli to'lab berildi.`,
+              type: "SUCCESS",
+              link: "/dashboard/usernames",
+            },
+          })
+          .catch(() => {});
+        await prisma.adminAuditLog.create({
+          data: {
+            adminId: admin.id,
+            adminEmail: admin.email,
+            action: "P2P_AUCTION_PAYOUT_MARKED",
+            targetResource: "USERNAME_AUCTION",
+            targetId: auctionId,
+            details: JSON.stringify({ username: existingAuction.username, payout: existingAuction.sellerPayoutUzs }),
+          },
+        });
+        return NextResponse.json({ success: true, auction: updated });
+      }
+
+      if (auctionAction === "MODERATE_CANCEL") {
+        await prisma.$transaction(async (tx) => {
+          await tx.usernameAuction.update({
+            where: { id: auctionId },
+            data: { status: "CANCELLED", settledAt: new Date() },
+          });
+          if (existingAuction.handleId) {
+            await tx.userHandle.updateMany({
+              where: { id: existingAuction.handleId, userId: existingAuction.sellerId },
+              data: { isAttached: true },
+            });
+          }
+        });
+        await prisma.adminAuditLog.create({
+          data: {
+            adminId: admin.id,
+            adminEmail: admin.email,
+            action: "P2P_AUCTION_CANCELLED_BY_ADMIN",
+            targetResource: "USERNAME_AUCTION",
+            targetId: auctionId,
+            details: JSON.stringify({ username: existingAuction.username }),
+          },
+        });
+        return NextResponse.json({ success: true });
+      }
+
+      return NextResponse.json({ error: "Noto'g'ri auksion amali" }, { status: 400 });
+    }
+
     // Case 1: Order approval or rejection
     if (body.orderId && body.decision) {
       const orderId = String(body.orderId);
@@ -247,6 +351,48 @@ export async function PUT(request: NextRequest) {
       const adminNote = typeof body.adminNote === "string" ? body.adminNote.trim() || null : null;
 
       if (decision === "APPROVE") {
+        const existingOrder = await prisma.premiumUsernameOrder.findUnique({
+          where: { id: orderId },
+        });
+        if (existingOrder?.buyerNote?.startsWith("AUCTION:")) {
+          const auctionId = existingOrder.buyerNote
+            .slice("AUCTION:".length)
+            .split(/[ ·(]/)[0]
+            .trim();
+          const targetAuction = await prisma.usernameAuction.findUnique({
+            where: { id: auctionId },
+          });
+          const settled = await settleUsernameAuctionTransfer({
+            auctionId,
+            buyerId: existingOrder.userId,
+            paidAmountUzs:
+              targetAuction?.buyNowPriceUzs && targetAuction.status === "ACTIVE"
+                ? targetAuction.buyNowPriceUzs
+                : targetAuction?.currentBidUzs || Math.round(existingOrder.amount * 12800),
+            paymentReference: body.paymentReference || `ADMIN-${admin.id.slice(0, 6)}`,
+          });
+          const completedOrder = await prisma.premiumUsernameOrder.update({
+            where: { id: orderId },
+            data: {
+              status: "COMPLETED",
+              completedAt: new Date(),
+              adminNote: adminNote || "P2P Auksion buyurtmasi tasdiqlandi",
+              paymentReference: body.paymentReference || `ADMIN-${admin.id.slice(0, 6)}`,
+            },
+          });
+          await prisma.adminAuditLog.create({
+            data: {
+              adminId: admin.id,
+              adminEmail: admin.email,
+              action: "P2P_AUCTION_ORDER_APPROVED",
+              targetResource: "PREMIUM_USERNAME_ORDER",
+              targetId: orderId,
+              details: JSON.stringify({ auctionId, username: settled.auction.username }),
+            },
+          });
+          return NextResponse.json({ success: true, order: completedOrder });
+        }
+
         const fulfilled = await fulfillPremiumUsernameOrder(orderId, {
           adminNote: adminNote || "Admin tomonidan tasdiqlandi",
           paymentReference: body.paymentReference || `ADMIN-${admin.id.slice(0, 6)}`,

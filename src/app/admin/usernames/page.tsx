@@ -14,6 +14,7 @@ import {
   Trash2,
   Loader2,
   ExternalLink,
+  Gavel,
 } from "lucide-react";
 import { AdminHeader } from "@/components/layout/admin-header";
 import { Card } from "@/components/ui/card";
@@ -70,18 +71,37 @@ const TIER_STYLES: Record<string, string> = {
   SHORT: "border-zinc-400/40 bg-zinc-500/10 text-zinc-700 dark:text-zinc-300",
 };
 
+interface AdminAuctionItem {
+  id: string;
+  username: string;
+  startPriceUzs: number;
+  buyNowPriceUzs: number | null;
+  currentBidUzs: number;
+  status: string;
+  payoutStatus: string;
+  sellerPayoutUzs: number | null;
+  platformFeeUzs: number | null;
+  endsAt: string;
+  seller: { id: string; email: string; name: string | null; profile?: { username: string } | null };
+  winner?: { id: string; email: string; name: string | null; profile?: { username: string } | null } | null;
+  _count?: { bids: number };
+}
+
 export default function AdminUsernamesPage() {
   const [listings, setListings] = useState<ListingItem[]>([]);
   const [orders, setOrders] = useState<OrderItem[]>([]);
+  const [p2pAuctions, setP2PAuctions] = useState<AdminAuctionItem[]>([]);
   const [metrics, setMetrics] = useState({
     totalListings: 0,
     availableCount: 0,
     soldCount: 0,
     pendingOrdersCount: 0,
+    activeAuctionsCount: 0,
+    pendingPayoutsCount: 0,
     totalRevenueUsd: 0,
   });
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"orders" | "listings">("orders");
+  const [tab, setTab] = useState<"orders" | "auctions" | "listings">("orders");
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -110,6 +130,7 @@ export default function AdminUsernamesPage() {
       const data = await res.json();
       setListings(data.listings || []);
       setOrders(data.orders || []);
+      setP2PAuctions(data.p2pAuctions || []);
       if (data.metrics) setMetrics(data.metrics);
     } catch {
       toast.error("Username do'koni ma'lumotlarini yuklab bo'lmadi");
@@ -255,6 +276,32 @@ export default function AdminUsernamesPage() {
     }
   };
 
+  const handleAdminAuctionAction = async (
+    auctionId: string,
+    auctionAction: "MARK_PAID_OUT" | "MODERATE_CANCEL"
+  ) => {
+    setBusyId(auctionId);
+    try {
+      const res = await fetch("/api/admin/usernames", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ auctionId, auctionAction }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Xatolik");
+      toast.success(
+        auctionAction === "MARK_PAID_OUT"
+          ? "Sotuvchiga payout to'lab berilgan deb belgilandi!"
+          : "Auksion bekor qilindi"
+      );
+      await loadData();
+    } catch (err: any) {
+      toast.error(err.message || "Xatolik");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const filteredListings = useMemo(() => {
     const q = search.trim().toLowerCase();
     return listings.filter(
@@ -276,6 +323,17 @@ export default function AdminUsernamesPage() {
         o.user.email.toLowerCase().includes(q)
     );
   }, [orders, search]);
+
+  const filteredAuctions = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return p2pAuctions.filter(
+      (a) =>
+        !q ||
+        a.username.includes(q) ||
+        a.seller.email.toLowerCase().includes(q) ||
+        a.winner?.email?.toLowerCase().includes(q)
+    );
+  }, [p2pAuctions, search]);
 
   return (
     <div>
@@ -495,12 +553,12 @@ export default function AdminUsernamesPage() {
 
         {/* Tabs & Search */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="inline-flex rounded-xl border border-border bg-surface/50 p-1">
+          <div className="inline-flex flex-wrap rounded-xl border border-border bg-surface/50 p-1">
             <button
               type="button"
               onClick={() => setTab("orders")}
               className={cn(
-                "flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-all",
+                "flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition-all",
                 tab === "orders"
                   ? "bg-emerald-500 text-zinc-950 shadow-xs"
                   : "text-text-secondary hover:text-foreground"
@@ -511,9 +569,25 @@ export default function AdminUsernamesPage() {
             </button>
             <button
               type="button"
+              onClick={() => setTab("auctions")}
+              className={cn(
+                "flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition-all",
+                tab === "auctions"
+                  ? "bg-amber-500 text-zinc-950 shadow-xs"
+                  : "text-text-secondary hover:text-foreground"
+              )}
+            >
+              <Gavel className="h-3.5 w-3.5" />
+              <span>
+                P2P Auksion ({p2pAuctions.length}
+                {metrics.pendingPayoutsCount > 0 ? ` · ${metrics.pendingPayoutsCount} payout` : ""})
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={() => setTab("listings")}
               className={cn(
-                "flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-all",
+                "flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition-all",
                 tab === "listings"
                   ? "bg-emerald-500 text-zinc-950 shadow-xs"
                   : "text-text-secondary hover:text-foreground"
@@ -606,6 +680,85 @@ export default function AdminUsernamesPage() {
                       </Button>
                     </div>
                   )}
+                </Card>
+              ))
+            )}
+          </div>
+        ) : tab === "auctions" ? (
+          <div className="space-y-3">
+            {filteredAuctions.length === 0 ? (
+              <Card className="p-8 text-center text-xs text-text-secondary">
+                Hozircha foydalanuvchilar qo&apos;ygan P2P auksionlar yo&apos;q.
+              </Card>
+            ) : (
+              filteredAuctions.map((auc) => (
+                <Card key={auc.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-sm font-extrabold text-foreground">
+                        @{auc.username}
+                      </span>
+                      <Badge
+                        variant={
+                          auc.status === "COMPLETED"
+                            ? "success"
+                            : auc.status === "ACTIVE"
+                              ? "warning"
+                              : "secondary"
+                        }
+                        className="text-[10px]"
+                      >
+                        {auc.status}
+                      </Badge>
+                      {auc.status === "COMPLETED" && (
+                        <Badge
+                          variant={auc.payoutStatus === "PAID_OUT" ? "success" : "warning"}
+                          className="text-[10px]"
+                        >
+                          {auc.payoutStatus === "PAID_OUT" ? "PAYOUT BERILDI" : "PAYOUT KUTILMOQDA"}
+                        </Badge>
+                      )}
+                      <span className="font-mono text-xs font-bold text-amber-600 dark:text-amber-300">
+                        {(auc.currentBidUzs > 0 ? auc.currentBidUzs : auc.startPriceUzs).toLocaleString("ru-RU")} so&apos;m
+                      </span>
+                    </div>
+                    <p className="text-xs text-text-secondary">
+                      Sotuvchi: <strong className="text-foreground">{auc.seller.email}</strong>
+                      {auc.winner ? ` · Xaridor: ${auc.winner.email}` : ` · ${auc._count?.bids ?? 0} ta stavka`}
+                    </p>
+                    {auc.status === "COMPLETED" && auc.sellerPayoutUzs !== null && (
+                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                        Sotuvchi ulushi: {auc.sellerPayoutUzs.toLocaleString("ru-RU")} so&apos;m ·
+                        Komissiya: {(auc.platformFeeUzs || 0).toLocaleString("ru-RU")} so&apos;m
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {auc.status === "COMPLETED" && auc.payoutStatus === "PENDING_PAYOUT" && (
+                      <Button
+                        size="sm"
+                        disabled={busyId === auc.id}
+                        onClick={() => handleAdminAuctionAction(auc.id, "MARK_PAID_OUT")}
+                        className="h-9 gap-1.5 rounded-xl bg-emerald-500 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Payout berildi</span>
+                      </Button>
+                    )}
+                    {(auc.status === "ACTIVE" || auc.status === "AWAITING_PAYMENT") && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busyId === auc.id}
+                        onClick={() => handleAdminAuctionAction(auc.id, "MODERATE_CANCEL")}
+                        className="h-9 gap-1.5 rounded-xl border-rose-500/30 text-xs font-semibold text-rose-500 hover:bg-rose-500/10"
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                        <span>Bekor qilish</span>
+                      </Button>
+                    )}
+                  </div>
                 </Card>
               ))
             )}

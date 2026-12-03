@@ -50,6 +50,10 @@ model User {
   storyViews             StoryView[]
   storyLikes             StoryLike[]
   clickTransactions      ClickTransaction[]
+  handles                UserHandle[]
+  sellerAuctions         UsernameAuction[]      @relation("AuctionSeller")
+  wonAuctions            UsernameAuction[]      @relation("AuctionWinner")
+  usernameBids           UsernameBid[]
 }
 
 model ActivityLog {
@@ -80,11 +84,13 @@ model Profile {
   avatarUrl   String?
   bannerUrl   String?
   category    String   @default("CREATOR")
-  verified    Boolean  @default(false)
-  isPublished Boolean  @default(true)
-  layout      String   @default("classic")
-  customCss   String?
-  createdAt   DateTime @default(now())
+  verified               Boolean  @default(false)
+  isPublished            Boolean  @default(true)
+  layout                 String   @default("classic")
+  customCss              String?
+  primaryHandleSource    String   @default("FREE")
+  showSecondaryUsernames Boolean  @default(true)
+  createdAt              DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   links           Link[]
@@ -1145,6 +1151,74 @@ model ClickTransaction {
   @@index([userId])
   @@index([clickTransId])
   @@index([status])
+}
+
+// ==========================================
+// 17. MULTI-USERNAME & P2P AUCTIONS DOMAIN
+// ==========================================
+
+model UserHandle {
+  id         String            @id @default(cuid())
+  userId     String
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username   String            @unique
+  source     String            @default("PURCHASED") // PURCHASED | PRO_ALIAS | AUCTION_WIN | ADMIN_GRANT | FREE
+  tier       String?
+  isAttached Boolean           @default(true)
+  acquiredAt DateTime          @default(now())
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  auctions   UsernameAuction[]
+
+  @@index([userId])
+  @@index([username])
+}
+
+model UsernameAuction {
+  id                String        @id @default(cuid())
+  handleId          String?
+  handle            UserHandle?   @relation(fields: [handleId], references: [id], onDelete: SetNull)
+  username          String
+  sellerId          String
+  seller            User          @relation("AuctionSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  winnerId          String?
+  winner            User?         @relation("AuctionWinner", fields: [winnerId], references: [id], onDelete: SetNull)
+  startPriceUzs     Int
+  buyNowPriceUzs    Int?
+  currentBidUzs     Int           @default(0)
+  minIncrementUzs   Int           @default(5000)
+  commissionPercent Int           @default(10)
+  status            String        @default("ACTIVE") // ACTIVE, AWAITING_PAYMENT, COMPLETED, CANCELLED, EXPIRED
+  sellerNote        String?
+  startsAt          DateTime      @default(now())
+  endsAt            DateTime
+  settledAt         DateTime?
+  payoutStatus      String        @default("UNPAID") // UNPAID, PENDING_PAYOUT, PAID_OUT
+  sellerPayoutUzs   Int?
+  platformFeeUzs    Int?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  bids              UsernameBid[]
+
+  @@index([status, endsAt])
+  @@index([sellerId])
+  @@index([winnerId])
+  @@index([username])
+}
+
+model UsernameBid {
+  id        String          @id @default(cuid())
+  auctionId String
+  auction   UsernameAuction @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  bidderId  String
+  bidder    User            @relation(fields: [bidderId], references: [id], onDelete: Cascade)
+  amountUzs Int
+  createdAt DateTime        @default(now())
+
+  @@index([auctionId, amountUzs])
+  @@index([bidderId])
 }
 
 

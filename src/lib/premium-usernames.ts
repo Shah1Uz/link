@@ -22,15 +22,18 @@ export interface AutoRarityEvaluation {
 export interface UsernameMarketplaceCheck {
   available: boolean;
   isCurrent?: boolean;
+  isPrimary?: boolean;
   isPremium: boolean;
   ownedByUser: boolean;
+  inAuction?: boolean;
+  auctionId?: string | null;
   price: number;
   priceUzs: number;
   tier: UsernameTier | string | null;
   category: UsernameCategory | string | null;
-  source?: "CURATED" | "AUTO" | "FREE";
+  source?: "CURATED" | "AUTO" | "FREE" | "P2P_AUCTION";
   listingId?: string | null;
-  reasonCode?: "INVALID_FORMAT" | "RESERVED" | "TAKEN" | "SOLD";
+  reasonCode?: "INVALID_FORMAT" | "RESERVED" | "TAKEN" | "SOLD" | "IN_AUCTION";
   message: string;
 }
 
@@ -207,7 +210,7 @@ export async function checkUsernameMarketplaceStatus(
     };
   }
 
-  const [existingProfile, dbListing] = await Promise.all([
+  const [existingProfile, dbListing, existingHandle, activeAuction] = await Promise.all([
     prisma.profile.findUnique({
       where: { username: clean },
       select: { id: true, userId: true },
@@ -215,13 +218,48 @@ export async function checkUsernameMarketplaceStatus(
     prisma.premiumUsername.findUnique({
       where: { username: clean },
     }),
+    prisma.userHandle.findUnique({
+      where: { username: clean },
+      select: { id: true, userId: true, source: true, tier: true },
+    }),
+    prisma.usernameAuction.findFirst({
+      where: {
+        username: clean,
+        status: { in: ["ACTIVE", "AWAITING_PAYMENT"] },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
+
+  if (activeAuction) {
+    const activePriceUzs =
+      activeAuction.buyNowPriceUzs ||
+      (activeAuction.currentBidUzs > 0 ? activeAuction.currentBidUzs : activeAuction.startPriceUzs);
+    return {
+      available: false,
+      isPremium: true,
+      ownedByUser: Boolean(currentUserId && activeAuction.sellerId === currentUserId),
+      inAuction: true,
+      auctionId: activeAuction.id,
+      price: Math.max(1, Math.round(activePriceUzs / USD_TO_UZS_RATE)),
+      priceUzs: activePriceUzs,
+      tier: existingHandle?.tier || dbListing?.tier || "RARE",
+      category: dbListing?.category || "BRAND",
+      source: "P2P_AUCTION",
+      reasonCode: "IN_AUCTION",
+      message:
+        currentUserId && activeAuction.sellerId === currentUserId
+          ? "Sizning ushbu username'ingiz hozir P2P auksionda"
+          : `Hozir P2P auksionda (${activePriceUzs.toLocaleString("ru-RU")} so'm)`,
+    };
+  }
 
   if (existingProfile) {
     if (currentUserId && existingProfile.userId === currentUserId) {
       return {
         available: true,
         isCurrent: true,
+        isPrimary: true,
         isPremium: Boolean(dbListing),
         ownedByUser: true,
         price: dbListing?.price || 0,
@@ -230,7 +268,7 @@ export async function checkUsernameMarketplaceStatus(
         category: dbListing?.category || null,
         source: dbListing ? "CURATED" : "FREE",
         listingId: dbListing?.id || null,
-        message: "Sizning hozirgi faol username'ingiz",
+        message: "Sizning hozirgi asosiy username'ingiz",
       };
     }
 
@@ -244,6 +282,37 @@ export async function checkUsernameMarketplaceStatus(
       category: dbListing?.category || null,
       reasonCode: "TAKEN",
       message: "Bu username allaqachon band qilingan",
+    };
+  }
+
+  if (existingHandle) {
+    if (currentUserId && existingHandle.userId === currentUserId) {
+      return {
+        available: true,
+        isCurrent: true,
+        isPrimary: false,
+        isPremium: Boolean(dbListing || existingHandle.source !== "PRO_ALIAS"),
+        ownedByUser: true,
+        price: dbListing?.price || 0,
+        priceUzs: dbListing ? dbListing.priceUzs ?? usdToUzs(dbListing.price) : 0,
+        tier: existingHandle.tier || dbListing?.tier || null,
+        category: dbListing?.category || null,
+        source: dbListing ? "CURATED" : "FREE",
+        listingId: dbListing?.id || null,
+        message: "Sizning qo'shimcha username slotlaringizdan biri — 1 klikda asosiy qilishingiz mumkin",
+      };
+    }
+
+    return {
+      available: false,
+      isPremium: Boolean(dbListing),
+      ownedByUser: false,
+      price: dbListing?.price || 0,
+      priceUzs: dbListing ? dbListing.priceUzs ?? usdToUzs(dbListing.price) : 0,
+      tier: existingHandle.tier || dbListing?.tier || null,
+      category: dbListing?.category || null,
+      reasonCode: "TAKEN",
+      message: "Bu username boshqa foydalanuvchi tomonidan kolleksiya qilingan",
     };
   }
 
@@ -489,15 +558,52 @@ export async function fulfillPremiumUsernameOrder(
     });
 
     if (order.user.profile) {
-      await tx.profile.update({
+      const existingHandleCount = await tx.userHandle.count({
         where: { userId: order.userId },
-        data: { username: cleanUsername },
       });
+      const existingCurrent = order.user.profile.username.toLowerCase();
+
+      if (existingCurrent === cleanUsername) {
+        await tx.profile.update({
+          where: { userId: order.userId },
+          data: { primaryHandleSource: "PURCHASED" },
+        });
+      } else if (existingHandleCount < 3) {
+        // Keep user's current primary handle active and add newly purchased collectible into extra slot!
+        await tx.userHandle.upsert({
+          where: { username: cleanUsername },
+          update: {
+            userId: order.userId,
+            source: "PURCHASED",
+            tier: autoEval.tier || dbListing?.tier || "RARE",
+            isAttached: true,
+            acquiredAt: now,
+          },
+          create: {
+            userId: order.userId,
+            username: cleanUsername,
+            source: "PURCHASED",
+            tier: autoEval.tier || dbListing?.tier || "RARE",
+            isAttached: true,
+            acquiredAt: now,
+          },
+        });
+      } else {
+        // All 3 extra slots are full -> replace primary handle cleanly
+        await tx.profile.update({
+          where: { userId: order.userId },
+          data: {
+            username: cleanUsername,
+            primaryHandleSource: "PURCHASED",
+          },
+        });
+      }
     } else {
       const createdProfile = await tx.profile.create({
         data: {
           userId: order.userId,
           username: cleanUsername,
+          primaryHandleSource: "PURCHASED",
           displayName: order.user.name || cleanUsername,
           avatarUrl: order.user.avatar || undefined,
           category: "CREATOR",

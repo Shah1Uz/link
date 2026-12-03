@@ -7,6 +7,26 @@ import {
   usdToUzs,
 } from "@/lib/premium-usernames";
 import { getStripeClient, isStripeConfigured } from "@/lib/store/payment";
+import { buildClickCheckoutUrl, getClickConfig } from "@/lib/click";
+import {
+  assertCanAcquireExtraSlot,
+  swapPrimaryWithExtraHandle,
+} from "@/lib/username-handles";
+
+function resolveRequestOrigin(req: NextRequest): string {
+  const originHeader = req.headers.get("origin");
+  if (originHeader) return originHeader.replace(/\/+$/, "");
+
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  if (host) {
+    const proto =
+      req.headers.get("x-forwarded-proto") ||
+      (host.includes("localhost") || host.startsWith("127.") ? "http" : "https");
+    return `${proto}://${host}`;
+  }
+
+  return (process.env.NEXT_PUBLIC_APP_URL || "https://biospace.site").replace(/\/+$/, "");
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,9 +35,27 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const clickTxParam = request.nextUrl.searchParams.get("click_tx")?.trim();
+    if (clickTxParam) {
+      const tx = await prisma.clickTransaction.findFirst({
+        where: { merchantTransId: clickTxParam, userId: user.id },
+        select: {
+          merchantTransId: true,
+          purpose: true,
+          amount: true,
+          status: true,
+          metadata: true,
+        },
+      });
+      return NextResponse.json({
+        clickTransaction: tx,
+        paid: tx?.status === "PAID",
+      });
+    }
+
     const sessionId = request.nextUrl.searchParams.get("session_id");
     if (!sessionId) {
-      return NextResponse.json({ error: "session_id is required" }, { status: 400 });
+      return NextResponse.json({ error: "session_id or click_tx is required" }, { status: 400 });
     }
 
     const stripe = getStripeClient();
@@ -62,8 +100,14 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const cleanUsername = (body.username || "").trim().toLowerCase();
     const action = body.action || "PURCHASE"; // "PURCHASE" | "ACTIVATE"
-    const requestedMethod = body.paymentMethod === "STRIPE" ? "STRIPE" : "ORDER_REQUEST";
-    const buyerNote = typeof body.buyerNote === "string" ? body.buyerNote.trim().slice(0, 300) : null;
+    const requestedMethod =
+      body.paymentMethod === "STRIPE"
+        ? "STRIPE"
+        : body.paymentMethod === "CLICK"
+          ? "CLICK"
+          : "ORDER_REQUEST";
+    const buyerNote =
+      typeof body.buyerNote === "string" ? body.buyerNote.trim().slice(0, 300) : null;
 
     if (!cleanUsername) {
       return NextResponse.json({ error: "Username kiritilmagan" }, { status: 400 });
@@ -75,31 +119,51 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: status.message || "Bu username mavjud emas" }, { status: 400 });
     }
 
-    // 1. Activate an already-owned (or current) handle onto the user's Profile
+    // 1. Activate an already-owned handle onto the user's primary Profile (preserving extra handles via Swap!)
     if (action === "ACTIVATE" || status.ownedByUser) {
       if (!status.ownedByUser && status.isPremium) {
         return NextResponse.json({ error: "Bu noyob username sizga tegishli emas" }, { status: 403 });
       }
 
       await ensureUserProfile(user);
+
+      // Check if it lives in UserHandle -> swap cleanly so previous primary becomes a collectible alias!
+      const ownedExtraHandle = await prisma.userHandle.findFirst({
+        where: { userId: user.id, username: cleanUsername },
+      });
+      if (ownedExtraHandle) {
+        const swapped = await swapPrimaryWithExtraHandle(user.id, ownedExtraHandle.id);
+        return NextResponse.json({
+          success: true,
+          activated: true,
+          swapped: true,
+          username: swapped.primaryUsername,
+          message: `"@${cleanUsername}" asosiy profilingizga o'tkazildi (oldingi "@${swapped.demotedAlias}" qo'shimcha slotda saqlandi)!`,
+        });
+      }
+
       const updatedProfile = await prisma.profile.update({
         where: { userId: user.id },
-        data: { username: cleanUsername },
+        data: {
+          username: cleanUsername,
+          primaryHandleSource: status.isPremium ? "PURCHASED" : "FREE",
+        },
       });
 
       return NextResponse.json({
         success: true,
         activated: true,
         username: updatedProfile.username,
-        message: `"@${cleanUsername}" profilingizga muvaffaqiyatli biriktirildi!`,
+        message: `"@${cleanUsername}" asosiy profilingizga muvaffaqiyatli biriktirildi!`,
       });
     }
 
+    // Standard free primary replacement
     if (!status.isPremium) {
       await ensureUserProfile(user);
       const updatedProfile = await prisma.profile.update({
         where: { userId: user.id },
-        data: { username: cleanUsername },
+        data: { username: cleanUsername, primaryHandleSource: "FREE" },
       });
 
       return NextResponse.json({
@@ -107,8 +171,17 @@ export async function POST(request: NextRequest) {
         activated: true,
         isFree: true,
         username: updatedProfile.username,
-        message: `"@${cleanUsername}" bepul edi va profilingizga ulandi!`,
+        message: `"@${cleanUsername}" bepul edi va asosiy profilingizga ulandi!`,
       });
+    }
+
+    // Enforce max 3 extra handles cap BEFORE creating paid order!
+    const userProfile = await prisma.profile.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    });
+    if (userProfile) {
+      await assertCanAcquireExtraSlot(user.id);
     }
 
     // 2. Paid Rare Username Purchase / Order flow
@@ -129,14 +202,69 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Bu username allaqachon band qilingan" }, { status: 400 });
     }
 
-    // Check existing pending request by this same user
-    const existingPending = await prisma.premiumUsernameOrder.findFirst({
-      where: {
-        userId: user.id,
-        username: cleanUsername,
-        status: "PENDING",
-      },
-    });
+    if (requestedMethod === "CLICK") {
+      const clickCfg = getClickConfig();
+      if (!clickCfg.configured) {
+        return NextResponse.json(
+          { error: "Click Merchant sozlanmagan — karta/admin buyurtma orqali davom eting" },
+          { status: 400 }
+        );
+      }
+
+      const amountUzs = listing.priceUzs ?? usdToUzs(listing.price);
+      const orderNumber = `USR-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      const order = await prisma.premiumUsernameOrder.create({
+        data: {
+          orderNumber,
+          username: cleanUsername,
+          premiumUsernameId: listing.id,
+          userId: user.id,
+          amount: listing.price,
+          currency: "UZS",
+          paymentMethod: "CLICK",
+          status: "PENDING",
+          buyerNote: buyerNote || `Click to'lov (${amountUzs.toLocaleString("ru-RU")} so'm)`,
+        },
+      });
+
+      const suffix = Math.floor(1000 + Math.random() * 9000);
+      const merchantTransId = `UST_${Date.now()}_${suffix}`;
+
+      await prisma.clickTransaction.create({
+        data: {
+          userId: user.id,
+          merchantTransId,
+          purpose: "USERNAME_STORE",
+          billingCycle: "monthly",
+          amount: amountUzs,
+          currency: "UZS",
+          status: "PENDING",
+          metadata: JSON.stringify({
+            kind: "USERNAME_STORE",
+            orderId: order.id,
+            username: cleanUsername,
+          }),
+        },
+      });
+
+      const origin = resolveRequestOrigin(request);
+      const returnUrl = `${origin}/dashboard/usernames?click_tx=${encodeURIComponent(merchantTransId)}`;
+      const checkoutUrl = buildClickCheckoutUrl({
+        merchantTransId,
+        amountUzs,
+        returnUrl,
+      });
+
+      return NextResponse.json({
+        success: true,
+        mode: "CLICK",
+        checkoutUrl,
+        merchantTransId,
+        amountUzs,
+        order,
+      });
+    }
 
     const stripe = getStripeClient();
     const useStripe = requestedMethod === "STRIPE" && Boolean(stripe) && isStripeConfigured();
@@ -157,7 +285,7 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      const origin = request.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+      const origin = resolveRequestOrigin(request);
       const session = await (stripe.checkout.sessions.create as any)({
         payment_method_types: ["card"],
         mode: "payment",
@@ -201,7 +329,14 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Order Request / Manual Card & Admin Approval mode
+    const existingPending = await prisma.premiumUsernameOrder.findFirst({
+      where: {
+        userId: user.id,
+        username: cleanUsername,
+        status: "PENDING",
+      },
+    });
+
     if (existingPending) {
       const updated = await prisma.premiumUsernameOrder.update({
         where: { id: existingPending.id },
@@ -240,10 +375,13 @@ export async function POST(request: NextRequest) {
       mode: "ORDER_REQUEST",
       order,
       stripeConfigured: isStripeConfigured(),
-      message: `Buyurtmangiz (#${order.orderNumber}) yuborildi! Admin tasdiqlashi bilan "@${cleanUsername}" avtomatik profilingizga ulanadi.`,
+      message: `Buyurtmangiz (#${order.orderNumber}) yuborildi! Admin tasdiqlashi bilan "@${cleanUsername}" qo'shimcha slotlaringizga qo'shiladi.`,
     });
   } catch (error: any) {
     console.error("Username purchase error:", error);
-    return NextResponse.json({ error: error.message || "Xaridni rasmiylashtirishda xatolik" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Xaridni rasmiylashtirishda xatolik" },
+      { status: 400 }
+    );
   }
 }

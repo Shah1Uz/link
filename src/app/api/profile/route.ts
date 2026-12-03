@@ -15,20 +15,34 @@ export async function GET(req: NextRequest) {
     if (searchUsername) {
       const viewer = await getAuthenticatedUser().catch(() => null);
       viewerUserId = viewer?.id ?? null;
-      profile = await prisma.profile.findUnique({
-        where: { username: searchUsername.toLowerCase() },
-        include: {
-          user: { select: { subscriptionTier: true } },
-          theme: true,
-          links: {
-            where: { isEnabled: true },
-            orderBy: [{ isPinned: "desc" }, { position: "asc" }],
-          },
-          collections: {
-            orderBy: { position: "asc" },
-          },
+      const cleanSearch = searchUsername.toLowerCase();
+      const profileInclude = {
+        user: { select: { subscriptionTier: true } },
+        theme: true,
+        links: {
+          where: { isEnabled: true },
+          orderBy: [{ isPinned: "desc" as const }, { position: "asc" as const }],
         },
+        collections: {
+          orderBy: { position: "asc" as const },
+        },
+      };
+      profile = await prisma.profile.findUnique({
+        where: { username: cleanSearch },
+        include: profileInclude,
       });
+      if (!profile) {
+        const alias = await prisma.userHandle.findUnique({
+          where: { username: cleanSearch },
+          select: { userId: true, isAttached: true },
+        });
+        if (alias?.isAttached) {
+          profile = await prisma.profile.findUnique({
+            where: { userId: alias.userId },
+            include: profileInclude,
+          });
+        }
+      }
       if (!profile) {
         return NextResponse.json({ error: "Profile not found" }, { status: 404 });
       }

@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { fulfillPremiumUsernameOrder } from "@/lib/premium-usernames";
+import { settleUsernameAuctionTransfer } from "@/lib/username-handles";
 import {
   calculateProPricing,
   DEFAULT_PRO_MONTHLY_UZS,
@@ -462,6 +464,64 @@ export async function handleClickComplete(payload: ClickWebhookPayload) {
   }
 
   const now = new Date();
+  let parsedMeta: Record<string, any> = {};
+  try {
+    parsedMeta = tx.metadata ? JSON.parse(tx.metadata) : {};
+  } catch {
+    parsedMeta = {};
+  }
+
+  if (tx.purpose === "USERNAME_AUCTION" && parsedMeta.auctionId) {
+    await prisma.clickTransaction.update({
+      where: { id: tx.id },
+      data: {
+        status: "PAID",
+        clickTransId: clickTransIdResp || tx.clickTransId,
+        clickPaydocId: payload.click_paydoc_id || tx.clickPaydocId,
+        errorCode: 0,
+        errorNote: "Success",
+        paidAt: now,
+      },
+    });
+    await settleUsernameAuctionTransfer({
+      auctionId: String(parsedMeta.auctionId),
+      buyerId: tx.userId,
+      paidAmountUzs: tx.amount,
+      paymentReference: clickTransIdResp || tx.merchantTransId,
+    });
+    return {
+      click_trans_id: clickTransIdResp,
+      merchant_trans_id: merchantTransId,
+      merchant_confirm_id: tx.merchantPrepareId,
+      error: 0,
+      error_note: "Success",
+    };
+  }
+
+  if (tx.purpose === "USERNAME_STORE" && parsedMeta.orderId) {
+    await prisma.clickTransaction.update({
+      where: { id: tx.id },
+      data: {
+        status: "PAID",
+        clickTransId: clickTransIdResp || tx.clickTransId,
+        clickPaydocId: payload.click_paydoc_id || tx.clickPaydocId,
+        errorCode: 0,
+        errorNote: "Success",
+        paidAt: now,
+      },
+    });
+    await fulfillPremiumUsernameOrder(String(parsedMeta.orderId), {
+      paymentReference: clickTransIdResp || tx.merchantTransId,
+    });
+    return {
+      click_trans_id: clickTransIdResp,
+      merchant_trans_id: merchantTransId,
+      merchant_confirm_id: tx.merchantPrepareId,
+      error: 0,
+      error_note: "Success",
+    };
+  }
+
   const durationDays = tx.billingCycle === "yearly" ? 365 : 30;
   const existingSub = tx.user.subscription;
   const anchorDate =
