@@ -21,11 +21,13 @@ const auctionActionSchema = z.discriminatedUnion("action", [
     action: z.literal("BUY_NOW"),
     paymentMethod: z.enum(["CLICK", "ORDER_REQUEST"]).default("CLICK"),
     buyerNote: z.string().max(240).optional().nullable(),
+    returnTo: z.enum(["/auction", "/dashboard/usernames"]).optional(),
   }),
   z.object({
     action: z.literal("PAY_WIN"),
     paymentMethod: z.enum(["CLICK", "ORDER_REQUEST"]).default("CLICK"),
     buyerNote: z.string().max(240).optional().nullable(),
+    returnTo: z.enum(["/auction", "/dashboard/usernames"]).optional(),
   }),
 ]);
 
@@ -177,7 +179,8 @@ export async function POST(
       });
 
       const origin = resolveRequestOrigin(request);
-      const returnUrl = `${origin}/dashboard/usernames?click_tx=${encodeURIComponent(merchantTransId)}`;
+      const returnPath = parsed.returnTo === "/auction" ? "/auction" : "/dashboard/usernames";
+      const returnUrl = `${origin}${returnPath}?click_tx=${encodeURIComponent(merchantTransId)}`;
       const checkoutUrl = buildClickCheckoutUrl({
         merchantTransId,
         amountUzs: payableUzs,

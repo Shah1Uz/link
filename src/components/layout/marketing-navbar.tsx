@@ -14,6 +14,7 @@ import {
   Info,
   HelpCircle,
   ChevronRight,
+  Crown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
@@ -25,6 +26,7 @@ import { openPlatformTour } from "@/lib/tour-bus";
 const navLinks = [
   { href: "/features", key: "features" as const, icon: Layers },
   { href: "/templates", key: "templates" as const, icon: LayoutTemplate },
+  { href: "/auction", key: "auction" as const, icon: Crown },
   { href: "/pricing", key: "pricing" as const, icon: CreditCard },
   { href: "/about", key: "about" as const, icon: Info },
   { href: "/faq", key: "faq" as const, icon: HelpCircle },

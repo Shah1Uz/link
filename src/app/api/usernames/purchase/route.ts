@@ -108,6 +108,7 @@ export async function POST(request: NextRequest) {
           : "ORDER_REQUEST";
     const buyerNote =
       typeof body.buyerNote === "string" ? body.buyerNote.trim().slice(0, 300) : null;
+    const returnPath = body.returnTo === "/auction" ? "/auction" : "/dashboard/usernames";
 
     if (!cleanUsername) {
       return NextResponse.json({ error: "Username kiritilmagan" }, { status: 400 });
@@ -249,7 +250,7 @@ export async function POST(request: NextRequest) {
       });
 
       const origin = resolveRequestOrigin(request);
-      const returnUrl = `${origin}/dashboard/usernames?click_tx=${encodeURIComponent(merchantTransId)}`;
+      const returnUrl = `${origin}${returnPath}?click_tx=${encodeURIComponent(merchantTransId)}`;
       const checkoutUrl = buildClickCheckoutUrl({
         merchantTransId,
         amountUzs,
@@ -312,8 +313,8 @@ export async function POST(request: NextRequest) {
           username: cleanUsername,
           premiumUsernameId: listing.id,
         },
-        success_url: `${origin}/dashboard/usernames?session_id={CHECKOUT_SESSION_ID}&status=success`,
-        cancel_url: `${origin}/dashboard/usernames?status=cancelled`,
+        success_url: `${origin}${returnPath}?session_id={CHECKOUT_SESSION_ID}&status=success`,
+        cancel_url: `${origin}${returnPath}?status=cancelled`,
       });
 
       await prisma.premiumUsernameOrder.update({

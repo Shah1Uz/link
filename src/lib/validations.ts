@@ -41,6 +41,8 @@ export const RESERVED_USERNAMES = [
   "team",
   "teams",
   "usernames",
+  "auction",
+  "auctions",
   "discover",
   "explore",
   "creators",

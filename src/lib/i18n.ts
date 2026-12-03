@@ -17,6 +17,7 @@ export const dictionaries = {
     nav: {
       features: "Features",
       templates: "Templates",
+      auction: "Auction",
       pricing: "Pricing",
       about: "About",
       contact: "Contact",
@@ -478,6 +479,7 @@ export const dictionaries = {
     nav: {
       features: "Возможности",
       templates: "Шаблоны",
+      auction: "Аукцион",
       pricing: "Тарифы",
       about: "О нас",
       contact: "Контакты",
@@ -939,6 +941,7 @@ export const dictionaries = {
     nav: {
       features: "Imkoniyatlar",
       templates: "Shablonlar",
+      auction: "Auksion",
       pricing: "Narxlar",
       about: "Biz haqimizda",
       contact: "Aloqa",

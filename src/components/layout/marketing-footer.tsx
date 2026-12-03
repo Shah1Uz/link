@@ -16,6 +16,7 @@ const footerColumns = [
     links: [
       { href: "/features", label: "Features" },
       { href: "/templates", label: "Templates" },
+      { href: "/auction", label: "Username Auction" },
       { href: "/explore", label: "Explore Creators" },
       { href: "/pricing", label: "Pricing Plans" },
       { href: "/shahuztech", label: "Sample Profile" },

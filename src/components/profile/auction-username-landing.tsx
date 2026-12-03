@@ -75,7 +75,7 @@ export function AuctionUsernameLanding({
           </span>
         </Link>
 
-        <Link href="/dashboard/usernames">
+        <Link href="/auction">
           <Button
             variant="outline"
             size="sm"
@@ -212,21 +212,21 @@ export function AuctionUsernameLanding({
           {/* Actions — strictly inside biospace.site */}
           <div className="mt-6 flex flex-col gap-3">
             {isP2PAuction && p2pAuction ? (
-              <Link href={`/dashboard/usernames?auction=${encodeURIComponent(p2pAuction.id)}`}>
+              <Link href={`/auction?auction=${encodeURIComponent(p2pAuction.id)}`}>
                 <Button className="h-12 w-full rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-black text-zinc-950 shadow-xl transition-transform hover:scale-[1.01] hover:from-amber-300 hover:to-orange-400">
                   <span>@{username} auksionida qatnashish / olish</span>
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </Link>
             ) : isAvailable ? (
-              <Link href={`/dashboard/usernames?buy=${encodeURIComponent(username)}`}>
+              <Link href={`/auction?buy=${encodeURIComponent(username)}`}>
                 <Button className="h-12 w-full rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-sm font-black text-zinc-950 shadow-xl transition-transform hover:scale-[1.01] hover:from-emerald-300 hover:to-teal-400">
                   <span>@{username} manzilini sotib olish (${price})</span>
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </Link>
             ) : (
-              <Link href="/dashboard/usernames">
+              <Link href="/auction">
                 <Button className="h-12 w-full rounded-2xl bg-white text-sm font-extrabold text-zinc-950 hover:bg-zinc-200">
                   <span>Boshqa auksion niklarni ko&apos;rish</span>
                   <ArrowRight className="ml-2 h-4 w-4" />
@@ -235,7 +235,7 @@ export function AuctionUsernameLanding({
             )}
 
             <Link
-              href="/dashboard/usernames"
+              href="/auction"
               className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-xs font-semibold text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white"
             >
               Noyob Username Do&apos;koniga o&apos;tish
