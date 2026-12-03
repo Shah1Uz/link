@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { connectDomainSchema, removeDomainSchema } from "@/lib/validations/domain";
+import { connectDomainSchema } from "@/lib/validations/domain";
 import {
   connectCustomDomain,
   removeCustomDomain,

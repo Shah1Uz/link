@@ -10,7 +10,6 @@ import {
   Edit3,
   ArrowRight,
   Loader2,
-  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,7 +44,7 @@ export function BioGeneratorTab({ onSuccessGeneration }: BioGeneratorTabProps) {
 
   const [name, setName] = useState(profile?.displayName || "Alex Rivera");
   const [profession, setProfession] = useState("Full-Stack Engineer & Creator");
-  const [category, setCategory] = useState(profile?.category || "CREATOR");
+  const [category] = useState(profile?.category || "CREATOR");
   const [interests, setInterests] = useState("Next.js, SaaS architecture, YouTube tutorials");
   const [targetAudience, setTargetAudience] = useState("Founders, developers, and tech builders");
   const [tone, setTone] = useState("bold");

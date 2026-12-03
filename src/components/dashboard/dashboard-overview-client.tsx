@@ -200,20 +200,20 @@ export function DashboardOverviewClient({
         title={`${t.dashboard.welcomeBack}, ${displayName.split(" ")[0]}!`}
         description={t.dashboard.overviewSubtitle}
         action={
-          <>
-            <a href={`/${username}`} target="_blank" rel="noreferrer">
-              <Button variant="outline" size="sm" className="gap-1.5 rounded-xl text-xs font-semibold">
-                <ExternalLink className="h-3.5 w-3.5" />
-                <span>{t.dashboard.viewLivePage}</span>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+            <a href={`/${username}`} target="_blank" rel="noreferrer" className="min-w-0">
+              <Button variant="outline" size="sm" className="w-full justify-center gap-1.5 rounded-xl text-xs font-semibold sm:w-auto">
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{t.dashboard.viewLivePage}</span>
               </Button>
             </a>
-            <Link href="/dashboard/links">
-              <Button size="sm" className="gap-1.5 rounded-xl text-xs font-semibold">
-                <Plus className="h-4 w-4" />
-                <span>{t.dashboard.addLink}</span>
+            <Link href="/dashboard/links" className="min-w-0">
+              <Button size="sm" className="w-full justify-center gap-1.5 rounded-xl text-xs font-semibold sm:w-auto">
+                <Plus className="h-4 w-4 shrink-0" />
+                <span className="truncate">{t.dashboard.addLink}</span>
               </Button>
             </Link>
-          </>
+          </div>
         }
       />
 

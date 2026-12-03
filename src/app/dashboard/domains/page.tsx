@@ -7,7 +7,6 @@ import { useDashboard } from "@/context/dashboard-context";
 import { useI18n } from "@/components/i18n-provider";
 import {
   Globe,
-  Plus,
   RefreshCw,
   ExternalLink,
   Trash2,
@@ -17,15 +16,10 @@ import {
   ShieldCheck,
   ShieldAlert,
   Lock,
-  Copy,
-  Check,
   Sparkles,
-  ArrowRight,
-  Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";

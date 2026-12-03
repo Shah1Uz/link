@@ -9,21 +9,15 @@ import {
   Download,
   Search,
   Mail,
-  UserCheck,
   TrendingUp,
-  Sparkles,
   Trash2,
   Send,
   CheckCircle2,
   Clock,
   UserX,
-  FileSpreadsheet,
-  Settings,
   ShieldCheck,
   Layout,
   ExternalLink,
-  Eye,
-  RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -107,13 +101,13 @@ export default function AudienceDashboardPage() {
           setNewsletterTitle(data.newsletterSettings.newsletterTitle || "Join my Newsletter");
           setNewsletterDescription(
             data.newsletterSettings.newsletterDescription ||
-              "Get exclusive updates, insights, and new project releases straight to your inbox."
+            "Get exclusive updates, insights, and new project releases straight to your inbox."
           );
           setNewsletterButtonText(data.newsletterSettings.newsletterButtonText || "Subscribe");
           setNewsletterPlaceholder(data.newsletterSettings.newsletterPlaceholder || "Enter your email address...");
           setNewsletterSuccessMessage(
             data.newsletterSettings.newsletterSuccessMessage ||
-              "Thanks for subscribing! Check your email to confirm your subscription."
+            "Thanks for subscribing! Check your email to confirm your subscription."
           );
           setNewsletterLayout(data.newsletterSettings.newsletterLayout || "card");
         }
@@ -203,17 +197,17 @@ export default function AudienceDashboardPage() {
         heading={t.audience.title}
         text={t.audience.description}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {profile?.username && (
             <Button
               variant="outline"
               size="sm"
               asChild
-              className="rounded-xl border-zinc-200 dark:border-zinc-800 text-xs font-semibold gap-1.5"
+              className="flex-1 justify-center rounded-xl border-zinc-200 dark:border-zinc-800 text-xs font-semibold gap-1.5 sm:flex-initial"
             >
               <a href={`/${profile.username}`} target="_blank" rel="noreferrer">
-                <span>{t.sidebar.viewPublicPage}</span>
-                <ExternalLink className="h-3.5 w-3.5" />
+                <span className="truncate">{t.sidebar.viewPublicPage}</span>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
               </a>
             </Button>
           )}
@@ -221,10 +215,10 @@ export default function AudienceDashboardPage() {
             onClick={handleExportCSV}
             variant="outline"
             size="sm"
-            className="rounded-xl border-zinc-200 dark:border-zinc-800 text-xs font-bold gap-1.5"
+            className="flex-1 justify-center rounded-xl border-zinc-200 dark:border-zinc-800 text-xs font-bold gap-1.5 sm:flex-initial"
           >
-            <Download className="h-4 w-4" />
-            <span>{t.audience.exportCsv}</span>
+            <Download className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t.audience.exportCsv}</span>
           </Button>
         </div>
       </DashboardHeader>
@@ -302,33 +296,30 @@ export default function AudienceDashboardPage() {
         <div className="flex overflow-x-auto scrollbar-none border-b border-border/70">
           <button
             onClick={() => setActiveTab("subscribers")}
-            className={`px-5 py-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "subscribers"
-                ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
-                : "border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-            }`}
+            className={`px-5 py-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === "subscribers"
+              ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
+              : "border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+              }`}
           >
             <Users className="h-4 w-4" />
             <span>Subscribers Directory ({subscribers.length})</span>
           </button>
           <button
             onClick={() => setActiveTab("customizer")}
-            className={`px-5 py-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "customizer"
-                ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
-                : "border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-            }`}
+            className={`px-5 py-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === "customizer"
+              ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
+              : "border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+              }`}
           >
             <Layout className="h-4 w-4" />
             <span>Subscription Form Customizer</span>
           </button>
           <button
             onClick={() => setActiveTab("privacy")}
-            className={`px-5 py-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "privacy"
-                ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
-                : "border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-            }`}
+            className={`px-5 py-3 text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === "privacy"
+              ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
+              : "border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+              }`}
           >
             <ShieldCheck className="h-4 w-4" />
             <span>Privacy & Double Opt-In</span>
@@ -356,11 +347,10 @@ export default function AudienceDashboardPage() {
                   <button
                     key={st}
                     onClick={() => setStatusFilter(st)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-                      statusFilter === st
-                        ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 shadow-sm"
-                        : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
-                    }`}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${statusFilter === st
+                      ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 shadow-sm"
+                      : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+                      }`}
                   >
                     {st === "ALL" ? "All Subscribers" : st.charAt(0) + st.slice(1).toLowerCase()}
                   </button>
@@ -405,19 +395,18 @@ export default function AudienceDashboardPage() {
                             </td>
                             <td className="px-5 py-4">
                               <Badge
-                                className={`text-[10px] font-bold ${
-                                  s.status === "ACTIVE"
-                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                                    : s.status === "PENDING"
+                                className={`text-[10px] font-bold ${s.status === "ACTIVE"
+                                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                                  : s.status === "PENDING"
                                     ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
                                     : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500"
-                                }`}
+                                  }`}
                               >
                                 {s.status === "ACTIVE"
                                   ? "✓ Active"
                                   : s.status === "PENDING"
-                                  ? "⏳ Pending Confirm"
-                                  : "Opted Out"}
+                                    ? "⏳ Pending Confirm"
+                                    : "Opted Out"}
                               </Badge>
                             </td>
                             <td className="px-5 py-4 text-zinc-500 font-medium">
@@ -514,11 +503,10 @@ export default function AudienceDashboardPage() {
                           <div
                             key={ly.id}
                             onClick={() => setNewsletterLayout(ly.id as any)}
-                            className={`p-2.5 rounded-xl border text-center cursor-pointer transition-all ${
-                              newsletterLayout === ly.id
-                                ? "border-emerald-500 bg-emerald-500/10 text-emerald-500 font-bold"
-                                : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
-                            }`}
+                            className={`p-2.5 rounded-xl border text-center cursor-pointer transition-all ${newsletterLayout === ly.id
+                              ? "border-emerald-500 bg-emerald-500/10 text-emerald-500 font-bold"
+                              : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+                              }`}
                           >
                             <div className="text-xs">{ly.label}</div>
                             <div className="text-[10px] opacity-70 mt-0.5">{ly.desc}</div>
@@ -698,7 +686,7 @@ export default function AudienceDashboardPage() {
                     BioSpace uses a multi-provider email architecture supporting Resend, SendGrid, and SMTP. In development, emails are safely logged and audited in <code className="font-mono text-emerald-400">EmailDeliveryLog</code>. To send live production emails:
                   </p>
                   <pre className="p-3 rounded-lg bg-zinc-950 text-emerald-400 text-xs font-mono overflow-x-auto">
-{`RESEND_API_KEY="re_..."
+                    {`RESEND_API_KEY="re_..."
 EMAIL_FROM="BioSpace <newsletter@yourdomain.com>"`}
                   </pre>
                 </div>

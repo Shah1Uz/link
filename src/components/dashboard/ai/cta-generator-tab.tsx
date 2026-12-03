@@ -28,7 +28,7 @@ const OFFER_TYPES = [
 
 export function CTAGeneratorTab({ onSuccessGeneration }: CTAGeneratorTabProps) {
   const [offerType, setOfferType] = useState<string>("newsletter");
-  const [customContext, setCustomContext] = useState("");
+  const [customContext] = useState("");
   const [tone, setTone] = useState("energetic");
   const [language, setLanguage] = useState("en");
 

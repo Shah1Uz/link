@@ -2,24 +2,17 @@
 
 import React, { useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import {
   Zap,
   Pencil,
   Upload,
-  Ban,
   Droplet,
   Moon,
   Sun,
   Video as VideoIcon,
   Check,
-  Sparkles,
-  Layers,
-  Palette,
-  Image as ImageIcon,
-  RotateCcw,
   ArrowUp,
   ArrowDown,
   X,

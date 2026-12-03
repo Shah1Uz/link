@@ -14,9 +14,8 @@ import { PlatformIcon } from "@/components/shared/platform-icon";
 import { YouTubeEmbed } from "@/components/shared/youtube-embed";
 import { InstagramEmbed } from "@/components/shared/instagram-embed";
 import { TikTokEmbed } from "@/components/shared/tiktok-embed";
-import { groupLinksWithYouTubeCarousels, formatUrlForHref, getHeroBlurPx, getHeroFadeConfig, isVideoMediaUrl, getLinkAnimationClass } from "@/lib/utils";
+import { groupLinksWithYouTubeCarousels, formatUrlForHref, getHeroFadeConfig, isVideoMediaUrl, getLinkAnimationClass } from "@/lib/utils";
 import { BannerMedia } from "@/components/shared/banner-media";
-import { withAlpha } from "@/components/profile/theme-surface";
 import { ProfileSticker } from "@/components/profile/profile-sticker";
 import { getStoryRingBackground } from "@/components/profile/story-viewer-modal";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
@@ -766,7 +765,7 @@ export function PhoneMockup({
                         themeBorderColor={theme.buttonBorderColor}
                         themeButtonStyle={theme.buttonStyle}
                         themeAccentColor={theme.accentColor || "#e1306c"}
-                        onPostClick={(targetUrl) => {
+                        onPostClick={() => {
                           if (!interactive) return;
                           if (item.link.id) setClickedLink(item.link.id);
                         }}
@@ -789,7 +788,7 @@ export function PhoneMockup({
                         themeBorderColor={theme.buttonBorderColor}
                         themeButtonStyle={theme.buttonStyle}
                         themeAccentColor={theme.accentColor || "#00f2fe"}
-                        onVideoClick={(targetUrl) => {
+                        onVideoClick={() => {
                           if (!interactive) return;
                           if (item.link.id) setClickedLink(item.link.id);
                         }}

@@ -11,7 +11,6 @@ import {
   Music,
   Twitch,
   MessageCircle,
-  Share2,
 } from "lucide-react";
 
 interface PlatformIconProps {

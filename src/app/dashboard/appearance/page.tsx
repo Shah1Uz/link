@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -326,11 +325,6 @@ export default function AppearanceEditorPage() {
   const [gradientDirection, setGradientDirection] = useState<string>(
     theme?.gradientDirection || "radial"
   );
-
-  // Custom gradient generator state
-  const [customGradFrom, setCustomGradFrom] = useState("#000000");
-  const [customGradTo, setCustomGradTo] = useState("#a3e635");
-  const [customGradDir, setCustomGradDir] = useState<"135deg" | "180deg" | "90deg" | "radial">("135deg");
 
   const [buttonStyle, setButtonStyle] = useState(theme?.buttonStyle || "rounded");
   const [buttonColor, setButtonColor] = useState(theme?.buttonColor || "#10b981");
@@ -659,23 +653,6 @@ export default function AppearanceEditorPage() {
     }, delay);
   };
 
-  // Apply custom gradient changes in real-time
-  const applyCustomGradient = (from: string, to: string, dir: string) => {
-    const gradValue =
-      dir === "radial"
-        ? `radial-gradient(ellipse at top, ${from} 0%, ${to} 70%)`
-        : `linear-gradient(${dir}, ${from} 0%, ${to} 100%)`;
-
-    setBackgroundGradient(gradValue);
-    updateTheme({ backgroundGradient: gradValue, backgroundType: "gradient" });
-    triggerAutoSaveTheme({ backgroundGradient: gradValue, backgroundType: "gradient" }, 300);
-    pushHistorySnapshot({
-      ...getCurrentSnapshot(),
-      backgroundGradient: gradValue,
-      backgroundType: "gradient",
-    });
-  };
-
   // 1-Click apply curated color theme
   const applyCuratedTheme = (item: typeof curatedColorThemes[0]) => {
     setBackgroundColor(item.bgColor);
@@ -863,63 +840,67 @@ export default function AppearanceEditorPage() {
       <DashboardHeader
         title={currentSectionLabel}
         action={
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {activeSection !== null && (
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeSection !== null && (
+                <button
+                  type="button"
+                  onClick={() => setActiveSection(null)}
+                  className="flex h-9 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3 text-xs font-bold text-foreground shadow-xs transition-all hover:bg-surface/80 active:scale-95"
+                  title={t.appearancePage.backToDesign}
+                  aria-label={t.appearancePage.backToDesign}
+                >
+                  <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{t.appearancePage.backToDesign}</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setActiveSection(null)}
-                className="flex h-9 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3 text-xs font-bold text-foreground shadow-xs transition-all hover:bg-surface/80 active:scale-95"
-                title={t.appearancePage.backToDesign}
-                aria-label={t.appearancePage.backToDesign}
+                onClick={() => setIsMobilePreviewOpen(true)}
+                className="flex h-9 items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 transition-all hover:bg-emerald-500/20 active:scale-95 dark:text-emerald-300 lg:hidden"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>{t.appearancePage.backToDesign}</span>
+                <Eye className="h-3.5 w-3.5 shrink-0" />
+                <span>{t.header.preview}</span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setIsMobilePreviewOpen(true)}
-              className="flex h-9 items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 transition-all hover:bg-emerald-500/20 active:scale-95 dark:text-emerald-300 lg:hidden"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span>{t.header.preview}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleUndo}
-              disabled={historyIndex <= 0}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card text-foreground/80 transition-colors hover:bg-muted/70 disabled:pointer-events-none disabled:opacity-30"
-              title={t.appearancePage.undo}
-              aria-label={t.appearancePage.undo}
-            >
-              <Undo2 className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleRedo}
-              disabled={historyIndex >= history.length - 1}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card text-foreground/80 transition-colors hover:bg-muted/70 disabled:pointer-events-none disabled:opacity-30"
-              title={t.appearancePage.redo}
-              aria-label={t.appearancePage.redo}
-            >
-              <Redo2 className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="h-9 rounded-full border border-border/80 bg-card px-3.5 text-xs font-semibold text-foreground shadow-xs transition-all hover:bg-surface/70 active:scale-95"
-            >
-              {t.appearancePage.cancel}
-            </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving}
-              className="flex h-9 items-center gap-1.5 rounded-full bg-emerald-500 px-4 sm:px-5 text-xs font-bold text-zinc-950 shadow-sm transition-all hover:bg-emerald-400 active:scale-95 disabled:opacity-60"
-            >
-              <Save className="h-3.5 w-3.5" />
-              <span>{isSaving ? t.appearancePage.saving : t.appearancePage.save}</span>
-            </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={historyIndex <= 0}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card text-foreground/80 transition-colors hover:bg-muted/70 disabled:pointer-events-none disabled:opacity-30"
+                title={t.appearancePage.undo}
+                aria-label={t.appearancePage.undo}
+              >
+                <Undo2 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleRedo}
+                disabled={historyIndex >= history.length - 1}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card text-foreground/80 transition-colors hover:bg-muted/70 disabled:pointer-events-none disabled:opacity-30"
+                title={t.appearancePage.redo}
+                aria-label={t.appearancePage.redo}
+              >
+                <Redo2 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="h-9 rounded-full border border-border/80 bg-card px-3 text-xs font-semibold text-foreground shadow-xs transition-all hover:bg-surface/70 active:scale-95 sm:px-3.5"
+              >
+                {t.appearancePage.cancel}
+              </button>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={isSaving}
+                className="flex h-9 items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 text-xs font-bold text-zinc-950 shadow-sm transition-all hover:bg-emerald-400 active:scale-95 disabled:opacity-60 sm:px-5"
+              >
+                <Save className="h-3.5 w-3.5 shrink-0" />
+                <span>{isSaving ? t.appearancePage.saving : t.appearancePage.save}</span>
+              </button>
+            </div>
           </div>
         }
       />

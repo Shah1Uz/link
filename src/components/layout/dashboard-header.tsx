@@ -16,7 +16,6 @@ import {
   Palette,
   LogOut,
   LayoutDashboard,
-  ArrowUpRight,
   Command,
   ShieldCheck,
   HelpCircle,
@@ -241,14 +240,19 @@ export function DashboardHeader({
                   Bio<span className="text-gradient-ink">Space</span>
                 </span>
               </Link>
-              <button
-                type="button"
-                onClick={() => setIsMobileNavOpen(false)}
-                aria-label="Close navigation"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <div className="min-[420px]:hidden">
+                  <LanguageToggle />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileNavOpen(false)}
+                  aria-label="Close navigation"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
               <DashboardNavList
@@ -332,7 +336,7 @@ export function DashboardHeader({
               aria-label="Open navigation"
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/60 text-foreground transition-colors hover:bg-surface lg:hidden"
             >
-              <Menu className="h-4.5 w-4.5" />
+              <Menu className="h-[18px] w-[18px]" />
             </button>
 
             <Link href="/dashboard" className="flex min-w-0 items-center gap-2 lg:hidden">
@@ -362,7 +366,7 @@ export function DashboardHeader({
               <span className="font-semibold text-foreground">{section}</span>
             </nav>
 
-            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-1 min-[400px]:gap-1.5 sm:gap-2">
               {/* Quick jump / search — enabled on both phone and desktop */}
               <div className="relative" ref={searchRef}>
                 <button
@@ -471,7 +475,7 @@ export function DashboardHeader({
 
               <div className="hidden h-6 w-px bg-border/70 sm:block" />
 
-              <div className="shrink-0">
+              <div className="hidden min-[420px]:block shrink-0">
                 <LanguageToggle />
               </div>
               <div className="shrink-0">
@@ -598,7 +602,9 @@ export function DashboardHeader({
               )}
             </div>
             {displayAction && (
-              <div className="flex shrink-0 flex-wrap items-center gap-2 pt-1 sm:pt-0">{displayAction}</div>
+              <div className="flex w-full min-w-0 flex-wrap items-center gap-2 pt-1 lg:w-auto lg:shrink-0 lg:justify-end lg:pt-0 [&>*]:max-w-full">
+                {displayAction}
+              </div>
             )}
           </div>
         </div>

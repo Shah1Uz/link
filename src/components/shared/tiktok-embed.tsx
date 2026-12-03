@@ -2,10 +2,8 @@
 
 import React, { useState, useMemo } from "react";
 import {
-  Play,
   Music,
   Check,
-  Loader2,
 } from "lucide-react";
 import {
   extractTikTokUsername,
@@ -35,17 +33,15 @@ export function TikTokEmbed({
   url,
   title,
   description,
-  thumbnail,
   borderRadius = "18px",
   themeButtonColor,
   themeTextColor = "#ffffff",
   themeBorderColor,
-  themeAccentColor = "#00f2fe",
   onVideoClick,
   className = "",
 }: TikTokEmbedProps) {
-  const [iframeLoaded, setIframeLoaded] = useState(false);
-  const [iframeError, setIframeError] = useState(false);
+  const [, setIframeLoaded] = useState(false);
+  const [iframeError] = useState(false);
 
   const videoInfo = useMemo(() => extractTikTokVideoInfo(url), [url]);
   const username = useMemo(() => videoInfo.username || extractTikTokUsername(url), [videoInfo, url]);

@@ -72,7 +72,7 @@ export async function generateAvailableSlots(
   profileId: string,
   appointmentTypeId: string,
   targetDateStr: string,
-  viewerTimezone: string = "UTC"
+  _viewerTimezone: string = "UTC"
 ): Promise<TimeSlot[]> {
   const appointmentType = await prisma.appointmentType.findUnique({
     where: { id: appointmentTypeId },

@@ -5,8 +5,6 @@ import {
   Link2,
   Sparkles,
   BarChart2,
-  ExternalLink,
-  Check,
   CheckCircle2,
   ArrowRight,
   Loader2,
@@ -27,9 +25,9 @@ export function LinkOptimizerTab({ onSuccessGeneration }: LinkOptimizerTabProps)
   const { links, refreshDashboardData } = useDashboard();
 
   const [selectedLinkId, setSelectedLinkId] = useState<string>(links[0]?.id || "");
-  const [targetAudience, setTargetAudience] = useState("Builders, clients, and community members");
-  const [tone, setTone] = useState("energetic");
-  const [language, setLanguage] = useState("en");
+  const [targetAudience] = useState("Builders, clients, and community members");
+  const [tone] = useState("energetic");
+  const [language] = useState("en");
 
   const [isLoading, setIsLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);

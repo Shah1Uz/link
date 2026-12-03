@@ -7,21 +7,15 @@ import {
   Search,
   Link2,
   Trash2,
-  Sparkles,
   ExternalLink,
-  Check,
   Play,
   Pause,
   Save,
-  Radio,
   Headphones,
-  Compass,
-  ArrowRight,
   Sliders,
   Scissors,
   Upload,
   RotateCcw,
-  Volume2,
   FileAudio,
   Loader2,
 } from "lucide-react";
@@ -662,7 +656,7 @@ export default function MusicStudioPage() {
             {/* Selected Song Preview & Audio Trimmer Card */}
             {trackUrl ? (
               <Card className="overflow-hidden p-0 border-emerald-500/30 bg-emerald-500/[0.03]">
-                <div className="flex items-center justify-between border-b border-border/70 px-5 py-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3 sm:px-5 sm:py-3.5">
                   <span className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
                     <Headphones className="h-4 w-4" />
                     <span>Faol Profil Saundtreki</span>
@@ -721,7 +715,7 @@ export default function MusicStudioPage() {
 
                   {/* Audio Trimmer & Start Position Control */}
                   <div className="rounded-2xl border border-emerald-500/20 bg-surface/50 p-4 space-y-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Scissors className="h-4 w-4 text-emerald-500" />
                         <span className="text-xs font-bold text-foreground">
@@ -932,7 +926,7 @@ export default function MusicStudioPage() {
                     {/* Search Results List WITH INSTANT AUDIO PREVIEW */}
                     {searchResults.length > 0 && (
                       <div className="space-y-2 pt-2">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
                             Topilgan treklar ({searchResults.length})
                           </span>
@@ -940,14 +934,14 @@ export default function MusicStudioPage() {
                             ▶ Tugmasi orqali avval eshitib ko'ring
                           </span>
                         </div>
-                        <div className="space-y-2 rounded-2xl border border-border p-2 bg-surface/20 max-h-[480px] overflow-y-auto scrollbar-thin">
+                        <div className="space-y-2 rounded-2xl border border-border p-1.5 sm:p-2 bg-surface/20 max-h-[480px] overflow-y-auto scrollbar-thin">
                           {searchResults.map((item) => {
                             const isPlayingThis = previewingId === item.id;
                             return (
                               <div
                                 key={item.id}
                                 className={cn(
-                                  "flex items-center justify-between gap-3 rounded-xl p-2.5 transition-all border",
+                                  "flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3 rounded-xl p-2 sm:p-2.5 transition-all border",
                                   isPlayingThis
                                     ? "bg-emerald-500/10 border-emerald-500/40 shadow-xs"
                                     : "hover:bg-surface/80 border-transparent"
@@ -1010,7 +1004,7 @@ export default function MusicStudioPage() {
                                   </div>
                                 </div>
 
-                                <div className="flex items-center gap-2 shrink-0">
+                                <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
                                   {/* Direct preview button */}
                                   <button
                                     type="button"
@@ -1121,7 +1115,7 @@ export default function MusicStudioPage() {
                       </p>
 
                       <div className="mt-4">
-                        <label className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-500 transition-colors cursor-pointer">
+                        <label className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-center text-xs font-bold text-white shadow-sm hover:bg-emerald-500 transition-colors cursor-pointer">
                           {isUploadingAudio ? (
                             <>
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1169,7 +1163,7 @@ export default function MusicStudioPage() {
                     setLayout("floating");
                     try {
                       await persistMusicToServer({ spotifyMusicLayout: "floating" });
-                    } catch {}
+                    } catch { }
                   }}
                   className={cn(
                     "flex items-start gap-3 rounded-2xl border p-4 text-left transition-all",
@@ -1197,7 +1191,7 @@ export default function MusicStudioPage() {
                     setLayout("card");
                     try {
                       await persistMusicToServer({ spotifyMusicLayout: "card" });
-                    } catch {}
+                    } catch { }
                   }}
                   className={cn(
                     "flex items-start gap-3 rounded-2xl border p-4 text-left transition-all",

@@ -7,7 +7,6 @@ import {
   Check,
   CheckCircle2,
   RefreshCw,
-  Edit3,
   ArrowRight,
   Loader2,
 } from "lucide-react";
@@ -34,7 +33,7 @@ export function HeadlineGeneratorTab({ onSuccessGeneration }: HeadlineGeneratorT
 
   const [name, setName] = useState(profile?.displayName || "Alex Rivera");
   const [profession, setProfession] = useState("Full-Stack Architect & YouTuber");
-  const [category, setCategory] = useState(profile?.category || "CREATOR");
+  const [category] = useState(profile?.category || "CREATOR");
   const [tone, setTone] = useState("bold");
   const [language, setLanguage] = useState("en");
   const [count, setCount] = useState(4);

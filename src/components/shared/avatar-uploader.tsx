@@ -4,12 +4,10 @@ import React, { useState, useRef } from "react";
 import {
   Upload,
   Camera,
-  Trash2,
   Sparkles,
   Link as LinkIcon,
   Loader2,
   Check,
-  Image as ImageIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

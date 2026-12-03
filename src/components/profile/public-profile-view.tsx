@@ -18,7 +18,7 @@ import {
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { ReportModal } from "./report-modal";
-import { formatUrlForHref, groupLinksWithYouTubeCarousels, cn, getHeroBlurPx, getHeroFadeConfig, isVideoMediaUrl, getLinkAnimationClass, isLinkLocked } from "@/lib/utils";
+import { formatUrlForHref, groupLinksWithYouTubeCarousels, cn, getHeroFadeConfig, isVideoMediaUrl, getLinkAnimationClass, isLinkLocked } from "@/lib/utils";
 import { BannerMedia } from "@/components/shared/banner-media";
 import { YouTubeEmbed } from "@/components/shared/youtube-embed";
 import { InstagramEmbed } from "@/components/shared/instagram-embed";
@@ -238,7 +238,7 @@ export function PublicProfileView({
     } catch { }
   }, [profile.id]);
 
-  const handleLinkClick = (linkId: string, url: string, platform?: string | null) => {
+  const handleLinkClick = (linkId: string, _url?: string, _platform?: string | null) => {
     try {
       const visitorId = localStorage.getItem("biospace_visitor_id") || "anonymous";
       const device = window.innerWidth < 768 ? "Mobile" : "Desktop";

@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { useDashboard } from "@/context/dashboard-context";
 import { useI18n } from "@/components/i18n-provider";
-import { Save, User, Sparkles, Layers } from "lucide-react";
+import { Save, User, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { HeaderLayoutCard } from "@/components/dashboard/header-layout-card";
 import { isPremiumTier } from "@/lib/utils";
@@ -297,10 +297,10 @@ export default function BioEditPage() {
             </div>
           </Card>
 
-          {/* Sticky save bar */}
-          <div className="sticky bottom-4 z-20">
-            <div className="glint flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-background/90 p-3 shadow-lift backdrop-blur-xl">
-              <div className="flex min-w-0 items-center gap-2.5">
+          {/* Sticky save bar — sits cleanly above bottom mobile dock */}
+          <div className="sticky bottom-[84px] z-20 lg:bottom-4">
+            <div className="glint flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-border/80 bg-background/95 p-3 shadow-lift backdrop-blur-xl sm:flex-nowrap sm:gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <span className="relative flex h-2 w-2 shrink-0">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/50" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
@@ -312,7 +312,7 @@ export default function BioEditPage() {
               <Button
                 type="submit"
                 isLoading={isSaving}
-                className="shrink-0 gap-1.5 rounded-xl text-xs font-bold"
+                className="w-full shrink-0 gap-1.5 rounded-xl text-xs font-bold sm:w-auto"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span>Save changes</span>

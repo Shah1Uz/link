@@ -1,20 +1,18 @@
 "use client";
 
-import React, { useRef, useState, useCallback, useEffect } from "react";
+import React, { useRef, useState, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
-  Sparkles,
   Upload,
   Link2,
   Trash2,
   Smile,
   Move,
   Check,
-  Crosshair,
   SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";

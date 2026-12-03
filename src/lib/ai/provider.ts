@@ -1,7 +1,5 @@
 import {
-  DEFAULT_AI_CONFIG,
   calculateEstimatedCost,
-  AIModelConfig,
   AIProvider,
 } from "./config";
 import {
@@ -474,7 +472,7 @@ function getLanguageFullName(code: string): string {
 }
 
 function synthesizeBios(input: BioGeneratorInput): string[] {
-  const { name, profession, category, interests, targetAudience, tone, language } = input;
+  const { name, profession, interests, targetAudience, tone, language } = input;
   const kw = interests || "creating high-impact content";
 
   if (language === "uz") {
@@ -719,7 +717,7 @@ function synthesizeContentImprove(input: ContentImproveInput): { original: strin
 }
 
 function synthesizeThemeRecommendations(input: ThemeRecommendInput): ThemeRecommendation[] {
-  const { vibe, category, preferredLayout } = input;
+  const { preferredLayout } = input;
 
   const themes: ThemeRecommendation[] = [
     {

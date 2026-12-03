@@ -18,7 +18,6 @@ import {
   Loader2,
   ChevronDown,
   Sparkles,
-  Zap,
   ZapOff,
   ShieldCheck,
   Eye,

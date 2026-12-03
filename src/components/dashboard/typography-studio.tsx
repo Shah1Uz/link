@@ -2,14 +2,10 @@
 
 import React, { useState, useMemo } from "react";
 import {
-  Type,
   Search,
   Sparkles,
   Check,
-  Zap,
-  Sliders,
   Palette,
-  Eye,
   RefreshCw,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -18,7 +14,6 @@ import {
   FONTS_CATALOG,
   FONT_CATEGORIES,
   getFontFamilyCss,
-  type FontItem,
 } from "@/lib/fonts-catalog";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
 

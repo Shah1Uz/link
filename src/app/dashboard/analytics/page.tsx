@@ -104,13 +104,13 @@ export default function AnalyticsDashboardPage() {
         title={t.analyticsPage.title}
         description={t.analyticsPage.description}
         action={
-          <div className="flex items-center gap-1 rounded-xl border border-border/70 bg-surface/50 p-1 text-[11px] font-semibold">
+          <div className="flex w-full flex-wrap items-center gap-1 rounded-xl border border-border/70 bg-surface/50 p-1 text-[11px] font-semibold sm:w-auto">
             {rangeButtons.map((r) => (
               <button
                 key={r.id}
                 type="button"
                 onClick={() => setRange(r.id)}
-                className={`rounded-lg px-2 py-1 sm:px-2.5 sm:py-1.5 transition-all text-[10px] sm:text-[11px] ${
+                className={`flex-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-center transition-all text-[10px] sm:flex-initial sm:px-2.5 sm:text-[11px] ${
                   range === r.id
                     ? "bg-card text-foreground shadow-xs"
                     : "text-text-secondary hover:text-foreground"
@@ -325,7 +325,7 @@ export default function AnalyticsDashboardPage() {
                           dataKey="value"
                           stroke="none"
                         >
-                          {deviceBreakdown.map((entry: any, index: number) => (
+                          {deviceBreakdown.map((_entry: any, index: number) => (
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                           ))}
                         </Pie>

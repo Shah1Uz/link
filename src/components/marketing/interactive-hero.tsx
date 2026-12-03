@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Sparkles,
   Check,
   TrendingUp,
   QrCode,
@@ -74,8 +73,6 @@ const heroPresets = [
     },
   },
 ];
-
-const trustPoints = ["Zero Coding Required", "Real-Time Analytics", "Custom QR Codes"];
 
 const platforms = [
   "youtube",

@@ -9,7 +9,6 @@ import {
   X,
   Layout,
   Loader2,
-  Zap,
   Check,
   Palette,
   Sliders,

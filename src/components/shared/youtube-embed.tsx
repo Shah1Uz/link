@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { Play, ChevronLeft, ChevronRight, Sparkles, Pause } from "lucide-react";
+import { Play, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   extractYouTubeVideoId,
@@ -35,7 +35,6 @@ export function YouTubeEmbed({
   themeButtonColor,
   themeTextColor,
   themeBorderColor,
-  themeAccentColor = "#ef4444",
   autoRotateIntervalMs = 10000,
   onPlayClick,
   className,

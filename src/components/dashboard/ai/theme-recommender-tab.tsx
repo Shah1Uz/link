@@ -4,13 +4,11 @@ import React, { useState } from "react";
 import {
   Palette,
   Sparkles,
-  Check,
   CheckCircle2,
   ArrowRight,
   Loader2,
   Layout,
   Type,
-  Layers,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -34,7 +32,7 @@ export function ThemeRecommenderTab({ onSuccessGeneration }: ThemeRecommenderTab
   const { profile, updateProfile, updateTheme } = useDashboard();
 
   const [vibe, setVibe] = useState("cyber");
-  const [preferredLayout, setPreferredLayout] = useState<string>(profile?.layout || "hero");
+  const [preferredLayout] = useState<string>(profile?.layout || "hero");
 
   const [isLoading, setIsLoading] = useState(false);
   const [themes, setThemes] = useState<ThemeRecommendation[]>([]);

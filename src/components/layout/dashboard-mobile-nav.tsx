@@ -72,9 +72,9 @@ export function DashboardMobileNav() {
   return (
     <nav
       aria-label="Mobile studio dock"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2 lg:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 sm:px-4 lg:hidden"
     >
-      <div className="pointer-events-auto mx-auto flex w-full max-w-md items-center justify-between gap-1 rounded-[24px] border border-border/85 bg-background/92 p-1.5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)] backdrop-blur-xl dark:border-white/12 dark:bg-zinc-950/92 dark:shadow-[0_14px_34px_-12px_rgba(0,0,0,0.8)]">
+      <div className="pointer-events-auto mx-auto grid w-full max-w-md grid-cols-5 items-center gap-0.5 rounded-[22px] border border-border/85 bg-background/95 p-1.5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)] backdrop-blur-xl dark:border-white/[0.12] dark:bg-zinc-950/95 dark:shadow-[0_14px_34px_-12px_rgba(0,0,0,0.8)] sm:gap-1">
         {items.map((item) => {
           const Icon = item.icon;
 
@@ -86,14 +86,14 @@ export function DashboardMobileNav() {
                 onClick={item.onClick}
                 aria-pressed={item.active}
                 className={cn(
-                  "flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[18px] px-1.5 py-1.5 text-[10px] font-extrabold tracking-tight transition-all active:scale-95",
+                  "flex min-h-[48px] w-full min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[16px] px-1 py-1.5 text-[10px] font-extrabold leading-tight tracking-tight transition-all active:scale-95",
                   item.active
                     ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-950"
                     : "bg-gradient-to-b from-emerald-400 to-emerald-500 text-zinc-950 shadow-[0_6px_16px_-6px_rgba(16,185,129,0.75)] hover:brightness-105"
                 )}
               >
                 <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={2.35} />
-                <span className="truncate">{item.label}</span>
+                <span className="w-full truncate text-center">{item.label}</span>
               </button>
             );
           }
@@ -102,7 +102,7 @@ export function DashboardMobileNav() {
             <>
               <span
                 className={cn(
-                  "flex h-6 w-8 items-center justify-center rounded-full transition-colors",
+                  "flex h-6 w-8 shrink-0 items-center justify-center rounded-full transition-colors",
                   item.active
                     ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
                     : "text-text-secondary"
@@ -112,7 +112,7 @@ export function DashboardMobileNav() {
               </span>
               <span
                 className={cn(
-                  "max-w-full truncate text-[10px] tracking-tight",
+                  "w-full truncate px-0.5 text-center text-[10px] leading-tight tracking-tight",
                   item.active
                     ? "font-bold text-foreground"
                     : "font-semibold text-text-secondary"
@@ -131,7 +131,7 @@ export function DashboardMobileNav() {
                 onClick={item.onClick}
                 aria-expanded={item.active}
                 className={cn(
-                  "flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[18px] px-1 py-1.5 transition-all active:scale-95",
+                  "flex min-h-[48px] w-full min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[16px] px-0.5 py-1.5 transition-all active:scale-95",
                   item.active && "bg-surface/90"
                 )}
               >
@@ -146,7 +146,7 @@ export function DashboardMobileNav() {
               href={item.href}
               aria-current={item.active ? "page" : undefined}
               className={cn(
-                "flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[18px] px-1 py-1.5 transition-all active:scale-95",
+                "flex min-h-[48px] w-full min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[16px] px-0.5 py-1.5 transition-all active:scale-95",
                 item.active && "bg-surface/80"
               )}
             >

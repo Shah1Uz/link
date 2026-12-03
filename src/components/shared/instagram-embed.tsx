@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo } from "react";
 import {
   Instagram,
   Check,
-  Sparkles,
   Layers,
 } from "lucide-react";
 import {
@@ -43,11 +42,10 @@ export function InstagramEmbed({
   themeButtonColor,
   themeTextColor = "#ffffff",
   themeBorderColor,
-  themeAccentColor = "#e1306c",
   onPostClick,
   className = "",
 }: InstagramEmbedProps) {
-  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [, setIframeLoaded] = useState(false);
   const [activePostIndex, setActivePostIndex] = useState(0);
 
   const postInfo = useMemo(() => extractInstagramPostInfo(url), [url]);

@@ -56,7 +56,6 @@ import {
   Check,
   Folder,
   Layers,
-  Globe,
   Zap,
   Crown,
   Lock,
@@ -604,43 +603,43 @@ export default function LinksManagementPage() {
         title={t.linksStudio.title}
         description={t.linksStudio.description}
         action={
-          <>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <Button
               size="sm"
               variant="outline"
               onClick={() => openCreateModal("embed", "instagram")}
-              className="gap-1.5 rounded-xl text-xs font-semibold border-pink-500/30 hover:border-pink-500 hover:bg-pink-500/10 text-pink-600 dark:text-pink-400"
+              className="w-full justify-center gap-1.5 rounded-xl text-xs font-semibold border-pink-500/30 hover:border-pink-500 hover:bg-pink-500/10 text-pink-600 dark:text-pink-400 sm:w-auto"
             >
-              <Instagram className="h-3.5 w-3.5 text-pink-500" />
-              <span>+ Instagram</span>
+              <Instagram className="h-3.5 w-3.5 shrink-0 text-pink-500" />
+              <span className="truncate">+ Instagram</span>
             </Button>
             <Button
               size="sm"
               variant="outline"
               onClick={() => openCreateModal("embed", "tiktok")}
-              className="gap-1.5 rounded-xl text-xs font-semibold border-cyan-500/30 hover:border-cyan-500 hover:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400"
+              className="w-full justify-center gap-1.5 rounded-xl text-xs font-semibold border-cyan-500/30 hover:border-cyan-500 hover:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 sm:w-auto"
             >
-              <PlatformIcon platform="tiktok" size={13} className="text-cyan-500" />
-              <span>+ TikTok</span>
+              <PlatformIcon platform="tiktok" size={13} className="shrink-0 text-cyan-500" />
+              <span className="truncate">+ TikTok</span>
             </Button>
             <Button
               size="sm"
               variant="outline"
               onClick={() => openCreateModal("embed", "youtube")}
-              className="gap-1.5 rounded-xl text-xs font-semibold border-rose-500/30 hover:border-rose-500 hover:bg-rose-500/10 text-rose-600 dark:text-rose-400"
+              className="w-full justify-center gap-1.5 rounded-xl text-xs font-semibold border-rose-500/30 hover:border-rose-500 hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 sm:w-auto"
             >
-              <Video className="h-3.5 w-3.5 text-rose-500" />
-              <span>+ YouTube</span>
+              <Video className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+              <span className="truncate">+ YouTube</span>
             </Button>
             <Button
               size="sm"
               onClick={() => openCreateModal("link")}
-              className="gap-1.5 rounded-xl text-xs font-semibold"
+              className="w-full justify-center gap-1.5 rounded-xl text-xs font-semibold sm:w-auto"
             >
-              <Plus className="h-4 w-4" />
-              <span>Add link</span>
+              <Plus className="h-4 w-4 shrink-0" />
+              <span className="truncate">Add link</span>
             </Button>
-          </>
+          </div>
         }
       />
 

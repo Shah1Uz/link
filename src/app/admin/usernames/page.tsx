@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   AtSign,
   Crown,
-  DollarSign,
   Plus,
   Search,
   CheckCircle2,
@@ -14,9 +13,6 @@ import {
   Star,
   Trash2,
   Loader2,
-  Send,
-  Sparkles,
-  Lock,
   ExternalLink,
 } from "lucide-react";
 import { AdminHeader } from "@/components/layout/admin-header";

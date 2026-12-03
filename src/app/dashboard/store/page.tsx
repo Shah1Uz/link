@@ -10,34 +10,20 @@ import {
   Plus,
   DollarSign,
   PackageCheck,
-  TrendingUp,
-  Tag,
   Trash2,
   Edit3,
   ExternalLink,
   Check,
-  Download,
-  AlertCircle,
-  FileText,
-  BookOpen,
-  GraduationCap,
-  Calendar,
-  Package,
   Sparkles,
   Eye,
   MousePointerClick,
-  ArrowUpDown,
   ChevronUp,
   ChevronDown,
   RotateCcw,
   Search,
-  Filter,
   Upload,
   CreditCard,
-  ShieldCheck,
   Settings,
-  HelpCircle,
-  Image as ImageIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -522,27 +508,27 @@ export default function StoreDashboardPage() {
         heading={t.store.title}
         text={t.store.description}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {profile?.username && (
             <Button
               variant="outline"
               size="sm"
               asChild
-              className="rounded-xl border-zinc-200 dark:border-zinc-800 text-xs font-semibold gap-1.5"
+              className="flex-1 justify-center rounded-xl border-zinc-200 dark:border-zinc-800 text-xs font-semibold gap-1.5 sm:flex-initial"
             >
               <a href={`/${profile.username}`} target="_blank" rel="noreferrer">
-                <span>{t.sidebar.viewPublicPage}</span>
-                <ExternalLink className="h-3.5 w-3.5" />
+                <span className="truncate">{t.sidebar.viewPublicPage}</span>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
               </a>
             </Button>
           )}
           <Button
             onClick={handleOpenAddModal}
             size="sm"
-            className="rounded-xl bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-xs gap-1.5 shadow-sm"
+            className="flex-1 justify-center rounded-xl bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-xs gap-1.5 shadow-sm sm:flex-initial"
           >
-            <Plus className="h-4 w-4" />
-            <span>{t.store.addProduct}</span>
+            <Plus className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t.store.addProduct}</span>
           </Button>
         </div>
       </DashboardHeader>

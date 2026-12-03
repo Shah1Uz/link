@@ -11,7 +11,6 @@ import {
   Package,
   Sparkles,
   ArrowRight,
-  ChevronLeft,
 } from "lucide-react";
 import { PRODUCT_TYPES, ProductType, formatCurrency } from "@/lib/store/config";
 import { resolveThemeSurface, withAlpha } from "./theme-surface";

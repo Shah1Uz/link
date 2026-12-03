@@ -7,11 +7,7 @@ import {
   Search,
   Link2,
   Trash2,
-  Sparkles,
   ExternalLink,
-  Check,
-  Play,
-  Layers,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -46,7 +42,6 @@ export function SpotifyMusicCard({
   trackTitle,
   trackArtist,
   trackImage,
-  trackPreview,
   layout,
   onLayoutChange,
   onTrackChange,
@@ -364,9 +359,9 @@ export function SpotifyMusicCard({
                       {searchResults.map((item) => (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between gap-3 rounded-xl p-2 hover:bg-surface/80 transition-colors"
+                          className="flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3 rounded-xl p-2 hover:bg-surface/80 transition-colors"
                         >
-                          <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                             {item.artwork ? (
                               <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg">
                                 <Image

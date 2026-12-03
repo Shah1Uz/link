@@ -299,7 +299,6 @@ export default function OnboardingPage() {
   };
 
   const progress = Math.round((currentStep / 8) * 100);
-  const selectedCategory = categories.find((c) => c.id === category);
   const activeTemplate = templatePresets.find((t) => t.slug === selectedTemplate);
   const socialLinksCount = Object.values(socials).filter(Boolean).length;
 

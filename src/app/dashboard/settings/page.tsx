@@ -296,6 +296,7 @@ export default function UserSettingsPage() {
       const res = await fetch("/api/profile", {
         method: "DELETE",
       });
+      if (!res.ok) throw new Error("Failed to delete account");
       toast.success("Account successfully scheduled for deletion.");
       window.location.href = "/";
     } catch (err) {

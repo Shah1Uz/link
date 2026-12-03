@@ -11,21 +11,13 @@ import {
   DollarSign,
   Plus,
   Search,
-  Filter,
   CheckCircle2,
-  XCircle,
-  AlertCircle,
   Edit,
   Trash2,
-  ExternalLink,
-  RefreshCw,
   Globe,
   Settings,
-  ChevronRight,
   User,
-  Mail,
   Phone,
-  ShieldCheck,
   CalendarCheck,
   CalendarX,
 } from "lucide-react";
@@ -98,7 +90,7 @@ const DAY_NAMES = [
 
 export default function BookingsDashboardPage() {
   const { t } = useI18n();
-  const { profile } = useDashboard();
+  useDashboard();
   const [activeTab, setActiveTab] = useState<"schedule" | "types" | "availability" | "settings">("schedule");
 
   // Schedule & Bookings state
@@ -116,7 +108,7 @@ export default function BookingsDashboardPage() {
 
   // Appointment Types state
   const [types, setTypes] = useState<AppointmentType[]>([]);
-  const [loadingTypes, setLoadingTypes] = useState(true);
+  const [, setLoadingTypes] = useState(true);
   const [typeModalOpen, setTypeModalOpen] = useState(false);
   const [editingType, setEditingType] = useState<AppointmentType | null>(null);
 
@@ -438,13 +430,13 @@ export default function BookingsDashboardPage() {
         title={t.bookingsStudio.title}
         description={t.bookingsStudio.description}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Button
               onClick={() => openTypeModal()}
-              className="bg-violet-600 hover:bg-violet-700 text-white font-medium text-xs sm:text-sm h-9 px-3 gap-1.5 shadow-sm"
+              className="w-full justify-center bg-violet-600 hover:bg-violet-700 text-white font-medium text-xs sm:text-sm h-9 px-3 gap-1.5 shadow-sm sm:w-auto"
             >
-              <Plus className="w-4 h-4" />
-              New Appointment Type
+              <Plus className="w-4 h-4 shrink-0" />
+              <span className="truncate">New Appointment Type</span>
             </Button>
           </div>
         }
@@ -546,52 +538,52 @@ export default function BookingsDashboardPage() {
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex overflow-x-auto scrollbar-none border-b border-border/70 gap-6">
+      <div className="flex overflow-x-auto scrollbar-none border-b border-border/70 gap-5 sm:gap-6">
         <button
           onClick={() => setActiveTab("schedule")}
-          className={`pb-3 text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${
+          className={`shrink-0 whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${
             activeTab === "schedule"
               ? "border-violet-600 text-violet-600 dark:text-violet-400"
               : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300"
           }`}
         >
-          <CalendarIcon className="w-4 h-4" />
+          <CalendarIcon className="w-4 h-4 shrink-0" />
           Schedule & Bookings
         </button>
 
         <button
           onClick={() => setActiveTab("types")}
-          className={`pb-3 text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${
+          className={`shrink-0 whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${
             activeTab === "types"
               ? "border-violet-600 text-violet-600 dark:text-violet-400"
               : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300"
           }`}
         >
-          <Clock className="w-4 h-4" />
+          <Clock className="w-4 h-4 shrink-0" />
           Appointment Types ({types.length})
         </button>
 
         <button
           onClick={() => setActiveTab("availability")}
-          className={`pb-3 text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${
+          className={`shrink-0 whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${
             activeTab === "availability"
               ? "border-violet-600 text-violet-600 dark:text-violet-400"
               : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300"
           }`}
         >
-          <Globe className="w-4 h-4" />
+          <Globe className="w-4 h-4 shrink-0" />
           Working Hours & Timezone
         </button>
 
         <button
           onClick={() => setActiveTab("settings")}
-          className={`pb-3 text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${
+          className={`shrink-0 whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${
             activeTab === "settings"
               ? "border-violet-600 text-violet-600 dark:text-violet-400"
               : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300"
           }`}
         >
-          <Settings className="w-4 h-4" />
+          <Settings className="w-4 h-4 shrink-0" />
           Settings
         </button>
       </div>

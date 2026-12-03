@@ -7,7 +7,7 @@ import { z } from "zod";
 /**
  * GET: Creator Dashboard - Fetch weekly availability schedule and timezone
  */
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   try {
     const user = await getAuthenticatedUser();
     if (!user || !user.profile) {

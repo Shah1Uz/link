@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   ArrowRight,
   Loader2,
-  ArrowDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,8 +34,8 @@ export function ContentEnhancerTab({ onSuccessGeneration }: ContentEnhancerTabPr
     profile?.bio || "I am a full stack engineer building tools and sharing tutorials on YouTube."
   );
   const [goal, setGoal] = useState<string>("conversion");
-  const [tone, setTone] = useState("bold");
-  const [language, setLanguage] = useState("en");
+  const [tone] = useState("bold");
+  const [language] = useState("en");
 
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<{ original: string; improved: string; changes: string[] } | null>(null);

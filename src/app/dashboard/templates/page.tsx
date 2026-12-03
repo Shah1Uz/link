@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useDashboard } from "@/context/dashboard-context";
 import { useI18n } from "@/components/i18n-provider";
-import { Sparkles, Loader2, Palette } from "lucide-react";
+import { Sparkles, Palette } from "lucide-react";
 import { toast } from "sonner";
 
 interface TemplateItem {

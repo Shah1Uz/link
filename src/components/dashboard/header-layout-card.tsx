@@ -4,7 +4,6 @@ import React, { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Zap,
-  Plus,
   Loader2,
   Pencil,
   Info,
@@ -21,7 +20,6 @@ import {
   Link2,
   Check,
   Sliders,
-  Wand2,
   Layers,
   SunMedium,
   Crown,
@@ -164,7 +162,6 @@ export function HeaderLayoutCard({
     setCurrentVideo(v);
   }, [theme?.backgroundVideo, theme?.backgroundType, theme?.backgroundImage]);
 
-  const currentHeroBlur = theme?.heroBlur || "16px";
   const currentHeroFade = theme?.heroFade || "high";
   const currentHeroDarken = theme?.heroDarken || "balanced";
 

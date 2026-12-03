@@ -210,6 +210,32 @@ model Theme {
   spotifyMusicLayout   String   @default("floating") // "floating" | "card"
   spotifyMusicAutoplay Boolean  @default(false)
 
+  // Hero Cover & Extended Visual Effects
+  heroBlur             String?  @default("16px")
+  heroFade             String?  @default("high")
+  heroDarken           String?  @default("balanced")
+
+  // Profile Stickers
+  stickersEnabled      Boolean  @default(false)
+  stickerId            String?  @default("big_sale")
+  stickerUrl           String?
+  stickerText          String?  @default("BIG SALE")
+  stickerPosition      String?  @default("top-right")
+  stickerAnimation     String?  @default("float")
+  stickerSize          String?  @default("medium")
+  stickerRotation      String?  @default("-6deg")
+  stickerLink          String?
+  stickerPosX          Float?   @default(85)
+  stickerPosY          Float?   @default(12)
+
+  // Wallpaper & Mesh Gradient Effects
+  wallpaperEffect      String?  @default("blur")
+  wallpaperTint        Int?     @default(20)
+  wallpaperNoise       Boolean  @default(false)
+  gradientStyle        String?  @default("custom")
+  gradientColor        String?  @default("#778a00")
+  gradientDirection    String?  @default("radial")
+
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 }
