@@ -9,10 +9,59 @@ import { HowItWorks } from "@/components/marketing/how-it-works";
 import { PricingSection } from "@/components/marketing/pricing-section";
 import { TestimonialsAndFAQ } from "@/components/marketing/testimonials-faq";
 import { Button } from "@/components/ui/button";
+import { getSiteBaseUrl, serializeJsonLd } from "@/lib/seo";
 
 export default function HomePage() {
+  const baseUrl = getSiteBaseUrl();
+  const homeJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${baseUrl}/#website`,
+        url: baseUrl,
+        name: "BioSpace",
+        description:
+          "The premium Link-in-Bio SaaS platform for creators, influencers, and brands.",
+        potentialAction: {
+          "@type": "SearchAction",
+          target: {
+            "@type": "EntryPoint",
+            urlTemplate: `${baseUrl}/explore?q={search_term_string}`,
+          },
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@type": "Organization",
+        "@id": `${baseUrl}/#organization`,
+        name: "BioSpace",
+        url: baseUrl,
+        logo: `${baseUrl}/icon.png`,
+      },
+      {
+        "@type": "SoftwareApplication",
+        name: "BioSpace",
+        applicationCategory: "SocialNetworkingApplication",
+        operatingSystem: "Web",
+        url: baseUrl,
+        description:
+          "Create customizable bio pages, link collections, 24h stories, digital storefront, and bookings.",
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "USD",
+        },
+      },
+    ],
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(homeJsonLd) }}
+      />
       <MarketingNavbar />
       <main className="flex-1">
         <InteractiveHero />
@@ -58,6 +107,11 @@ export default function HomePage() {
                   <Link href="/pricing">
                     <Button size="lg" variant="outline" className="w-full rounded-2xl px-6 sm:w-auto">
                       Compare plans
+                    </Button>
+                  </Link>
+                  <Link href="/explore">
+                    <Button size="lg" variant="outline" className="w-full rounded-2xl px-6 sm:w-auto">
+                      Explore creators
                     </Button>
                   </Link>
                 </div>

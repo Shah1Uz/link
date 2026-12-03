@@ -12,6 +12,12 @@ import {
   checkUsernameMarketplaceStatus,
   ensureStarterShowcaseUsernames,
 } from "@/lib/premium-usernames";
+import {
+  extractSocialSameAs,
+  getSiteBaseUrl,
+  serializeJsonLd,
+  toAbsoluteUrl,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -26,13 +32,20 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { username } = await params;
   const cleanUsername = username.toLowerCase();
+  const baseUrl = getSiteBaseUrl();
 
   if (STATIC_ASSET_EXT_RE.test(cleanUsername) || isReservedUsername(cleanUsername)) {
-    return { title: "Page Not Found — BioSpace" };
+    return {
+      title: "Page Not Found — BioSpace",
+      robots: { index: false, follow: false },
+    };
   }
 
   let profile = await prisma.profile.findUnique({
     where: { username: cleanUsername },
+    include: {
+      user: { select: { isBanned: true, isSuspended: true } },
+    },
   });
 
   // If not found by username, resolve active custom domain
@@ -46,6 +59,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           },
         },
       },
+      include: {
+        user: { select: { isBanned: true, isSuspended: true } },
+      },
     });
   }
 
@@ -55,32 +71,75 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       mkt?.isPremium &&
       (mkt.available || mkt.reasonCode === "RESERVED" || mkt.reasonCode === "SOLD")
     ) {
+      const canonical = `${baseUrl}/${encodeURIComponent(cleanUsername)}`;
       return {
         title: `@${cleanUsername} ($${mkt.price}) — BioSpace Auksion Username`,
         description: `biospace.site/${cleanUsername} — ${mkt.tier || "PREMIUM"} username narxi: $${mkt.price} (${mkt.priceUzs.toLocaleString("ru-RU")} so'm).`,
+        alternates: { canonical },
+        robots: {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            "max-image-preview": "large",
+          },
+        },
       };
     }
     return {
       title: "Profile Not Found — BioSpace",
+      robots: { index: false, follow: false },
     };
   }
 
-  const name = profile.displayName || profile.username;
-  const description = profile.bio || `Connect with ${name} on BioSpace. Explore all social links, projects, and updates in one place.`;
+  if (!profile.isPublished || profile.user?.isBanned || profile.user?.isSuspended) {
+    return {
+      title: "Profile Unavailable — BioSpace",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const name = profile.displayName || `@${profile.username}`;
+  const description =
+    profile.bio?.trim() ||
+    `${name} (@${profile.username}) — rasmiy BioSpace sahifasi. Barcha ijtimoiy tarmoq havolalari, loyihalar va aloqa bir joyda.`;
+  const canonicalUrl = `${baseUrl}/${encodeURIComponent(profile.username)}`;
+  const ogImage =
+    toAbsoluteUrl(profile.avatarUrl || profile.bannerUrl) ||
+    `${baseUrl}/opengraph-image`;
 
   return {
     title: `${name} (@${profile.username}) — BioSpace`,
     description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
     openGraph: {
+      type: "profile",
+      url: canonicalUrl,
+      siteName: "BioSpace",
+      username: profile.username,
       title: `${name} (@${profile.username})`,
       description,
-      images: profile.avatarUrl ? [{ url: profile.avatarUrl }] : [],
+      images: [{ url: ogImage, alt: `${name} profile preview` }],
     },
     twitter: {
       card: "summary_large_image",
       title: `${name} (@${profile.username})`,
       description,
-      images: profile.avatarUrl ? [profile.avatarUrl] : [],
+      images: [ogImage],
     },
   };
 }
@@ -96,7 +155,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
   let profile = await prisma.profile.findUnique({
     where: { username: cleanUsername },
     include: {
-      user: { select: { subscriptionTier: true } },
+      user: { select: { subscriptionTier: true, isBanned: true, isSuspended: true } },
       theme: true,
       links: {
         where: { isEnabled: true },
@@ -124,7 +183,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         },
       },
       include: {
-        user: { select: { subscriptionTier: true } },
+        user: { select: { subscriptionTier: true, isBanned: true, isSuspended: true } },
         theme: true,
         links: {
           where: { isEnabled: true },
@@ -177,7 +236,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
     notFound();
   }
 
-  if (!profile.isPublished) {
+  if (!profile.isPublished || profile.user?.isBanned || profile.user?.isSuspended) {
     notFound();
   }
 
@@ -219,14 +278,46 @@ export default async function PublicProfilePage({ params }: PageProps) {
     ),
   };
 
+  const baseUrl = getSiteBaseUrl();
+  const canonicalUrl = `${baseUrl}/${encodeURIComponent(profile.username)}`;
+  const profileName = profile.displayName || `@${profile.username}`;
+  const profileImage = toAbsoluteUrl(profile.avatarUrl || profile.bannerUrl);
+  const sameAs = extractSocialSameAs(safeLinks);
+
+  const profileJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    dateCreated: profile.createdAt.toISOString(),
+    dateModified: profile.updatedAt.toISOString(),
+    url: canonicalUrl,
+    mainEntity: {
+      "@type": "Person",
+      name: profileName,
+      alternateName: `@${profile.username}`,
+      identifier: profile.username,
+      description:
+        profile.bio?.trim() ||
+        `${profileName} official BioSpace profile and social links.`,
+      url: canonicalUrl,
+      ...(profileImage ? { image: profileImage } : {}),
+      ...(sameAs.length > 0 ? { sameAs } : {}),
+    },
+  };
+
   return (
-    <PublicProfileView
-      profile={sanitizedProfile}
-      theme={theme}
-      links={safeLinks}
-      collections={profile.collections}
-      products={profile.products}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(profileJsonLd) }}
+      />
+      <PublicProfileView
+        profile={sanitizedProfile}
+        theme={theme}
+        links={safeLinks}
+        collections={profile.collections}
+        products={profile.products}
+      />
+    </>
   );
 }
 

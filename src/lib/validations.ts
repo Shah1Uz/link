@@ -43,6 +43,9 @@ export const RESERVED_USERNAMES = [
   "usernames",
   "discover",
   "explore",
+  "creators",
+  "sitemap.xml",
+  "robots.txt",
 ];
 
 export function isReservedUsername(username: string): boolean {

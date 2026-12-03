@@ -6,6 +6,7 @@ import { dark } from "@clerk/themes";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { I18nProvider } from "@/components/i18n-provider";
+import { getSiteBaseUrl } from "@/lib/seo";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -27,22 +28,72 @@ export const viewport: Viewport = {
   ],
 };
 
+const siteBaseUrl = getSiteBaseUrl();
+const googleSiteVerification = (
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+  process.env.GOOGLE_SITE_VERIFICATION ||
+  ""
+).trim();
+
 export const metadata: Metadata = {
   title: "BioSpace — Everything you are, in one link",
   description:
     "The premium Link-in-Bio SaaS platform for creators, influencers, and brands. Beautiful customizable landing pages, real-time analytics, and advanced creator tools.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://biospace.site"),
+  keywords: [
+    "BioSpace",
+    "biospace.site",
+    "link in bio",
+    "bio link",
+    "creator profile",
+    "linktree alternative",
+    "uzbekistan link in bio",
+    "vizitka sayt",
+    "havolalar sahifasi",
+    "click to'lov",
+  ],
+  metadataBase: new URL(siteBaseUrl),
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  ...(googleSiteVerification
+    ? {
+        verification: {
+          google: googleSiteVerification,
+        },
+      }
+    : {}),
   openGraph: {
     title: "BioSpace — Everything you are, in one link",
-    description: "Connect your audience to everything you create with a single, high-converting bio link.",
-    url: "https://biospace.site",
+    description:
+      "Connect your audience to everything you create with a single, high-converting bio link.",
+    url: siteBaseUrl,
     siteName: "BioSpace",
     type: "website",
+    images: [
+      {
+        url: `${siteBaseUrl}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt: "BioSpace — Everything you are, in one link",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "BioSpace — Everything you are, in one link",
     description: "The next-generation Link-in-Bio SaaS platform.",
+    images: [`${siteBaseUrl}/opengraph-image`],
   },
 };
 

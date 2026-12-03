@@ -37,6 +37,15 @@ function getConfiguredAppHosts(): string[] {
 }
 
 export default function middleware(req: NextRequest, event: any) {
+  // Always serve crawler endpoints untouched
+  if (
+    req.nextUrl.pathname === "/robots.txt" ||
+    req.nextUrl.pathname === "/sitemap.xml" ||
+    req.nextUrl.pathname === "/opengraph-image"
+  ) {
+    return NextResponse.next();
+  }
+
   // Direct authentication shortcuts
   if (req.nextUrl.pathname === "/logout" || req.nextUrl.pathname === "/sign-out") {
     return NextResponse.redirect(new URL("/api/auth/logout", req.url));
