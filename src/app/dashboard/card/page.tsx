@@ -72,7 +72,7 @@ interface PayoutAccountSummary {
 }
 
 export default function DashboardCardPage() {
-  const { refreshData } = useDashboard();
+  const { profile: dashboardProfile, refreshData } = useDashboard();
 
   const [loading, setLoading] = useState(true);
   const [savingDesign, setSavingDesign] = useState(false);
@@ -82,7 +82,7 @@ export default function DashboardCardPage() {
 
   // Card profile state
   const [profileId, setProfileId] = useState("preview");
-  const [username, setUsername] = useState("creator");
+  const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [cardEnabled, setCardEnabled] = useState(false);
   const [cardShowBalance, setCardShowBalance] = useState(true);
@@ -378,7 +378,9 @@ export default function DashboardCardPage() {
                   <span className="text-[11px] text-zinc-400">
                     Pastda BIO ismi:{" "}
                     <strong className="text-white uppercase">
-                      {(displayName || "").trim() || "CREATOR"}
+                      {(displayName ?? dashboardProfile?.displayName ?? "").trim() ||
+                        (username || dashboardProfile?.username || "").trim() ||
+                        "CREATOR"}
                     </strong>
                   </span>
                 </div>
@@ -389,8 +391,8 @@ export default function DashboardCardPage() {
                     usdUzsRate={usdUzsRate}
                     profile={{
                       id: profileId,
-                      username,
-                      displayName,
+                      username: username || dashboardProfile?.username || "",
+                      displayName: displayName ?? dashboardProfile?.displayName ?? null,
                       cardEnabled,
                       cardBalanceUzs,
                       cardTotalDonatedUzs,

@@ -18,6 +18,7 @@ import {
   Loader2,
   Flame,
   RefreshCw,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -386,6 +387,76 @@ export function UsernameExchangeChart({
   );
 }
 
+function TradingViewTonWidget({ isDark }: { isDark: boolean }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [loadError, setLoadError] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    setLoadError(false);
+    container.innerHTML = "";
+
+    const widgetDiv = document.createElement("div");
+    widgetDiv.className = "tradingview-widget-container__widget";
+    widgetDiv.style.height = "100%";
+    widgetDiv.style.width = "100%";
+
+    const script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src =
+      "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+    script.async = true;
+    script.textContent = JSON.stringify({
+      autosize: true,
+      symbol: "BINANCE:TONUSDT",
+      interval: "60",
+      timezone: "Asia/Tashkent",
+      theme: isDark ? "dark" : "light",
+      style: "1",
+      locale: "en",
+      allow_symbol_change: true,
+      calendar: false,
+      support_host: "https://www.tradingview.com",
+    });
+    script.onerror = () => setLoadError(true);
+
+    container.appendChild(widgetDiv);
+    container.appendChild(script);
+
+    return () => {
+      container.innerHTML = "";
+    };
+  }, [isDark]);
+
+  if (loadError) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
+        <p className="text-xs font-semibold text-foreground">
+          TradingView vidjeti yuklanmadi (AdBlock yoki tarmoq cheklovi bo&apos;lishi mumkin).
+        </p>
+        <a
+          href="https://www.tradingview.com/chart/?symbol=BINANCE%3ATONUSDT"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-600 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+        >
+          <span>TradingView&apos;da ochish</span>
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className="tradingview-widget-container h-full w-full"
+    />
+  );
+}
+
 export function LiveMarketTickerBar({
   market,
   listings,
@@ -493,19 +564,23 @@ export function LiveMarketTickerBar({
               <CandlestickChart className="h-4 w-4 text-emerald-500" />
               <span>TradingView Jonli Indeks — BINANCE:TONUSDT</span>
             </div>
-            <span className="text-[10.5px] text-text-secondary">
-              Manba: {market.source}
-            </span>
+            <div className="flex items-center gap-2.5">
+              <span className="text-[10.5px] text-text-secondary">
+                Manba: {market.source}
+              </span>
+              <a
+                href="https://www.tradingview.com/chart/?symbol=BINANCE%3ATONUSDT"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 hover:underline dark:text-emerald-400"
+              >
+                <span>TradingView</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
           </div>
-          <div className="h-[340px] w-full overflow-hidden rounded-xl border border-border/70 bg-background">
-            <iframe
-              title="TradingView TONUSDT Live Chart"
-              src={`https://s.tradingview.com/widgetembed/?frameElementId=tv_ton_widget&symbol=BINANCE%3ATONUSDT&interval=60&hidesidetoolbar=1&symboledit=1&saveimage=0&toolbarbg=f1f3f6&studies=%5B%5D&theme=${
-                isDark ? "dark" : "light"
-              }&style=1&timezone=Asia%2FTashkent&withdateranges=1`}
-              className="h-full w-full border-0"
-              loading="lazy"
-            />
+          <div className="h-[360px] w-full overflow-hidden rounded-xl border border-border/70 bg-background">
+            <TradingViewTonWidget isDark={isDark} />
           </div>
         </Card>
       )}

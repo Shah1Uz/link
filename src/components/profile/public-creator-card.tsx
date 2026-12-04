@@ -152,8 +152,11 @@ export function PublicCreatorCard({
 
   const serialCode = useMemo(() => getPublicCardSerial(profile.id), [profile.id]);
 
-  // User strictly requested: BIO displayName at bottom, NOT username
-  const holderName = (profile.displayName || "").trim() || "CREATOR";
+  // Show BIO displayName at bottom; fallback to username if displayName is empty
+  const holderName =
+    (profile.displayName || "").trim() ||
+    (profile.username || "").trim() ||
+    "CREATOR";
   const showBalance = profile.cardShowBalance !== false;
   const formattedUzs = balanceUzs.toLocaleString("ru-RU");
   const usdApprox = (balanceUzs / Math.max(1000, usdUzsRate)).toFixed(2);
