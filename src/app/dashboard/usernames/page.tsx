@@ -29,6 +29,13 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { useDashboard } from "@/context/dashboard-context";
+import {
+  ChangeBadge,
+  LiveMarketTickerBar,
+  MiniPriceSparkline,
+  UsernameExchangeChart,
+  type PublicMarketSummary,
+} from "@/components/marketplace/username-exchange-chart";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -37,6 +44,14 @@ interface ListingItem {
   username: string;
   price: number;
   priceUzs: number;
+  basePrice?: number;
+  basePriceUzs?: number;
+  change24hPct?: number;
+  cryptoImpactPct?: number;
+  demandImpactPct?: number;
+  categoryVelocityPct?: number;
+  views24h?: number;
+  sparkline?: number[];
   tier: string;
   category: string;
   isFeatured: boolean;
@@ -152,6 +167,7 @@ export default function UsernameStorePage() {
   const { profile, subscriptionTier, updateProfile, refreshData } = useDashboard();
 
   const [listings, setListings] = useState<ListingItem[]>([]);
+  const [market, setMarket] = useState<PublicMarketSummary | null>(null);
   const [p2pAuctions, setP2PAuctions] = useState<P2PAuctionItem[]>([]);
   const [myAuctions, setMyAuctions] = useState<P2PAuctionItem[]>([]);
   const [portfolio, setPortfolio] = useState<HandlePortfolio | null>(null);
@@ -173,6 +189,12 @@ export default function UsernameStorePage() {
     username: string;
     price: number;
     priceUzs: number;
+    basePrice?: number;
+    change24hPct?: number;
+    cryptoImpactPct?: number;
+    demandImpactPct?: number;
+    categoryVelocityPct?: number;
+    views24h?: number;
     tier: string;
     notes?: string | null;
   } | null>(null);
@@ -201,6 +223,7 @@ export default function UsernameStorePage() {
       if (!res.ok) throw new Error("Failed");
       const data = await res.json();
       setListings(data.listings || []);
+      if (data.market) setMarket(data.market);
       setP2PAuctions(data.p2pAuctions || []);
       setMyAuctions(data.myAuctions || []);
       setPortfolio(data.portfolio || null);
@@ -240,7 +263,7 @@ export default function UsernameStorePage() {
             }
             window.history.replaceState({}, "", "/dashboard/usernames");
           })
-          .catch(() => {});
+          .catch(() => { });
       } else if (sessionId) {
         fetch(`/api/usernames/purchase?session_id=${encodeURIComponent(sessionId)}`)
           .then((r) => r.json())
@@ -252,7 +275,7 @@ export default function UsernameStorePage() {
               window.history.replaceState({}, "", "/dashboard/usernames");
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       } else if (auctionParam && data?.p2pAuctions) {
         const found = data.p2pAuctions.find((a: P2PAuctionItem) => a.id === auctionParam);
         if (found) {
@@ -274,12 +297,17 @@ export default function UsernameStorePage() {
                 username: buyParam,
                 price: cData.price,
                 priceUzs: cData.priceUzs,
+                basePrice: cData.basePrice,
+                change24hPct: cData.change24hPct,
+                cryptoImpactPct: cData.cryptoImpactPct,
+                demandImpactPct: cData.demandImpactPct,
+                views24h: cData.views24h,
                 tier: cData.tier || "RARE",
                 notes: cData.message,
               });
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       }
     });
   }, [loadStore, refreshData]);
@@ -693,7 +721,7 @@ export default function UsernameStorePage() {
                 {handle.activeAuction ? (
                   <div className="flex flex-wrap gap-1.5">
                     {handle.activeAuction.bidsCount === 0 &&
-                    handle.activeAuction.status === "ACTIVE" ? (
+                      handle.activeAuction.status === "ACTIVE" ? (
                       <Button
                         size="sm"
                         variant="outline"
@@ -879,6 +907,11 @@ export default function UsernameStorePage() {
                         username: customQuery.trim().toLowerCase(),
                         price: customCheck.price,
                         priceUzs: customCheck.priceUzs,
+                        basePrice: customCheck.basePrice,
+                        change24hPct: customCheck.change24hPct,
+                        cryptoImpactPct: customCheck.cryptoImpactPct,
+                        demandImpactPct: customCheck.demandImpactPct,
+                        views24h: customCheck.views24h,
                         tier: customCheck.tier || "RARE",
                       })
                     }
@@ -930,6 +963,20 @@ export default function UsernameStorePage() {
             </div>
           )}
         </Card>
+
+        {/* Live Market Ticker + TradingView Switch */}
+        <LiveMarketTickerBar
+          market={market}
+          listings={listings}
+          onSelectUsername={(uname) => {
+            const found = listings.find((l) => l.username === uname);
+            if (found) {
+              setBuyTarget(found);
+              setActiveTab("store");
+            }
+          }}
+          onRefresh={() => void loadStore()}
+        />
 
         {/* Marketplace Navigation Tabs */}
         <div className="flex flex-wrap items-center gap-2">
@@ -1123,6 +1170,7 @@ export default function UsernameStorePage() {
                           >
                             {item.tier}
                           </span>
+                          <ChangeBadge pct={item.change24hPct} compact />
                         </div>
                         <Link
                           href={`/${item.username}`}
@@ -1135,11 +1183,17 @@ export default function UsernameStorePage() {
                           <ExternalLink className="h-2.5 w-2.5" />
                         </Link>
                       </div>
-                      {item.isFeatured && (
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500">
-                          <Zap className="h-3.5 w-3.5 fill-current" />
-                        </span>
-                      )}
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        {item.isFeatured && (
+                          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500">
+                            <Zap className="h-3 w-3 fill-current" />
+                          </span>
+                        )}
+                        <MiniPriceSparkline
+                          values={item.sparkline}
+                          changePct={item.change24hPct}
+                        />
+                      </div>
                     </div>
                     {item.notes && (
                       <p className="line-clamp-2 text-xs text-text-secondary">{item.notes}</p>
@@ -1148,9 +1202,16 @@ export default function UsernameStorePage() {
 
                   <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-3">
                     <div>
-                      <p className="font-heading text-lg font-extrabold tabular-nums leading-none text-foreground">
-                        ${item.price}
-                      </p>
+                      <div className="flex items-baseline gap-1.5">
+                        <p className="font-heading text-lg font-extrabold tabular-nums leading-none text-foreground">
+                          ${item.price}
+                        </p>
+                        {item.basePrice !== undefined && item.basePrice !== item.price && (
+                          <span className="font-mono text-[11px] text-text-secondary line-through tabular-nums">
+                            ${item.basePrice}
+                          </span>
+                        )}
+                      </div>
                       <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-text-secondary">
                         {formatUzs(item.priceUzs)}
                       </p>
@@ -1164,7 +1225,7 @@ export default function UsernameStorePage() {
                       }}
                       className="min-h-[44px] rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
                     >
-                      Sotib olish
+                      Grafik &amp; Olish
                     </Button>
                   </div>
                 </Card>
@@ -1338,18 +1399,21 @@ export default function UsernameStorePage() {
         >
           <Card
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md space-y-4 border border-border p-5 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto border border-border p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span
-                  className={cn(
-                    "inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase",
-                    TIER_STYLES[buyTarget.tier] || TIER_STYLES.RARE
-                  )}
-                >
-                  {buyTarget.tier} USERNAME
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase",
+                      TIER_STYLES[buyTarget.tier] || TIER_STYLES.RARE
+                    )}
+                  >
+                    {buyTarget.tier} USERNAME
+                  </span>
+                  <ChangeBadge pct={buyTarget.change24hPct} compact />
+                </div>
                 <h3 className="mt-2 font-mono text-2xl font-extrabold text-foreground">
                   @{buyTarget.username}
                 </h3>
@@ -1364,9 +1428,15 @@ export default function UsernameStorePage() {
               </button>
             </div>
 
+            <UsernameExchangeChart
+              username={buyTarget.username}
+              initialQuote={buyTarget}
+              usdUzsRate={market?.usdUzsRate || 12800}
+            />
+
             <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
               <div className="flex items-baseline justify-between">
-                <span className="text-xs font-semibold text-text-secondary">Bir martalik narx:</span>
+                <span className="text-xs font-semibold text-text-secondary">Jonli birja narxi:</span>
                 <div className="text-right">
                   <span className="font-heading text-2xl font-extrabold tabular-nums text-foreground">
                     ${buyTarget.price}
@@ -1377,7 +1447,7 @@ export default function UsernameStorePage() {
                 </div>
               </div>
               <p className="mt-2 text-[11px] text-text-secondary">
-                Xariddan so&apos;ng @{buyTarget.username} qo&apos;shimcha slotingizga qo&apos;shiladi va xohlasangiz asosiy manzilga almashtirishingiz yoki P2P auksionda sotishingiz mumkin.
+                To&apos;lovga o&apos;tganda narx 10 daqiqaga qotiriladi. Xariddan so&apos;ng @{buyTarget.username} qo&apos;shimcha slotingizga qo&apos;shiladi va xohlasangiz asosiy manzilga almashtirishingiz yoki P2P auksionda sotishingiz mumkin.
               </p>
             </div>
 

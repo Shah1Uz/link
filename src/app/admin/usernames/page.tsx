@@ -15,6 +15,8 @@ import {
   Loader2,
   ExternalLink,
   Gavel,
+  Activity,
+  RefreshCw,
 } from "lucide-react";
 import { AdminHeader } from "@/components/layout/admin-header";
 import { Card } from "@/components/ui/card";
@@ -22,6 +24,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { ChangeBadge, type PublicMarketSummary } from "@/components/marketplace/username-exchange-chart";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -30,6 +34,10 @@ interface ListingItem {
   username: string;
   price: number;
   priceUzs: number | null;
+  livePrice?: number;
+  livePriceUzs?: number;
+  change24hPct?: number;
+  demandImpactPct?: number;
   tier: string;
   category: string;
   status: string;
@@ -122,6 +130,14 @@ export default function AdminUsernamesPage() {
   const [assignPrice, setAssignPrice] = useState("15");
   const [isAssigning, setIsAssigning] = useState(false);
 
+  // Hybrid Exchange Controls
+  const [market, setMarket] = useState<PublicMarketSummary | null>(null);
+  const [exDynamic, setExDynamic] = useState(true);
+  const [exMode, setExMode] = useState("HYBRID");
+  const [exBaseRateUzs, setExBaseRateUzs] = useState("12800");
+  const [exSensitivity, setExSensitivity] = useState("1.0");
+  const [isSavingExchange, setIsSavingExchange] = useState(false);
+
   const loadData = async () => {
     try {
       setLoading(true);
@@ -132,6 +148,15 @@ export default function AdminUsernamesPage() {
       setOrders(data.orders || []);
       setP2PAuctions(data.p2pAuctions || []);
       if (data.metrics) setMetrics(data.metrics);
+      if (data.market) {
+        setMarket(data.market);
+        if (data.market.config) {
+          setExDynamic(Boolean(data.market.config.dynamicPricing));
+          setExMode(data.market.config.mode || "HYBRID");
+          setExBaseRateUzs(String(data.market.config.baseRateUzs || 12800));
+          setExSensitivity(String(data.market.config.sensitivity ?? 1.0));
+        }
+      }
     } catch {
       toast.error("Username do'koni ma'lumotlarini yuklab bo'lmadi");
     } finally {
@@ -302,6 +327,35 @@ export default function AdminUsernamesPage() {
     }
   };
 
+  const handleSaveExchangeConfig = async (forceRefresh = false) => {
+    setIsSavingExchange(true);
+    try {
+      const res = await fetch("/api/admin/usernames", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: forceRefresh ? "REFRESH_MARKET" : "UPDATE_EXCHANGE_CONFIG",
+          dynamicPricing: exDynamic,
+          mode: exMode,
+          baseRateUzs: Number(exBaseRateUzs || 12800),
+          sensitivity: Number(exSensitivity || 1.0),
+          forceRefresh,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Xatolik");
+      if (json.market) setMarket(json.market);
+      toast.success(
+        forceRefresh ? "TON/USD va CBU kursi yangilandi!" : "Gibrid birja sozlamalari saqlandi!"
+      );
+      await loadData();
+    } catch (err: any) {
+      toast.error(err.message || "Saqlab bo'lmadi");
+    } finally {
+      setIsSavingExchange(false);
+    }
+  };
+
   const filteredListings = useMemo(() => {
     const q = search.trim().toLowerCase();
     return listings.filter(
@@ -378,6 +432,99 @@ export default function AdminUsernamesPage() {
             </p>
           </Card>
         </div>
+
+        {/* Hybrid Exchange Controls */}
+        <Card className="border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.05] via-card to-card p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
+                <Activity className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="font-heading text-sm font-bold text-foreground">
+                  Gibrid Birja (TON/USD + Talab Dinamik Narxlash)
+                </h2>
+                <p className="text-[11px] text-text-secondary">
+                  {market
+                    ? `TON: $${market.tonUsd.toFixed(2)} (${market.tonChange24hPct >= 0 ? "+" : ""}${market.tonChange24hPct.toFixed(1)}%) · USD/UZS: ${market.usdUzsRate.toLocaleString("ru-RU")} so'm · Manba: ${market.source}`
+                    : "Bozor ma'lumotlari yuklanmoqda..."}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 rounded-xl border border-border/80 bg-background px-3 py-1.5">
+                <span className="text-xs font-semibold text-foreground">Dinamik narx</span>
+                <Switch checked={exDynamic} onCheckedChange={setExDynamic} />
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isSavingExchange}
+                onClick={() => handleSaveExchangeConfig(true)}
+                className="h-9 gap-1.5 rounded-xl text-xs font-bold"
+              >
+                <RefreshCw className={cn("h-3.5 w-3.5", isSavingExchange && "animate-spin")} />
+                <span>Kursni yangilash</span>
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <div className="space-y-1">
+              <Label className="text-xs">Birja rejimi</Label>
+              <select
+                value={exMode}
+                onChange={(e) => setExMode(e.target.value)}
+                className="h-10 w-full rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground"
+              >
+                <option value="HYBRID">HYBRID (TON + Talab)</option>
+                <option value="CRYPTO_ONLY">CRYPTO_ONLY (TON + UZS)</option>
+                <option value="DEMAND_ONLY">DEMAND_ONLY (Faqat talab)</option>
+                <option value="FIXED">FIXED (Qat&apos;iy narx)</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs">Zaxira USD/UZS kursi</Label>
+              <Input
+                type="number"
+                min={9000}
+                max={30000}
+                step={50}
+                value={exBaseRateUzs}
+                onChange={(e) => setExBaseRateUzs(e.target.value)}
+                className="h-10 font-mono text-xs tabular-nums"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs">Tebranish koeffitsienti</Label>
+              <select
+                value={exSensitivity}
+                onChange={(e) => setExSensitivity(e.target.value)}
+                className="h-10 w-full rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground"
+              >
+                <option value="0.5">0.5x (Yumshoq)</option>
+                <option value="1">1.0x (Standart)</option>
+                <option value="1.5">1.5x (Faol)</option>
+                <option value="2">2.0x (Yuqori)</option>
+              </select>
+            </div>
+
+            <div className="flex items-end">
+              <Button
+                type="button"
+                disabled={isSavingExchange}
+                onClick={() => handleSaveExchangeConfig(false)}
+                className="h-10 w-full rounded-xl bg-emerald-500 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
+              >
+                {isSavingExchange ? <Loader2 className="h-4 w-4 animate-spin" /> : "Birjani saqlash"}
+              </Button>
+            </div>
+          </div>
+        </Card>
 
         {/* Forms Grid: Add Rare Username + Direct Assign */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
@@ -826,11 +973,19 @@ export default function AdminUsernamesPage() {
 
                 <div className="flex items-center justify-between border-t border-border/70 pt-3">
                   <div>
-                    <span className="font-heading text-base font-extrabold tabular-nums text-foreground">
-                      ${item.price}
-                    </span>
-                    <span className="ml-1.5 text-[11px] tabular-nums text-text-secondary">
-                      ({((item.priceUzs ?? item.price * 12800) / 1000).toFixed(0)}k so&apos;m)
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-heading text-base font-extrabold tabular-nums text-foreground">
+                        ${item.livePrice ?? item.price}
+                      </span>
+                      {item.livePrice !== undefined && item.livePrice !== item.price && (
+                        <span className="font-mono text-[11px] text-text-secondary line-through">
+                          ${item.price}
+                        </span>
+                      )}
+                      <ChangeBadge pct={item.change24hPct} compact />
+                    </div>
+                    <span className="text-[11px] tabular-nums text-text-secondary">
+                      {(((item.livePriceUzs ?? item.priceUzs ?? item.price * 12800)) / 1000).toFixed(0)}k so&apos;m
                     </span>
                   </div>
 

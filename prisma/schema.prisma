@@ -462,10 +462,14 @@ model PlatformSettings {
   announcementText    String?
   announcementActive  Boolean  @default(false)
   proMonthlyPriceUzs  Int      @default(12800)
-  proYearlyPriceUzs   Int?
-  proDiscountPercent  Int      @default(0)
-  proDiscountLabel    String?
-  updatedAt           DateTime @updatedAt
+  proYearlyPriceUzs      Int?
+  proDiscountPercent     Int      @default(0)
+  proDiscountLabel       String?
+  usernameDynamicPricing Boolean  @default(true)
+  usernameMarketMode     String   @default("HYBRID")
+  usernameBaseRateUzs    Int      @default(12800)
+  usernameSensitivity    Float    @default(1.0)
+  updatedAt              DateTime @updatedAt
 }
 
 // ==========================================
@@ -1028,22 +1032,25 @@ model ContactInquiry {
 // ==========================================
 
 model PremiumUsername {
-  id          String                 @id @default(cuid())
-  username    String                 @unique
-  price       Float                  @default(15)
-  priceUzs    Int?
-  tier        String                 @default("RARE") // LEGENDARY, VIP, RARE, SHORT
-  category    String                 @default("BRAND") // SHORT, NUMERIC, REPEATING, BRAND
-  status      String                 @default("AVAILABLE") // AVAILABLE, RESERVED, SOLD
-  isFeatured  Boolean                @default(false)
-  notes       String?
-  ownerId     String?
-  owner       User?                  @relation("PremiumUsernameOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  purchasedAt DateTime?
-  createdAt   DateTime               @default(now())
-  updatedAt   DateTime               @updatedAt
+  id           String                 @id @default(cuid())
+  username     String                 @unique
+  price        Float                  @default(15)
+  priceUzs     Int?
+  tier         String                 @default("RARE") // LEGENDARY, VIP, RARE, SHORT
+  category     String                 @default("BRAND") // SHORT, NUMERIC, REPEATING, BRAND
+  status       String                 @default("AVAILABLE") // AVAILABLE, RESERVED, SOLD
+  isFeatured   Boolean                @default(false)
+  notes        String?
+  demandScore  Float                  @default(0)
+  views24h     Int                    @default(0)
+  lastDemandAt DateTime?
+  ownerId      String?
+  owner        User?                  @relation("PremiumUsernameOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  purchasedAt  DateTime?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
 
-  orders      PremiumUsernameOrder[]
+  orders       PremiumUsernameOrder[]
 
   @@index([status])
   @@index([tier])
@@ -1060,6 +1067,9 @@ model PremiumUsernameOrder {
   user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   amount            Float
   currency          String           @default("USD")
+  lockedUzsAmount   Int?
+  lockedUsdAmount   Float?
+  lockExpiresAt     DateTime?
   paymentMethod     String           @default("ORDER_REQUEST") // STRIPE, ORDER_REQUEST
   status            String           @default("PENDING") // PENDING, COMPLETED, REJECTED, CANCELLED
   stripeSessionId   String?          @unique
@@ -1220,5 +1230,35 @@ model UsernameBid {
   @@index([auctionId, amountUzs])
   @@index([bidderId])
 }
+
+// ==========================================
+// 18. HYBRID USERNAME EXCHANGE DOMAIN
+// ==========================================
+
+model MarketSnapshot {
+  id               String   @id @default("default")
+  symbol           String   @unique
+  priceUsd         Float
+  baseReferenceUsd Float
+  change24hPercent Float    @default(0)
+  uzsPerUsd        Int      @default(12800)
+  sparklineJson    String?
+  source           String   @default("FALLBACK")
+  fetchedAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model UsernamePriceTick {
+  id               String   @id @default(cuid())
+  username         String
+  priceUsd         Float
+  priceUzs         Int
+  tonPriceUsd      Float?
+  demandMultiplier Float    @default(1)
+  recordedAt       DateTime @default(now())
+
+  @@index([username, recordedAt])
+}
+
 
 

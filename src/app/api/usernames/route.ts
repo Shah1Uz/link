@@ -8,6 +8,11 @@ import {
   finalizeExpiredAuctions,
   getUserHandlePortfolio,
 } from "@/lib/username-handles";
+import {
+  computeDynamicPriceQuote,
+  getLiveExchangeMarket,
+  getP2PVelocityBonusPct,
+} from "@/lib/username-exchange";
 
 export async function GET(request: NextRequest) {
   try {
@@ -29,6 +34,8 @@ export async function GET(request: NextRequest) {
       userOrders,
       myAuctions,
       portfolio,
+      market,
+      velocityPct,
     ] = await Promise.all([
       prisma.premiumUsername.findMany({
         orderBy: [{ isFeatured: "desc" }, { price: "desc" }, { createdAt: "desc" }],
@@ -98,6 +105,8 @@ export async function GET(request: NextRequest) {
           })
         : Promise.resolve([]),
       user ? getUserHandlePortfolio(user.id) : Promise.resolve(null),
+      getLiveExchangeMarket(),
+      getP2PVelocityBonusPct(),
     ]);
 
     const takenProfileMap = new Map(takenProfiles.map((p) => [p.username.toLowerCase(), p.userId]));
@@ -116,17 +125,28 @@ export async function GET(request: NextRequest) {
         if (tier && tier !== "ALL" && item.tier !== tier) return false;
         return true;
       })
-      .map((item) => ({
-        id: item.id,
-        username: item.username,
-        price: item.price,
-        priceUzs: item.priceUzs ?? usdToUzs(item.price),
-        tier: item.tier,
-        category: item.category,
-        isFeatured: item.isFeatured,
-        notes: item.notes,
-        status: item.status,
-      }));
+      .map((item) => {
+        const quote = computeDynamicPriceQuote(item, market, velocityPct);
+        return {
+          id: item.id,
+          username: item.username,
+          price: quote.livePriceUsd,
+          priceUzs: quote.livePriceUzs,
+          basePrice: quote.basePriceUsd,
+          basePriceUzs: quote.basePriceUzs,
+          change24hPct: quote.change24hPct,
+          cryptoImpactPct: quote.cryptoImpactPct,
+          demandImpactPct: quote.demandImpactPct,
+          categoryVelocityPct: quote.categoryVelocityPct,
+          views24h: quote.views24h,
+          sparkline: quote.sparkline,
+          tier: item.tier,
+          category: item.category,
+          isFeatured: item.isFeatured,
+          notes: item.notes,
+          status: item.status,
+        };
+      });
 
     const soldShowcase = allListings
       .filter((item) => item.status === "SOLD")
@@ -161,6 +181,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       currentUserId: user?.id || null,
       listings: availableListings,
+      market: {
+        tonUsd: market.tonUsd,
+        tonChange24hPct: market.tonChange24hPct,
+        btcUsd: market.btcUsd,
+        btcChange24hPct: market.btcChange24hPct,
+        usdUzsRate: market.usdUzsRate,
+        cryptoFactorPct: market.cryptoFactorPct,
+        velocityPct,
+        source: market.source,
+        fetchedAt: market.fetchedAt,
+        config: market.config,
+      },
       p2pAuctions: activeAuctions,
       myAuctions,
       portfolio,

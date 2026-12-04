@@ -21,7 +21,9 @@ export async function GET(request: NextRequest) {
     }
 
     const user = await getAuthenticatedUser().catch(() => null);
-    const status = await checkUsernameMarketplaceStatus(username, user?.id || null);
+    const status = await checkUsernameMarketplaceStatus(username, user?.id || null, {
+      trackDemand: true,
+    });
 
     return NextResponse.json(status);
   } catch (error) {

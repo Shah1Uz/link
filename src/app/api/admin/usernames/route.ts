@@ -10,6 +10,11 @@ import {
   finalizeExpiredAuctions,
   settleUsernameAuctionTransfer,
 } from "@/lib/username-handles";
+import {
+  computeDynamicPriceQuote,
+  getLiveExchangeMarket,
+  getP2PVelocityBonusPct,
+} from "@/lib/username-exchange";
 import { usernameRegex, isReservedUsername } from "@/lib/validations";
 
 export async function GET() {
@@ -22,7 +27,7 @@ export async function GET() {
     await ensureStarterShowcaseUsernames();
     await finalizeExpiredAuctions();
 
-    const [listings, orders, p2pAuctions] = await Promise.all([
+    const [listings, orders, p2pAuctions, market, velocityPct] = await Promise.all([
       prisma.premiumUsername.findMany({
         orderBy: [{ status: "asc" }, { isFeatured: "desc" }, { price: "desc" }, { createdAt: "desc" }],
         include: {
@@ -73,7 +78,20 @@ export async function GET() {
           _count: { select: { bids: true } },
         },
       }),
+      getLiveExchangeMarket(),
+      getP2PVelocityBonusPct(),
     ]);
+
+    const enrichedListings = listings.map((item) => {
+      const quote = computeDynamicPriceQuote(item, market, velocityPct);
+      return {
+        ...item,
+        livePrice: quote.livePriceUsd,
+        livePriceUzs: quote.livePriceUzs,
+        change24hPct: quote.change24hPct,
+        demandImpactPct: quote.demandImpactPct,
+      };
+    });
 
     const availableCount = listings.filter((l) => l.status === "AVAILABLE").length;
     const soldCount = listings.filter((l) => l.status === "SOLD").length;
@@ -87,9 +105,21 @@ export async function GET() {
       .reduce((sum, o) => sum + Number(o.amount || 0), 0);
 
     return NextResponse.json({
-      listings,
+      listings: enrichedListings,
       orders,
       p2pAuctions,
+      market: {
+        tonUsd: market.tonUsd,
+        tonChange24hPct: market.tonChange24hPct,
+        btcUsd: market.btcUsd,
+        btcChange24hPct: market.btcChange24hPct,
+        usdUzsRate: market.usdUzsRate,
+        cryptoFactorPct: market.cryptoFactorPct,
+        velocityPct,
+        source: market.source,
+        fetchedAt: market.fetchedAt,
+        config: market.config,
+      },
       metrics: {
         totalListings: listings.length,
         availableCount,
@@ -119,6 +149,83 @@ export async function POST(request: NextRequest) {
     if (action === "SEED") {
       await ensureStarterShowcaseUsernames();
       return NextResponse.json({ success: true });
+    }
+
+    if (action === "REFRESH_MARKET") {
+      const market = await getLiveExchangeMarket({ forceRefresh: true });
+      const velocityPct = await getP2PVelocityBonusPct();
+      return NextResponse.json({
+        success: true,
+        market: {
+          tonUsd: market.tonUsd,
+          tonChange24hPct: market.tonChange24hPct,
+          btcUsd: market.btcUsd,
+          btcChange24hPct: market.btcChange24hPct,
+          usdUzsRate: market.usdUzsRate,
+          cryptoFactorPct: market.cryptoFactorPct,
+          velocityPct,
+          source: market.source,
+          fetchedAt: market.fetchedAt,
+          config: market.config,
+        },
+      });
+    }
+
+    if (action === "UPDATE_EXCHANGE_CONFIG") {
+      const dynamicPricing = body.dynamicPricing !== undefined ? Boolean(body.dynamicPricing) : true;
+      const modeRaw = String(body.mode || "HYBRID").toUpperCase();
+      const mode = ["HYBRID", "CRYPTO_ONLY", "DEMAND_ONLY", "FIXED"].includes(modeRaw)
+        ? modeRaw
+        : "HYBRID";
+      const baseRateUzs = Math.max(9000, Math.min(30000, Number(body.baseRateUzs || 12800)));
+      const sensitivity = Math.max(0.25, Math.min(2.5, Number(body.sensitivity ?? 1.0)));
+
+      await prisma.platformSettings.upsert({
+        where: { id: "default" },
+        update: {
+          usernameDynamicPricing: dynamicPricing,
+          usernameMarketMode: mode,
+          usernameBaseRateUzs: Math.round(baseRateUzs),
+          usernameSensitivity: sensitivity,
+        },
+        create: {
+          id: "default",
+          usernameDynamicPricing: dynamicPricing,
+          usernameMarketMode: mode,
+          usernameBaseRateUzs: Math.round(baseRateUzs),
+          usernameSensitivity: sensitivity,
+        },
+      });
+
+      await prisma.adminAuditLog.create({
+        data: {
+          adminId: admin.id,
+          adminEmail: admin.email,
+          action: "USERNAME_EXCHANGE_CONFIG_UPDATED",
+          targetResource: "PLATFORM_SETTINGS",
+          targetId: "default",
+          details: JSON.stringify({ dynamicPricing, mode, baseRateUzs, sensitivity }),
+        },
+      });
+
+      const market = await getLiveExchangeMarket({ forceRefresh: Boolean(body.forceRefresh) });
+      const velocityPct = await getP2PVelocityBonusPct();
+
+      return NextResponse.json({
+        success: true,
+        market: {
+          tonUsd: market.tonUsd,
+          tonChange24hPct: market.tonChange24hPct,
+          btcUsd: market.btcUsd,
+          btcChange24hPct: market.btcChange24hPct,
+          usdUzsRate: market.usdUzsRate,
+          cryptoFactorPct: market.cryptoFactorPct,
+          velocityPct,
+          source: market.source,
+          fetchedAt: market.fetchedAt,
+          config: market.config,
+        },
+      });
     }
 
     const cleanUsername = (body.username || "").trim().toLowerCase();

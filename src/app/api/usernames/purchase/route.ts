@@ -12,6 +12,7 @@ import {
   assertCanAcquireExtraSlot,
   swapPrimaryWithExtraHandle,
 } from "@/lib/username-handles";
+import { recordPriceSnapshotTick } from "@/lib/username-exchange";
 
 function resolveRequestOrigin(req: NextRequest): string {
   const originHeader = req.headers.get("origin");
@@ -185,14 +186,16 @@ export async function POST(request: NextRequest) {
       await assertCanAcquireExtraSlot(user.id);
     }
 
-    // 2. Paid Rare Username Purchase / Order flow
+    // 2. Paid Rare Username Purchase / Order flow (preserve base anchor if listing created from AUTO)
+    const baseUsd = status.basePrice ?? status.price;
+    const baseUzs = status.basePriceUzs ?? usdToUzs(baseUsd);
     const listing = await prisma.premiumUsername.upsert({
       where: { username: cleanUsername },
       update: {},
       create: {
         username: cleanUsername,
-        price: status.price,
-        priceUzs: status.priceUzs || usdToUzs(status.price),
+        price: baseUsd,
+        priceUzs: baseUzs,
         tier: (status.tier as string) || "RARE",
         category: (status.category as string) || "BRAND",
         status: "AVAILABLE",
@@ -203,6 +206,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Bu username allaqachon band qilingan" }, { status: 400 });
     }
 
+    // Lock authoritative hybrid exchange quote for 10 minutes across checkout gateways
+    const lockedUsdAmount = status.price;
+    const lockedUzsAmount = status.priceUzs || usdToUzs(status.price);
+    const lockExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    void recordPriceSnapshotTick({
+      username: cleanUsername,
+      priceUsd: lockedUsdAmount,
+      priceUzs: lockedUzsAmount,
+    });
+
     if (requestedMethod === "CLICK") {
       const clickCfg = getClickConfig();
       if (!clickCfg.configured) {
@@ -212,7 +226,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const amountUzs = listing.priceUzs ?? usdToUzs(listing.price);
+      const amountUzs = lockedUzsAmount;
       const orderNumber = `USR-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
 
       const order = await prisma.premiumUsernameOrder.create({
@@ -221,8 +235,11 @@ export async function POST(request: NextRequest) {
           username: cleanUsername,
           premiumUsernameId: listing.id,
           userId: user.id,
-          amount: listing.price,
+          amount: lockedUsdAmount,
           currency: "UZS",
+          lockedUzsAmount,
+          lockedUsdAmount,
+          lockExpiresAt,
           paymentMethod: "CLICK",
           status: "PENDING",
           buyerNote: buyerNote || `Click to'lov (${amountUzs.toLocaleString("ru-RU")} so'm)`,
@@ -245,6 +262,8 @@ export async function POST(request: NextRequest) {
             kind: "USERNAME_STORE",
             orderId: order.id,
             username: cleanUsername,
+            lockedUzsAmount,
+            lockExpiresAt: lockExpiresAt.toISOString(),
           }),
         },
       });
@@ -263,6 +282,7 @@ export async function POST(request: NextRequest) {
         checkoutUrl,
         merchantTransId,
         amountUzs,
+        lockedUntil: lockExpiresAt.toISOString(),
         order,
       });
     }
@@ -278,8 +298,11 @@ export async function POST(request: NextRequest) {
           username: cleanUsername,
           premiumUsernameId: listing.id,
           userId: user.id,
-          amount: listing.price,
+          amount: lockedUsdAmount,
           currency: "USD",
+          lockedUzsAmount,
+          lockedUsdAmount,
+          lockExpiresAt,
           paymentMethod: "STRIPE",
           status: "PENDING",
           buyerNote,
@@ -300,7 +323,7 @@ export async function POST(request: NextRequest) {
                 name: `BioSpace Noyob Username: @${cleanUsername}`,
                 description: `${listing.tier} toifadagi umrbod noyob BioSpace manzili (${listing.category})`,
               },
-              unit_amount: Math.round(listing.price * 100),
+              unit_amount: Math.round(lockedUsdAmount * 100),
             },
             quantity: 1,
           },
@@ -312,6 +335,7 @@ export async function POST(request: NextRequest) {
           userId: user.id,
           username: cleanUsername,
           premiumUsernameId: listing.id,
+          lockedUsdAmount: String(lockedUsdAmount),
         },
         success_url: `${origin}${returnPath}?session_id={CHECKOUT_SESSION_ID}&status=success`,
         cancel_url: `${origin}${returnPath}?status=cancelled`,
@@ -326,6 +350,7 @@ export async function POST(request: NextRequest) {
         success: true,
         mode: "STRIPE",
         checkoutUrl: session.url,
+        lockedUntil: lockExpiresAt.toISOString(),
         order,
       });
     }
@@ -342,7 +367,10 @@ export async function POST(request: NextRequest) {
       const updated = await prisma.premiumUsernameOrder.update({
         where: { id: existingPending.id },
         data: {
-          amount: listing.price,
+          amount: lockedUsdAmount,
+          lockedUzsAmount,
+          lockedUsdAmount,
+          lockExpiresAt,
           buyerNote: buyerNote || existingPending.buyerNote,
         },
       });
@@ -350,6 +378,7 @@ export async function POST(request: NextRequest) {
         success: true,
         mode: "ORDER_REQUEST",
         alreadyPending: true,
+        lockedUntil: lockExpiresAt.toISOString(),
         order: updated,
         stripeConfigured: isStripeConfigured(),
         message: `Buyurtmangiz (#${updated.orderNumber}) allaqachon navbatda — admin tasdiqlashini kutyapti.`,
@@ -363,8 +392,11 @@ export async function POST(request: NextRequest) {
         username: cleanUsername,
         premiumUsernameId: listing.id,
         userId: user.id,
-        amount: listing.price,
+        amount: lockedUsdAmount,
         currency: "USD",
+        lockedUzsAmount,
+        lockedUsdAmount,
+        lockExpiresAt,
         paymentMethod: "ORDER_REQUEST",
         status: "PENDING",
         buyerNote,

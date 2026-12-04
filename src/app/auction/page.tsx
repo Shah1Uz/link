@@ -4,6 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { ensureStarterShowcaseUsernames, usdToUzs } from "@/lib/premium-usernames";
 import { finalizeExpiredAuctions } from "@/lib/username-handles";
+import {
+  computeDynamicPriceQuote,
+  getLiveExchangeMarket,
+  getP2PVelocityBonusPct,
+} from "@/lib/username-exchange";
 import { getClickConfig } from "@/lib/click";
 import { isStripeConfigured } from "@/lib/store/payment";
 import { getSiteBaseUrl, serializeJsonLd } from "@/lib/seo";
@@ -38,45 +43,48 @@ export default async function PublicAuctionPage() {
 
   const user = await getAuthenticatedUser().catch(() => null);
 
-  const [allListings, takenProfiles, takenHandles, activeAuctions] = await Promise.all([
-    prisma.premiumUsername.findMany({
-      orderBy: [{ isFeatured: "desc" }, { price: "desc" }, { createdAt: "desc" }],
-    }),
-    prisma.profile.findMany({
-      select: { username: true },
-    }),
-    prisma.userHandle.findMany({
-      select: { username: true },
-    }),
-    prisma.usernameAuction.findMany({
-      where: { status: "ACTIVE" },
-      orderBy: [{ endsAt: "asc" }, { currentBidUzs: "desc" }],
-      take: 60,
-      include: {
-        seller: {
-          select: {
-            id: true,
-            name: true,
-            profile: { select: { username: true, displayName: true, verified: true } },
+  const [allListings, takenProfiles, takenHandles, activeAuctions, market, velocityPct] =
+    await Promise.all([
+      prisma.premiumUsername.findMany({
+        orderBy: [{ isFeatured: "desc" }, { price: "desc" }, { createdAt: "desc" }],
+      }),
+      prisma.profile.findMany({
+        select: { username: true },
+      }),
+      prisma.userHandle.findMany({
+        select: { username: true },
+      }),
+      prisma.usernameAuction.findMany({
+        where: { status: "ACTIVE" },
+        orderBy: [{ endsAt: "asc" }, { currentBidUzs: "desc" }],
+        take: 60,
+        include: {
+          seller: {
+            select: {
+              id: true,
+              name: true,
+              profile: { select: { username: true, displayName: true, verified: true } },
+            },
           },
-        },
-        handle: { select: { tier: true, source: true } },
-        _count: { select: { bids: true } },
-        bids: {
-          orderBy: { createdAt: "desc" },
-          take: 3,
-          select: {
-            id: true,
-            amountUzs: true,
-            createdAt: true,
-            bidder: {
-              select: { profile: { select: { username: true } } },
+          handle: { select: { tier: true, source: true } },
+          _count: { select: { bids: true } },
+          bids: {
+            orderBy: { createdAt: "desc" },
+            take: 3,
+            select: {
+              id: true,
+              amountUzs: true,
+              createdAt: true,
+              bidder: {
+                select: { profile: { select: { username: true } } },
+              },
             },
           },
         },
-      },
-    }),
-  ]);
+      }),
+      getLiveExchangeMarket(),
+      getP2PVelocityBonusPct(),
+    ]);
 
   const takenSet = new Set([
     ...takenProfiles.map((p) => p.username.toLowerCase()),
@@ -86,16 +94,27 @@ export default async function PublicAuctionPage() {
 
   const initialListings = allListings
     .filter((item) => item.status === "AVAILABLE" && !takenSet.has(item.username.toLowerCase()))
-    .map((item) => ({
-      id: item.id,
-      username: item.username,
-      price: item.price,
-      priceUzs: item.priceUzs ?? usdToUzs(item.price),
-      tier: item.tier,
-      category: item.category,
-      isFeatured: item.isFeatured,
-      notes: item.notes,
-    }));
+    .map((item) => {
+      const quote = computeDynamicPriceQuote(item, market, velocityPct);
+      return {
+        id: item.id,
+        username: item.username,
+        price: quote.livePriceUsd,
+        priceUzs: quote.livePriceUzs,
+        basePrice: quote.basePriceUsd,
+        basePriceUzs: quote.basePriceUzs,
+        change24hPct: quote.change24hPct,
+        cryptoImpactPct: quote.cryptoImpactPct,
+        demandImpactPct: quote.demandImpactPct,
+        categoryVelocityPct: quote.categoryVelocityPct,
+        views24h: quote.views24h,
+        sparkline: quote.sparkline,
+        tier: item.tier,
+        category: item.category,
+        isFeatured: item.isFeatured,
+        notes: item.notes,
+      };
+    });
 
   const initialSoldShowcase = allListings
     .filter((item) => item.status === "SOLD")
@@ -157,6 +176,18 @@ export default async function PublicAuctionPage() {
           initialListings={initialListings}
           initialAuctions={initialAuctions}
           initialSoldShowcase={initialSoldShowcase}
+          initialMarket={{
+            tonUsd: market.tonUsd,
+            tonChange24hPct: market.tonChange24hPct,
+            btcUsd: market.btcUsd,
+            btcChange24hPct: market.btcChange24hPct,
+            usdUzsRate: market.usdUzsRate,
+            cryptoFactorPct: market.cryptoFactorPct,
+            velocityPct,
+            source: market.source,
+            fetchedAt: market.fetchedAt,
+            config: market.config,
+          }}
           initialCurrentUserId={user?.id || null}
           initialClickConfigured={clickCfg.configured}
           initialStripeConfigured={isStripeConfigured()}

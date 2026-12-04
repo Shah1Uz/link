@@ -23,6 +23,13 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import {
+  ChangeBadge,
+  LiveMarketTickerBar,
+  MiniPriceSparkline,
+  UsernameExchangeChart,
+  type PublicMarketSummary,
+} from "@/components/marketplace/username-exchange-chart";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -31,6 +38,14 @@ export interface PublicListingItem {
   username: string;
   price: number;
   priceUzs: number;
+  basePrice?: number;
+  basePriceUzs?: number;
+  change24hPct?: number;
+  cryptoImpactPct?: number;
+  demandImpactPct?: number;
+  categoryVelocityPct?: number;
+  views24h?: number;
+  sparkline?: number[];
   tier: string;
   category: string;
   isFeatured: boolean;
@@ -77,6 +92,7 @@ interface PublicAuctionDirectoryProps {
   initialListings: PublicListingItem[];
   initialAuctions: PublicAuctionItem[];
   initialSoldShowcase: PublicSoldItem[];
+  initialMarket: PublicMarketSummary | null;
   initialCurrentUserId: string | null;
   initialClickConfigured: boolean;
   initialStripeConfigured: boolean;
@@ -117,6 +133,7 @@ export function PublicAuctionDirectory({
   initialListings,
   initialAuctions,
   initialSoldShowcase,
+  initialMarket,
   initialCurrentUserId,
   initialClickConfigured,
   initialStripeConfigured,
@@ -124,6 +141,7 @@ export function PublicAuctionDirectory({
   const [listings, setListings] = useState<PublicListingItem[]>(initialListings);
   const [auctions, setAuctions] = useState<PublicAuctionItem[]>(initialAuctions);
   const [soldShowcase, setSoldShowcase] = useState<PublicSoldItem[]>(initialSoldShowcase);
+  const [market, setMarket] = useState<PublicMarketSummary | null>(initialMarket);
   const [currentUserId, setCurrentUserId] = useState<string | null>(initialCurrentUserId);
   const [clickConfigured, setClickConfigured] = useState(initialClickConfigured);
   const [stripeConfigured, setStripeConfigured] = useState(initialStripeConfigured);
@@ -138,6 +156,12 @@ export function PublicAuctionDirectory({
     username: string;
     price: number;
     priceUzs: number;
+    basePrice?: number;
+    change24hPct?: number;
+    cryptoImpactPct?: number;
+    demandImpactPct?: number;
+    categoryVelocityPct?: number;
+    views24h?: number;
     tier: string;
     notes?: string | null;
   } | null>(null);
@@ -156,6 +180,7 @@ export function PublicAuctionDirectory({
       setListings(data.listings || []);
       setAuctions(data.p2pAuctions || []);
       setSoldShowcase(data.soldShowcase || []);
+      if (data.market) setMarket(data.market);
       setCurrentUserId(data.currentUserId || null);
       setClickConfigured(Boolean(data.clickConfigured));
       setStripeConfigured(Boolean(data.stripeConfigured));
@@ -164,6 +189,16 @@ export function PublicAuctionDirectory({
       return null;
     }
   }, []);
+
+  // Poll live hybrid exchange quotes periodically every 45s while visible
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        void refreshMarketplace();
+      }
+    }, 45_000);
+    return () => clearInterval(timer);
+  }, [refreshMarketplace]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -217,6 +252,11 @@ export function PublicAuctionDirectory({
               username: buyParam,
               price: cData.price,
               priceUzs: cData.priceUzs,
+              basePrice: cData.basePrice,
+              change24hPct: cData.change24hPct,
+              cryptoImpactPct: cData.cryptoImpactPct,
+              demandImpactPct: cData.demandImpactPct,
+              views24h: cData.views24h,
               tier: cData.tier || "RARE",
               notes: cData.message,
             });
@@ -450,6 +490,9 @@ export function PublicAuctionDirectory({
                         P2P AUKSIONDA
                       </Badge>
                     )}
+                    {customCheck.isPremium && !customCheck.inAuction && (
+                      <ChangeBadge pct={customCheck.change24hPct} compact />
+                    )}
                   </div>
                   <p className="text-xs text-text-secondary">{customCheck.message}</p>
                 </div>
@@ -475,6 +518,11 @@ export function PublicAuctionDirectory({
                           username: query.trim().toLowerCase(),
                           price: customCheck.price,
                           priceUzs: customCheck.priceUzs,
+                          basePrice: customCheck.basePrice,
+                          change24hPct: customCheck.change24hPct,
+                          cryptoImpactPct: customCheck.cryptoImpactPct,
+                          demandImpactPct: customCheck.demandImpactPct,
+                          views24h: customCheck.views24h,
                           tier: customCheck.tier || "RARE",
                           notes: customCheck.message,
                         })
@@ -513,6 +561,16 @@ export function PublicAuctionDirectory({
 
       {/* Main Content Tabs & Grids */}
       <section className="container mx-auto max-w-6xl space-y-6 px-4 sm:px-6">
+        <LiveMarketTickerBar
+          market={market}
+          listings={listings}
+          onSelectUsername={(uname) => {
+            const found = listings.find((l) => l.username === uname);
+            if (found) setBuyTarget(found);
+          }}
+          onRefresh={() => void refreshMarketplace()}
+        />
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -711,6 +769,7 @@ export function PublicAuctionDirectory({
                             >
                               {item.tier}
                             </span>
+                            <ChangeBadge pct={item.change24hPct} compact />
                           </div>
                           <Link
                             href={`/${item.username}`}
@@ -723,11 +782,17 @@ export function PublicAuctionDirectory({
                             <ExternalLink className="h-2.5 w-2.5" />
                           </Link>
                         </div>
-                        {item.isFeatured && (
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500">
-                            <Zap className="h-3.5 w-3.5 fill-current" />
-                          </span>
-                        )}
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          {item.isFeatured && (
+                            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500">
+                              <Zap className="h-3 w-3 fill-current" />
+                            </span>
+                          )}
+                          <MiniPriceSparkline
+                            values={item.sparkline}
+                            changePct={item.change24hPct}
+                          />
+                        </div>
                       </div>
                       {item.notes && (
                         <p className="line-clamp-2 text-xs text-text-secondary">{item.notes}</p>
@@ -736,9 +801,16 @@ export function PublicAuctionDirectory({
 
                     <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-3">
                       <div>
-                        <p className="font-heading text-lg font-extrabold tabular-nums leading-none text-foreground">
-                          ${item.price}
-                        </p>
+                        <div className="flex items-baseline gap-1.5">
+                          <p className="font-heading text-lg font-extrabold tabular-nums leading-none text-foreground">
+                            ${item.price}
+                          </p>
+                          {item.basePrice !== undefined && item.basePrice !== item.price && (
+                            <span className="font-mono text-[11px] text-text-secondary line-through tabular-nums">
+                              ${item.basePrice}
+                            </span>
+                          )}
+                        </div>
                         <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-text-secondary">
                           {formatUzs(item.priceUzs)}
                         </p>
@@ -752,7 +824,7 @@ export function PublicAuctionDirectory({
                         }}
                         className="min-h-[42px] rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
                       >
-                        Sotib olish
+                        Grafik &amp; Olish
                       </Button>
                     </div>
                   </Card>
@@ -797,18 +869,21 @@ export function PublicAuctionDirectory({
         >
           <Card
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md space-y-4 border border-border p-5 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto border border-border p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span
-                  className={cn(
-                    "inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase",
-                    TIER_STYLES[buyTarget.tier] || TIER_STYLES.RARE
-                  )}
-                >
-                  {buyTarget.tier} USERNAME
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase",
+                      TIER_STYLES[buyTarget.tier] || TIER_STYLES.RARE
+                    )}
+                  >
+                    {buyTarget.tier} USERNAME
+                  </span>
+                  <ChangeBadge pct={buyTarget.change24hPct} compact />
+                </div>
                 <h3 className="mt-2 font-mono text-2xl font-extrabold text-foreground">
                   @{buyTarget.username}
                 </h3>
@@ -826,9 +901,15 @@ export function PublicAuctionDirectory({
               </button>
             </div>
 
+            <UsernameExchangeChart
+              username={buyTarget.username}
+              initialQuote={buyTarget}
+              usdUzsRate={market?.usdUzsRate || 12800}
+            />
+
             <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
               <div className="flex items-baseline justify-between">
-                <span className="text-xs font-semibold text-text-secondary">Bir martalik narx:</span>
+                <span className="text-xs font-semibold text-text-secondary">Jonli birja narxi:</span>
                 <div className="text-right">
                   <span className="font-heading text-2xl font-extrabold tabular-nums text-foreground">
                     ${buyTarget.price}
@@ -840,7 +921,9 @@ export function PublicAuctionDirectory({
               </div>
               <p className="mt-2 flex items-center gap-1.5 text-[11px] text-text-secondary">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                <span>Umrbod egalik: qo&apos;shimcha slotingizga yoki asosiy profilga ulanadi.</span>
+                <span>
+                  To&apos;lov boshlanganda narx 10 daqiqaga qotiriladi (Price Lock). Umrbod egalik kafolati.
+                </span>
               </p>
             </div>
 

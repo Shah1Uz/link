@@ -1,5 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { usernameRegex, isReservedUsername } from "@/lib/validations";
+import {
+  computeDynamicPriceQuote,
+  getLiveExchangeMarket,
+  getP2PVelocityBonusPct,
+  recordPriceSnapshotTick,
+  recordUsernameDemandSignal,
+} from "@/lib/username-exchange";
 
 export const USD_TO_UZS_RATE = 12800;
 
@@ -29,6 +36,12 @@ export interface UsernameMarketplaceCheck {
   auctionId?: string | null;
   price: number;
   priceUzs: number;
+  basePrice?: number;
+  basePriceUzs?: number;
+  change24hPct?: number;
+  demandImpactPct?: number;
+  cryptoImpactPct?: number;
+  views24h?: number;
   tier: UsernameTier | string | null;
   category: UsernameCategory | string | null;
   source?: "CURATED" | "AUTO" | "FREE" | "P2P_AUCTION";
@@ -178,7 +191,8 @@ export function getAutoRareEvaluation(rawUsername: string): AutoRarityEvaluation
  */
 export async function checkUsernameMarketplaceStatus(
   rawUsername: string,
-  currentUserId?: string | null
+  currentUserId?: string | null,
+  options?: { trackDemand?: boolean }
 ): Promise<UsernameMarketplaceCheck> {
   const clean = (rawUsername || "").trim().toLowerCase();
 
@@ -381,12 +395,28 @@ export async function checkUsernameMarketplaceStatus(
       };
     }
 
+    if (options?.trackDemand) {
+      void recordUsernameDemandSignal(clean, "SEARCH");
+    }
+
+    const [market, velocityPct] = await Promise.all([
+      getLiveExchangeMarket(),
+      getP2PVelocityBonusPct(),
+    ]);
+    const quote = computeDynamicPriceQuote(dbListing, market, velocityPct);
+
     return {
       available: true,
       isPremium: true,
       ownedByUser: false,
-      price: dbListing.price,
-      priceUzs,
+      price: quote.livePriceUsd,
+      priceUzs: quote.livePriceUzs,
+      basePrice: quote.basePriceUsd,
+      basePriceUzs: quote.basePriceUzs,
+      change24hPct: quote.change24hPct,
+      demandImpactPct: quote.demandImpactPct,
+      cryptoImpactPct: quote.cryptoImpactPct,
+      views24h: quote.views24h,
       tier: dbListing.tier,
       category: dbListing.category,
       source: "CURATED",
@@ -397,12 +427,32 @@ export async function checkUsernameMarketplaceStatus(
 
   const autoEval = getAutoRareEvaluation(clean);
   if (autoEval.isPremium) {
+    const [market, velocityPct] = await Promise.all([
+      getLiveExchangeMarket(),
+      getP2PVelocityBonusPct(),
+    ]);
+    const quote = computeDynamicPriceQuote(
+      {
+        username: clean,
+        price: autoEval.price,
+        priceUzs: autoEval.priceUzs,
+        status: "AVAILABLE",
+      },
+      market,
+      velocityPct
+    );
     return {
       available: true,
       isPremium: true,
       ownedByUser: false,
-      price: autoEval.price,
-      priceUzs: autoEval.priceUzs,
+      price: quote.livePriceUsd,
+      priceUzs: quote.livePriceUzs,
+      basePrice: quote.basePriceUsd,
+      basePriceUzs: quote.basePriceUzs,
+      change24hPct: quote.change24hPct,
+      demandImpactPct: quote.demandImpactPct,
+      cryptoImpactPct: quote.cryptoImpactPct,
+      views24h: 0,
       tier: autoEval.tier,
       category: autoEval.category,
       source: "AUTO",
@@ -532,11 +582,13 @@ export async function fulfillPremiumUsernameOrder(
         status: "SOLD",
         ownerId: order.userId,
         purchasedAt: now,
+        ...(order.lockedUsdAmount ? { price: order.lockedUsdAmount } : {}),
+        ...(order.lockedUzsAmount ? { priceUzs: order.lockedUzsAmount } : {}),
       },
       create: {
         username: cleanUsername,
-        price: order.amount,
-        priceUzs: usdToUzs(order.amount),
+        price: order.lockedUsdAmount ?? order.amount,
+        priceUzs: order.lockedUzsAmount ?? usdToUzs(order.amount),
         tier: autoEval.tier || "RARE",
         category: autoEval.category || "BRAND",
         status: "SOLD",
@@ -629,6 +681,13 @@ export async function fulfillPremiumUsernameOrder(
     }
 
     return { updatedOrder, listing };
+  });
+
+  void recordUsernameDemandSignal(cleanUsername, "PURCHASE");
+  void recordPriceSnapshotTick({
+    username: cleanUsername,
+    priceUsd: result.listing.price,
+    priceUzs: result.listing.priceUzs ?? usdToUzs(result.listing.price),
   });
 
   return {
