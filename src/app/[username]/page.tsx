@@ -14,6 +14,7 @@ import {
   USD_TO_UZS_RATE,
 } from "@/lib/premium-usernames";
 import { finalizeExpiredAuctions } from "@/lib/username-handles";
+import { getLiveExchangeMarket } from "@/lib/username-exchange";
 import {
   extractSocialSameAs,
   getSiteBaseUrl,
@@ -369,7 +370,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   const safeLinks = sanitizePublicLinks(profile.links);
   const viewer = await getAuthenticatedUser().catch(() => null);
-  const [storyState, secondaryHandles] = await Promise.all([
+  const [storyState, secondaryHandles, liveMarket] = await Promise.all([
     getProfileStoryStateForViewer(profile.id, viewer?.id),
     profile.showSecondaryUsernames
       ? prisma.userHandle.findMany({
@@ -379,6 +380,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
           take: 3,
         })
       : Promise.resolve([]),
+    profile.cardEnabled ? getLiveExchangeMarket().catch(() => null) : Promise.resolve(null),
   ]);
   const sanitizedProfile = {
     ...profile,
@@ -428,6 +430,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         links={safeLinks}
         collections={profile.collections}
         products={profile.products}
+        usdUzsRate={liveMarket?.usdUzsRate}
       />
     </>
   );

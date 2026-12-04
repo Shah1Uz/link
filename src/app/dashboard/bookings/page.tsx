@@ -444,574 +444,568 @@ export default function BookingsDashboardPage() {
 
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
 
-      {/* KPI Metric Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
-        {/* Net Revenue */}
-        <Card className="card-lift border border-border/80 bg-card shadow-soft">
-          <CardContent className="p-3 sm:p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] sm:text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">
-                Booking Revenue
-              </span>
-              <div className="w-6 h-6 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <DollarSign className="w-3.5 h-3.5" />
+        {/* KPI Metric Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
+          {/* Net Revenue */}
+          <Card className="card-lift border border-border/80 bg-card shadow-soft">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] sm:text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">
+                  Booking Revenue
+                </span>
+                <div className="w-6 h-6 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <DollarSign className="w-3.5 h-3.5" />
+                </div>
               </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white truncate">
-              ${metrics.totalRevenue.toFixed(2)}
-            </div>
-            <p className="text-[10px] sm:text-[11px] text-zinc-500 mt-1 truncate">Paid appointments</p>
-          </CardContent>
-        </Card>
-
-        {/* Upcoming */}
-        <Card className="card-lift border border-border/80 bg-card shadow-soft">
-          <CardContent className="p-3 sm:p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] sm:text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">
-                Upcoming
-              </span>
-              <div className="w-6 h-6 rounded-md bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
-                <CalendarCheck className="w-3.5 h-3.5" />
+              <div className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white truncate">
+                ${metrics.totalRevenue.toFixed(2)}
               </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              {metrics.upcomingCount}
-            </div>
-            <p className="text-[10px] sm:text-[11px] text-zinc-500 mt-1 truncate">Confirmed sessions</p>
-          </CardContent>
-        </Card>
+              <p className="text-[10px] sm:text-[11px] text-zinc-500 mt-1 truncate">Paid appointments</p>
+            </CardContent>
+          </Card>
 
-        {/* Completed */}
-        <Card className="card-lift border border-border/80 bg-card shadow-soft">
-          <CardContent className="p-3 sm:p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] sm:text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">
-                Completed
-              </span>
-              <div className="w-6 h-6 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+          {/* Upcoming */}
+          <Card className="card-lift border border-border/80 bg-card shadow-soft">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] sm:text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">
+                  Upcoming
+                </span>
+                <div className="w-6 h-6 rounded-md bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+                  <CalendarCheck className="w-3.5 h-3.5" />
+                </div>
               </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              {metrics.completedCount}
-            </div>
-            <p className="text-[10px] sm:text-[11px] text-zinc-500 mt-1 truncate">Past appointments</p>
-          </CardContent>
-        </Card>
-
-        {/* Cancelled */}
-        <Card className="card-lift border border-border/80 bg-card shadow-soft">
-          <CardContent className="p-3 sm:p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] sm:text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">
-                Cancelled
-              </span>
-              <div className="w-6 h-6 rounded-md bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
-                <CalendarX className="w-3.5 h-3.5" />
+              <div className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                {metrics.upcomingCount}
               </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              {metrics.cancelledCount}
-            </div>
-            <p className="text-[10px] sm:text-[11px] text-zinc-500 mt-1 truncate">Declined / cancelled</p>
-          </CardContent>
-        </Card>
+              <p className="text-[10px] sm:text-[11px] text-zinc-500 mt-1 truncate">Confirmed sessions</p>
+            </CardContent>
+          </Card>
 
-        {/* Total Bookings */}
-        <Card className="border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 shadow-sm col-span-2 sm:col-span-1">
-          <CardContent className="p-3 sm:p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] sm:text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">
-                Total Bookings
-              </span>
-              <div className="w-6 h-6 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 flex items-center justify-center shrink-0">
-                <CalendarIcon className="w-3.5 h-3.5" />
+          {/* Completed */}
+          <Card className="card-lift border border-border/80 bg-card shadow-soft">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] sm:text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">
+                  Completed
+                </span>
+                <div className="w-6 h-6 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                </div>
               </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              {metrics.totalBookings}
-            </div>
-            <p className="text-[10px] sm:text-[11px] text-zinc-500 mt-1 truncate">All-time appointments</p>
-          </CardContent>
-        </Card>
-      </div>
+              <div className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                {metrics.completedCount}
+              </div>
+              <p className="text-[10px] sm:text-[11px] text-zinc-500 mt-1 truncate">Past appointments</p>
+            </CardContent>
+          </Card>
 
-      {/* Tabs Navigation */}
-      <div className="flex overflow-x-auto scrollbar-none border-b border-border/70 gap-5 sm:gap-6">
-        <button
-          onClick={() => setActiveTab("schedule")}
-          className={`shrink-0 whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${
-            activeTab === "schedule"
+          {/* Cancelled */}
+          <Card className="card-lift border border-border/80 bg-card shadow-soft">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] sm:text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">
+                  Cancelled
+                </span>
+                <div className="w-6 h-6 rounded-md bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+                  <CalendarX className="w-3.5 h-3.5" />
+                </div>
+              </div>
+              <div className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                {metrics.cancelledCount}
+              </div>
+              <p className="text-[10px] sm:text-[11px] text-zinc-500 mt-1 truncate">Declined / cancelled</p>
+            </CardContent>
+          </Card>
+
+          {/* Total Bookings */}
+          <Card className="border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 shadow-sm col-span-2 sm:col-span-1">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] sm:text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">
+                  Total Bookings
+                </span>
+                <div className="w-6 h-6 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 flex items-center justify-center shrink-0">
+                  <CalendarIcon className="w-3.5 h-3.5" />
+                </div>
+              </div>
+              <div className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                {metrics.totalBookings}
+              </div>
+              <p className="text-[10px] sm:text-[11px] text-zinc-500 mt-1 truncate">All-time appointments</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Tabs Navigation */}
+        <div className="flex overflow-x-auto scrollbar-none border-b border-border/70 gap-5 sm:gap-6">
+          <button
+            onClick={() => setActiveTab("schedule")}
+            className={`shrink-0 whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${activeTab === "schedule"
               ? "border-violet-600 text-violet-600 dark:text-violet-400"
               : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300"
-          }`}
-        >
-          <CalendarIcon className="w-4 h-4 shrink-0" />
-          Schedule & Bookings
-        </button>
+              }`}
+          >
+            <CalendarIcon className="w-4 h-4 shrink-0" />
+            Schedule & Bookings
+          </button>
 
-        <button
-          onClick={() => setActiveTab("types")}
-          className={`shrink-0 whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${
-            activeTab === "types"
+          <button
+            onClick={() => setActiveTab("types")}
+            className={`shrink-0 whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${activeTab === "types"
               ? "border-violet-600 text-violet-600 dark:text-violet-400"
               : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300"
-          }`}
-        >
-          <Clock className="w-4 h-4 shrink-0" />
-          Appointment Types ({types.length})
-        </button>
+              }`}
+          >
+            <Clock className="w-4 h-4 shrink-0" />
+            Appointment Types ({types.length})
+          </button>
 
-        <button
-          onClick={() => setActiveTab("availability")}
-          className={`shrink-0 whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${
-            activeTab === "availability"
+          <button
+            onClick={() => setActiveTab("availability")}
+            className={`shrink-0 whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${activeTab === "availability"
               ? "border-violet-600 text-violet-600 dark:text-violet-400"
               : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300"
-          }`}
-        >
-          <Globe className="w-4 h-4 shrink-0" />
-          Working Hours & Timezone
-        </button>
+              }`}
+          >
+            <Globe className="w-4 h-4 shrink-0" />
+            Working Hours & Timezone
+          </button>
 
-        <button
-          onClick={() => setActiveTab("settings")}
-          className={`shrink-0 whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${
-            activeTab === "settings"
+          <button
+            onClick={() => setActiveTab("settings")}
+            className={`shrink-0 whitespace-nowrap pb-3 text-xs sm:text-sm font-semibold transition-colors border-b-2 flex items-center gap-2 ${activeTab === "settings"
               ? "border-violet-600 text-violet-600 dark:text-violet-400"
               : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300"
-          }`}
-        >
-          <Settings className="w-4 h-4 shrink-0" />
-          Settings
-        </button>
-      </div>
+              }`}
+          >
+            <Settings className="w-4 h-4 shrink-0" />
+            Settings
+          </button>
+        </div>
 
-      {/* TAB 1: SCHEDULE & BOOKINGS */}
-      {activeTab === "schedule" && (
-        <div className="space-y-4">
-          {/* Controls: Search and Status Filters */}
-          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {(["ALL", "UPCOMING", "COMPLETED", "CANCELLED"] as const).map((status) => (
-                <button
-                  key={status}
-                  onClick={() => setFilter(status)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors shrink-0 ${
-                    filter === status
+        {/* TAB 1: SCHEDULE & BOOKINGS */}
+        {activeTab === "schedule" && (
+          <div className="space-y-4">
+            {/* Controls: Search and Status Filters */}
+            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                {(["ALL", "UPCOMING", "COMPLETED", "CANCELLED"] as const).map((status) => (
+                  <button
+                    key={status}
+                    onClick={() => setFilter(status)}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors shrink-0 ${filter === status
                       ? "bg-violet-600 text-white"
                       : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700"
-                  }`}
-                >
-                  {status}
-                </button>
-              ))}
+                      }`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative w-full sm:w-64">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-zinc-400" />
+                <Input
+                  placeholder="Search attendees or title..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-8 h-9 text-xs"
+                />
+              </div>
             </div>
 
-            <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-zinc-400" />
-              <Input
-                placeholder="Search attendees or title..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 h-9 text-xs"
-              />
-            </div>
-          </div>
-
-          {/* Bookings List */}
-          {loadingBookings ? (
-            <div className="py-12 text-center text-sm text-zinc-500 animate-pulse">
-              Loading appointments...
-            </div>
-          ) : bookings.length === 0 ? (
-            <div className="p-8 rounded-2xl border border-dashed border-border/80 bg-surface/30 text-center space-y-2">
-              <CalendarIcon className="w-8 h-8 text-zinc-400 mx-auto" />
-              <h3 className="font-semibold text-zinc-900 dark:text-white text-sm">No bookings found</h3>
-              <p className="text-xs text-zinc-500 max-w-sm mx-auto">
-                {filter !== "ALL"
-                  ? `No bookings with status "${filter}". Try selecting "ALL" or updating search.`
-                  : "Share your bio link with clients and audience to start receiving bookings."}
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {bookings.map((b) => (
-                <div
-                  key={b.id}
-                  className="card-lift p-4 rounded-2xl border border-border/80 bg-card shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4"
-                >
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-zinc-900 dark:text-white">
-                        {b.appointmentType.title}
-                      </span>
-                      <Badge
-                        variant={
-                          b.status === "CONFIRMED"
-                            ? "default"
-                            : b.status === "RESCHEDULED"
-                            ? "secondary"
-                            : b.status === "COMPLETED"
-                            ? "outline"
-                            : "destructive"
-                        }
-                        className="text-[10px] font-bold"
-                      >
-                        {b.status}
-                      </Badge>
-                      {b.price > 0 && (
-                        <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                          {b.price} {b.currency} {b.isPaid && "✓"}
+            {/* Bookings List */}
+            {loadingBookings ? (
+              <div className="py-12 text-center text-sm text-zinc-500 animate-pulse">
+                Loading appointments...
+              </div>
+            ) : bookings.length === 0 ? (
+              <div className="p-8 rounded-2xl border border-dashed border-border/80 bg-surface/30 text-center space-y-2">
+                <CalendarIcon className="w-8 h-8 text-zinc-400 mx-auto" />
+                <h3 className="font-semibold text-zinc-900 dark:text-white text-sm">No bookings found</h3>
+                <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+                  {filter !== "ALL"
+                    ? `No bookings with status "${filter}". Try selecting "ALL" or updating search.`
+                    : "Share your bio link with clients and audience to start receiving bookings."}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {bookings.map((b) => (
+                  <div
+                    key={b.id}
+                    className="card-lift p-4 rounded-2xl border border-border/80 bg-card shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-zinc-900 dark:text-white">
+                          {b.appointmentType.title}
                         </span>
-                      )}
-                    </div>
+                        <Badge
+                          variant={
+                            b.status === "CONFIRMED"
+                              ? "default"
+                              : b.status === "RESCHEDULED"
+                                ? "secondary"
+                                : b.status === "COMPLETED"
+                                  ? "outline"
+                                  : "destructive"
+                          }
+                          className="text-[10px] font-bold"
+                        >
+                          {b.status}
+                        </Badge>
+                        {b.price > 0 && (
+                          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                            {b.price} {b.currency} {b.isPaid && "✓"}
+                          </span>
+                        )}
+                      </div>
 
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
-                      <span className="flex items-center gap-1 font-medium text-zinc-800 dark:text-zinc-200">
-                        <Clock className="w-3.5 h-3.5 text-violet-500" />
-                        {new Date(b.startTime).toLocaleString("en-US", {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        })}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+                        <span className="flex items-center gap-1 font-medium text-zinc-800 dark:text-zinc-200">
+                          <Clock className="w-3.5 h-3.5 text-violet-500" />
+                          {new Date(b.startTime).toLocaleString("en-US", {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          })}
+                        </span>
 
-                      <span className="flex items-center gap-1">
-                        <User className="w-3.5 h-3.5 text-zinc-400" />
-                        {b.customerName} ({b.customerEmail})
-                      </span>
-
-                      {b.customerPhone && (
                         <span className="flex items-center gap-1">
-                          <Phone className="w-3.5 h-3.5 text-zinc-400" />
-                          {b.customerPhone}
+                          <User className="w-3.5 h-3.5 text-zinc-400" />
+                          {b.customerName} ({b.customerEmail})
                         </span>
+
+                        {b.customerPhone && (
+                          <span className="flex items-center gap-1">
+                            <Phone className="w-3.5 h-3.5 text-zinc-400" />
+                            {b.customerPhone}
+                          </span>
+                        )}
+                      </div>
+
+                      {b.customerNotes && (
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400 italic bg-zinc-50 dark:bg-zinc-800/40 p-2 rounded-lg border border-zinc-100 dark:border-zinc-800">
+                          "{b.customerNotes}"
+                        </p>
+                      )}
+
+                      {b.status === "CANCELLED" && b.cancellationReason && (
+                        <p className="text-xs text-red-500 dark:text-red-400">
+                          Cancellation reason: {b.cancellationReason}
+                        </p>
                       )}
                     </div>
 
-                    {b.customerNotes && (
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400 italic bg-zinc-50 dark:bg-zinc-800/40 p-2 rounded-lg border border-zinc-100 dark:border-zinc-800">
-                        "{b.customerNotes}"
-                      </p>
-                    )}
-
-                    {b.status === "CANCELLED" && b.cancellationReason && (
-                      <p className="text-xs text-red-500 dark:text-red-400">
-                        Cancellation reason: {b.cancellationReason}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2 self-end md:self-center shrink-0">
-                    {b.meetingUrl && b.status !== "CANCELLED" && (
-                      <a
-                        href={b.meetingUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="h-8 px-3 rounded-lg bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 hover:bg-violet-100 dark:hover:bg-violet-900/60 font-semibold text-xs flex items-center gap-1.5 transition-colors border border-violet-500/20"
-                      >
-                        <Video className="w-3.5 h-3.5" />
-                        Join Meeting
-                      </a>
-                    )}
-
-                    {b.status !== "CANCELLED" && (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-8 text-xs text-zinc-600 dark:text-zinc-300"
-                          onClick={() => {
-                            setSelectedBookingForReschedule(b);
-                            setRescheduleModalOpen(true);
-                          }}
+                    <div className="flex items-center gap-2 self-end md:self-center shrink-0">
+                      {b.meetingUrl && b.status !== "CANCELLED" && (
+                        <a
+                          href={b.meetingUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="h-8 px-3 rounded-lg bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 hover:bg-violet-100 dark:hover:bg-violet-900/60 font-semibold text-xs flex items-center gap-1.5 transition-colors border border-violet-500/20"
                         >
-                          Reschedule
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
-                          onClick={() => {
-                            setSelectedBookingForCancel(b);
-                            setCancelModalOpen(true);
-                          }}
-                        >
-                          Cancel
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+                          <Video className="w-3.5 h-3.5" />
+                          Join Meeting
+                        </a>
+                      )}
 
-      {/* TAB 2: APPOINTMENT TYPES */}
-      {activeTab === "types" && (
-        <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <div>
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">Active Services & Meeting Types</h3>
-              <p className="text-xs text-zinc-500">Configure consultation durations, pricing, and video meeting providers.</p>
-            </div>
-            <Button
-              onClick={() => openTypeModal()}
-              size="sm"
-              className="bg-violet-600 hover:bg-violet-700 text-white text-xs h-8 gap-1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Type
-            </Button>
+                      {b.status !== "CANCELLED" && (
+                        <>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 text-xs text-zinc-600 dark:text-zinc-300"
+                            onClick={() => {
+                              setSelectedBookingForReschedule(b);
+                              setRescheduleModalOpen(true);
+                            }}
+                          >
+                            Reschedule
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
+                            onClick={() => {
+                              setSelectedBookingForCancel(b);
+                              setCancelModalOpen(true);
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+        )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {types.map((type) => (
-              <div
-                key={type.id}
-                className="card-lift p-4 rounded-2xl border border-border/80 bg-card shadow-xs flex flex-col justify-between space-y-3"
+        {/* TAB 2: APPOINTMENT TYPES */}
+        {activeTab === "types" && (
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">Active Services & Meeting Types</h3>
+                <p className="text-xs text-zinc-500">Configure consultation durations, pricing, and video meeting providers.</p>
+              </div>
+              <Button
+                onClick={() => openTypeModal()}
+                size="sm"
+                className="bg-violet-600 hover:bg-violet-700 text-white text-xs h-8 gap-1"
               >
-                <div>
-                  <div className="flex justify-between items-start gap-2 mb-1.5">
-                    <h4 className="font-bold text-sm text-zinc-900 dark:text-white leading-tight">
-                      {type.title}
-                    </h4>
-                    <span
-                      className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
-                        type.isActive
+                <Plus className="w-3.5 h-3.5" />
+                Add Type
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {types.map((type) => (
+                <div
+                  key={type.id}
+                  className="card-lift p-4 rounded-2xl border border-border/80 bg-card shadow-xs flex flex-col justify-between space-y-3"
+                >
+                  <div>
+                    <div className="flex justify-between items-start gap-2 mb-1.5">
+                      <h4 className="font-bold text-sm text-zinc-900 dark:text-white leading-tight">
+                        {type.title}
+                      </h4>
+                      <span
+                        className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${type.isActive
                           ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-500/20"
                           : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
-                      }`}
-                    >
-                      {type.isActive ? "Active" : "Hidden"}
-                    </span>
-                  </div>
-
-                  {type.description && (
-                    <p className="text-xs text-zinc-500 line-clamp-2 mb-2">{type.description}</p>
-                  )}
-
-                  <div className="flex flex-wrap gap-2 text-xs text-zinc-600 dark:text-zinc-400 pt-1 border-t border-zinc-100 dark:border-zinc-800">
-                    <span className="flex items-center gap-1 font-semibold text-zinc-800 dark:text-zinc-200">
-                      <Clock className="w-3.5 h-3.5 text-violet-500" />
-                      {type.duration} mins
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Video className="w-3.5 h-3.5 text-zinc-400" />
-                      {type.locationType.replace("_", " ")}
-                    </span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400 ml-auto">
-                      {type.price > 0 ? `${type.price} ${type.currency}` : "Free"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                  <span className="text-[11px] text-zinc-400">
-                    {type._count?.bookings || 0} total bookings
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 w-7 p-0 text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-                      onClick={() => openTypeModal(type)}
-                    >
-                      <Edit className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 w-7 p-0 text-red-500 hover:text-red-700"
-                      onClick={() => handleDeleteType(type.id)}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3: WORKING HOURS & AVAILABILITY */}
-      {activeTab === "availability" && (
-        <Card className="card-lift border border-border/80 bg-card shadow-soft">
-          <CardHeader>
-            <CardTitle className="text-base font-bold text-zinc-900 dark:text-white">
-              Weekly Recurring Schedule
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Set standard days and hours when visitors can book appointments with you.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Timezone picker */}
-            <div className="max-w-xs">
-              <Label className="text-xs font-semibold">Your Timezone</Label>
-              <select
-                value={timezone}
-                onChange={(e) => setTimezone(e.target.value)}
-                className="w-full mt-1 h-9 px-3 text-xs rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white"
-              >
-                <option value="UTC">UTC (Coordinated Universal Time)</option>
-                <option value="America/New_York">Eastern Time (US & Canada)</option>
-                <option value="America/Chicago">Central Time (US & Canada)</option>
-                <option value="America/Denver">Mountain Time (US & Canada)</option>
-                <option value="America/Los_Angeles">Pacific Time (US & Canada)</option>
-                <option value="Europe/London">London (GMT/BST)</option>
-                <option value="Europe/Paris">Paris, Berlin, Rome (CET)</option>
-                <option value="Asia/Tashkent">Tashkent (UZT +5:00)</option>
-                <option value="Asia/Dubai">Dubai (GST +4:00)</option>
-                <option value="Asia/Tokyo">Tokyo, Seoul (JST +9:00)</option>
-                <option value="Australia/Sydney">Sydney (AEST +10:00)</option>
-              </select>
-            </div>
-
-            {/* Days list */}
-            <div className="space-y-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-              {DAY_NAMES.map((name, dayIndex) => {
-                const rule = weeklyRules.find((r) => r.dayOfWeek === dayIndex) || {
-                  dayOfWeek: dayIndex,
-                  startTime: "09:00",
-                  endTime: "17:00",
-                  isEnabled: dayIndex >= 1 && dayIndex <= 5,
-                };
-
-                return (
-                  <div
-                    key={dayIndex}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl border border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-900/30 gap-2"
-                  >
-                    <div className="flex items-center gap-3 w-36">
-                      <input
-                        type="checkbox"
-                        checked={rule.isEnabled}
-                        onChange={(e) => {
-                          const updated = [...weeklyRules];
-                          const idx = updated.findIndex((r) => r.dayOfWeek === dayIndex);
-                          if (idx >= 0) {
-                            updated[idx].isEnabled = e.target.checked;
-                          } else {
-                            updated.push({ ...rule, isEnabled: e.target.checked });
-                          }
-                          setWeeklyRules(updated);
-                        }}
-                        className="w-4 h-4 rounded text-violet-600 focus:ring-violet-500"
-                      />
-                      <span className={`text-xs font-semibold ${rule.isEnabled ? "text-zinc-900 dark:text-white" : "text-zinc-400"}`}>
-                        {name}
+                          }`}
+                      >
+                        {type.isActive ? "Active" : "Hidden"}
                       </span>
                     </div>
 
-                    {rule.isEnabled ? (
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="time"
-                          value={rule.startTime}
-                          onChange={(e) => {
-                            const updated = [...weeklyRules];
-                            const idx = updated.findIndex((r) => r.dayOfWeek === dayIndex);
-                            if (idx >= 0) updated[idx].startTime = e.target.value;
-                            else updated.push({ ...rule, startTime: e.target.value });
-                            setWeeklyRules(updated);
-                          }}
-                          className="h-8 w-28 text-xs"
-                        />
-                        <span className="text-xs text-zinc-400">to</span>
-                        <Input
-                          type="time"
-                          value={rule.endTime}
-                          onChange={(e) => {
-                            const updated = [...weeklyRules];
-                            const idx = updated.findIndex((r) => r.dayOfWeek === dayIndex);
-                            if (idx >= 0) updated[idx].endTime = e.target.value;
-                            else updated.push({ ...rule, endTime: e.target.value });
-                            setWeeklyRules(updated);
-                          }}
-                          className="h-8 w-28 text-xs"
-                        />
-                      </div>
-                    ) : (
-                      <span className="text-xs text-zinc-400 italic">Unavailable</span>
+                    {type.description && (
+                      <p className="text-xs text-zinc-500 line-clamp-2 mb-2">{type.description}</p>
                     )}
+
+                    <div className="flex flex-wrap gap-2 text-xs text-zinc-600 dark:text-zinc-400 pt-1 border-t border-zinc-100 dark:border-zinc-800">
+                      <span className="flex items-center gap-1 font-semibold text-zinc-800 dark:text-zinc-200">
+                        <Clock className="w-3.5 h-3.5 text-violet-500" />
+                        {type.duration} mins
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Video className="w-3.5 h-3.5 text-zinc-400" />
+                        {type.locationType.replace("_", " ")}
+                      </span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400 ml-auto">
+                        {type.price > 0 ? `${type.price} ${type.currency}` : "Free"}
+                      </span>
+                    </div>
                   </div>
-                );
-              })}
+
+                  <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                    <span className="text-[11px] text-zinc-400">
+                      {type._count?.bookings || 0} total bookings
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                        onClick={() => openTypeModal(type)}
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 text-red-500 hover:text-red-700"
+                        onClick={() => handleDeleteType(type.id)}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
+          </div>
+        )}
 
-            <Button
-              onClick={handleSaveAvailability}
-              disabled={savingAvailability}
-              className="bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs h-9 px-4 mt-2"
-            >
-              {savingAvailability ? "Saving..." : "Save Availability"}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* TAB 4: SETTINGS */}
-      {activeTab === "settings" && (
-        <Card className="border border-border/80 bg-card shadow-soft max-w-xl">
-          <CardHeader>
-            <CardTitle className="text-base font-bold text-zinc-900 dark:text-white">
-              Public Profile Booking Section
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Customize how appointment bookings appear on your public bio page.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between p-3 rounded-xl border border-zinc-200 dark:border-zinc-800">
-              <div>
-                <Label className="text-xs font-bold text-zinc-900 dark:text-white">
-                  Enable Bookings on Profile
-                </Label>
-                <p className="text-[11px] text-zinc-500">Allow visitors to book slots directly from your bio link.</p>
+        {/* TAB 3: WORKING HOURS & AVAILABILITY */}
+        {activeTab === "availability" && (
+          <Card className="card-lift border border-border/80 bg-card shadow-soft">
+            <CardHeader>
+              <CardTitle className="text-base font-bold text-zinc-900 dark:text-white">
+                Weekly Recurring Schedule
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Set standard days and hours when visitors can book appointments with you.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Timezone picker */}
+              <div className="max-w-xs">
+                <Label className="text-xs font-semibold">Your Timezone</Label>
+                <select
+                  value={timezone}
+                  onChange={(e) => setTimezone(e.target.value)}
+                  className="w-full mt-1 h-9 px-3 text-xs rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white"
+                >
+                  <option value="UTC">UTC (Coordinated Universal Time)</option>
+                  <option value="America/New_York">Eastern Time (US & Canada)</option>
+                  <option value="America/Chicago">Central Time (US & Canada)</option>
+                  <option value="America/Denver">Mountain Time (US & Canada)</option>
+                  <option value="America/Los_Angeles">Pacific Time (US & Canada)</option>
+                  <option value="Europe/London">London (GMT/BST)</option>
+                  <option value="Europe/Paris">Paris, Berlin, Rome (CET)</option>
+                  <option value="Asia/Tashkent">Tashkent (UZT +5:00)</option>
+                  <option value="Asia/Dubai">Dubai (GST +4:00)</option>
+                  <option value="Asia/Tokyo">Tokyo, Seoul (JST +9:00)</option>
+                  <option value="Australia/Sydney">Sydney (AEST +10:00)</option>
+                </select>
               </div>
-              <input
-                type="checkbox"
-                checked={bookingEnabled}
-                onChange={(e) => setBookingEnabled(e.target.checked)}
-                className="w-5 h-5 rounded text-violet-600 focus:ring-violet-500"
-              />
-            </div>
 
-            <div>
-              <Label className="text-xs font-semibold">Section Title</Label>
-              <Input
-                value={bookingTitle}
-                onChange={(e) => setBookingTitle(e.target.value)}
-                className="mt-1 h-9 text-xs"
-                placeholder="Book an Appointment"
-              />
-            </div>
+              {/* Days list */}
+              <div className="space-y-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                {DAY_NAMES.map((name, dayIndex) => {
+                  const rule = weeklyRules.find((r) => r.dayOfWeek === dayIndex) || {
+                    dayOfWeek: dayIndex,
+                    startTime: "09:00",
+                    endTime: "17:00",
+                    isEnabled: dayIndex >= 1 && dayIndex <= 5,
+                  };
 
-            <div>
-              <Label className="text-xs font-semibold">Section Subtitle / Description</Label>
-              <Input
-                value={bookingDescription}
-                onChange={(e) => setBookingDescription(e.target.value)}
-                className="mt-1 h-9 text-xs"
-                placeholder="Schedule a 1-on-1 consultation or video call..."
-              />
-            </div>
+                  return (
+                    <div
+                      key={dayIndex}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl border border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-900/30 gap-2"
+                    >
+                      <div className="flex items-center gap-3 w-36">
+                        <input
+                          type="checkbox"
+                          checked={rule.isEnabled}
+                          onChange={(e) => {
+                            const updated = [...weeklyRules];
+                            const idx = updated.findIndex((r) => r.dayOfWeek === dayIndex);
+                            if (idx >= 0) {
+                              updated[idx].isEnabled = e.target.checked;
+                            } else {
+                              updated.push({ ...rule, isEnabled: e.target.checked });
+                            }
+                            setWeeklyRules(updated);
+                          }}
+                          className="w-4 h-4 rounded text-violet-600 focus:ring-violet-500"
+                        />
+                        <span className={`text-xs font-semibold ${rule.isEnabled ? "text-zinc-900 dark:text-white" : "text-zinc-400"}`}>
+                          {name}
+                        </span>
+                      </div>
 
-            <Button
-              onClick={handleSaveSettings}
-              disabled={savingSettings}
-              className="bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs h-9 px-4"
-            >
-              {savingSettings ? "Saving..." : "Save Settings"}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+                      {rule.isEnabled ? (
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="time"
+                            value={rule.startTime}
+                            onChange={(e) => {
+                              const updated = [...weeklyRules];
+                              const idx = updated.findIndex((r) => r.dayOfWeek === dayIndex);
+                              if (idx >= 0) updated[idx].startTime = e.target.value;
+                              else updated.push({ ...rule, startTime: e.target.value });
+                              setWeeklyRules(updated);
+                            }}
+                            className="h-8 w-28 text-xs"
+                          />
+                          <span className="text-xs text-zinc-400">to</span>
+                          <Input
+                            type="time"
+                            value={rule.endTime}
+                            onChange={(e) => {
+                              const updated = [...weeklyRules];
+                              const idx = updated.findIndex((r) => r.dayOfWeek === dayIndex);
+                              if (idx >= 0) updated[idx].endTime = e.target.value;
+                              else updated.push({ ...rule, endTime: e.target.value });
+                              setWeeklyRules(updated);
+                            }}
+                            className="h-8 w-28 text-xs"
+                          />
+                        </div>
+                      ) : (
+                        <span className="text-xs text-zinc-400 italic">Unavailable</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <Button
+                onClick={handleSaveAvailability}
+                disabled={savingAvailability}
+                className="bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs h-9 px-4 mt-2"
+              >
+                {savingAvailability ? "Saving..." : "Save Availability"}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* TAB 4: SETTINGS */}
+        {activeTab === "settings" && (
+          <Card className="border border-border/80 bg-card shadow-soft max-w-xl">
+            <CardHeader>
+              <CardTitle className="text-base font-bold text-zinc-900 dark:text-white">
+                Public Profile Booking Section
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Customize how appointment bookings appear on your public bio page.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between p-3 rounded-xl border border-zinc-200 dark:border-zinc-800">
+                <div>
+                  <Label className="text-xs font-bold text-zinc-900 dark:text-white">
+                    Enable Bookings on Profile
+                  </Label>
+                  <p className="text-[11px] text-zinc-500">Allow visitors to book slots directly from your bio link.</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={bookingEnabled}
+                  onChange={(e) => setBookingEnabled(e.target.checked)}
+                  className="w-5 h-5 rounded text-violet-600 focus:ring-violet-500"
+                />
+              </div>
+
+              <div>
+                <Label className="text-xs font-semibold">Section Title</Label>
+                <Input
+                  value={bookingTitle}
+                  onChange={(e) => setBookingTitle(e.target.value)}
+                  className="mt-1 h-9 text-xs"
+                  placeholder="Book an Appointment"
+                />
+              </div>
+
+              <div>
+                <Label className="text-xs font-semibold">Section Subtitle / Description</Label>
+                <Input
+                  value={bookingDescription}
+                  onChange={(e) => setBookingDescription(e.target.value)}
+                  className="mt-1 h-9 text-xs"
+                  placeholder="Schedule a 1-on-1 consultation or video call..."
+                />
+              </div>
+
+              <Button
+                onClick={handleSaveSettings}
+                disabled={savingSettings}
+                className="bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs h-9 px-4"
+              >
+                {savingSettings ? "Saving..." : "Save Settings"}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
 
       </div>
 

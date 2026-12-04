@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { fulfillPremiumUsernameOrder } from "@/lib/premium-usernames";
 import { settleUsernameAuctionTransfer } from "@/lib/username-handles";
+import { cancelProfileDonation, settleProfileDonation } from "@/lib/creator-card";
 import {
   calculateProPricing,
   DEFAULT_PRO_MONTHLY_UZS,
@@ -454,6 +455,14 @@ export async function handleClickComplete(payload: ClickWebhookPayload) {
         errorNote: payload.error_note || "Cancelled by user or Click",
       },
     });
+    if (tx.purpose === "PROFILE_DONATION" && tx.metadata) {
+      try {
+        const cancelMeta = JSON.parse(tx.metadata);
+        if (cancelMeta?.donationId) {
+          await cancelProfileDonation(String(cancelMeta.donationId), "CANCELLED");
+        }
+      } catch {}
+    }
     return {
       click_trans_id: clickTransIdResp,
       merchant_trans_id: merchantTransId,
@@ -511,6 +520,31 @@ export async function handleClickComplete(payload: ClickWebhookPayload) {
       },
     });
     await fulfillPremiumUsernameOrder(String(parsedMeta.orderId), {
+      paymentReference: clickTransIdResp || tx.merchantTransId,
+    });
+    return {
+      click_trans_id: clickTransIdResp,
+      merchant_trans_id: merchantTransId,
+      merchant_confirm_id: tx.merchantPrepareId,
+      error: 0,
+      error_note: "Success",
+    };
+  }
+
+  if (tx.purpose === "PROFILE_DONATION" && parsedMeta.donationId) {
+    await prisma.clickTransaction.update({
+      where: { id: tx.id },
+      data: {
+        status: "PAID",
+        clickTransId: clickTransIdResp || tx.clickTransId,
+        clickPaydocId: payload.click_paydoc_id || tx.clickPaydocId,
+        errorCode: 0,
+        errorNote: "Success",
+        paidAt: now,
+      },
+    });
+    await settleProfileDonation({
+      donationId: String(parsedMeta.donationId),
       paymentReference: clickTransIdResp || tx.merchantTransId,
     });
     return {

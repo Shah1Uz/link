@@ -257,11 +257,10 @@ export function InteractiveHero() {
                 <button
                   key={preset.name}
                   onClick={() => setSelectedPreset(index)}
-                  className={`rounded-xl px-3 py-1.5 text-[11px] font-semibold tracking-[-0.01em] transition-all duration-200 ${
-                    selectedPreset === index
-                      ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-900"
-                      : "text-text-secondary hover:bg-zinc-900/[0.04] hover:text-foreground dark:hover:bg-white/[0.06] dark:hover:text-white"
-                  }`}
+                  className={`rounded-xl px-3 py-1.5 text-[11px] font-semibold tracking-[-0.01em] transition-all duration-200 ${selectedPreset === index
+                    ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-900"
+                    : "text-text-secondary hover:bg-zinc-900/[0.04] hover:text-foreground dark:hover:bg-white/[0.06] dark:hover:text-white"
+                    }`}
                 >
                   {preset.name}
                 </button>

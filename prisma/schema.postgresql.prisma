@@ -54,6 +54,8 @@ model User {
   sellerAuctions         UsernameAuction[]      @relation("AuctionSeller")
   wonAuctions            UsernameAuction[]      @relation("AuctionWinner")
   usernameBids           UsernameBid[]
+  payoutAccount          CreatorPayoutAccount?
+  cardPayoutRequests     CardPayoutRequest[]
 }
 
 model ActivityLog {
@@ -131,6 +133,20 @@ model Profile {
 
   // 24h Stories
   stories                  Story[]
+
+  // BioSpace Creator Donate Card (public display & appearance only - payout cards stored separately)
+  cardEnabled              Boolean   @default(false)
+  cardBalanceUzs           Int       @default(0)
+  cardTotalDonatedUzs      Int       @default(0)
+  cardShowBalance          Boolean   @default(true)
+  cardPreset               String    @default("minimal")
+  cardBgColor              String?
+  cardBgSecondary          String?
+  cardTextColor            String?
+  cardPattern              String    @default("none")
+  cardBadgesJson           String?
+  cardCurrencyMode         String    @default("UZS_USD")
+  donations                ProfileDonation[]
 
   @@index([username])
 }
@@ -469,6 +485,8 @@ model PlatformSettings {
   usernameMarketMode     String   @default("HYBRID")
   usernameBaseRateUzs    Int      @default(12800)
   usernameSensitivity    Float    @default(1.0)
+  cardCommissionPercent  Int      @default(10)
+  cardMinPayoutUzs       Int      @default(20000)
   updatedAt              DateTime @updatedAt
 }
 
@@ -1259,6 +1277,65 @@ model UsernamePriceTick {
 
   @@index([username, recordedAt])
 }
+
+// ==========================================
+// 19. BIOSPACE CREATOR DONATE CARD & PAYOUTS
+// ==========================================
+
+model CreatorPayoutAccount {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardNumber     String
+  cardLast4      String
+  cardBrand      String   @default("UZCARD") // UZCARD | HUMO | VISA | MASTERCARD | OTHER
+  cardHolderName String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model ProfileDonation {
+  id                String    @id @default(cuid())
+  profileId         String
+  profile           Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  recipientUserId   String
+  grossAmountUzs    Int
+  commissionPercent Int       @default(10)
+  platformFeeUzs    Int
+  netCreatorUzs     Int
+  donorName         String?
+  message           String?
+  paymentMethod     String    @default("CLICK")
+  clickMerchantTxId String?   @unique
+  paymentReference  String?
+  status            String    @default("PENDING") // PENDING | COMPLETED | CANCELLED | FAILED
+  completedAt       DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([profileId, status, createdAt])
+  @@index([recipientUserId, status])
+}
+
+model CardPayoutRequest {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profileId      String
+  amountUzs      Int
+  cardNumber     String
+  cardLast4      String
+  cardBrand      String
+  cardHolderName String
+  status         String    @default("PENDING") // PENDING | PAID | REJECTED
+  adminNote      String?
+  paymentRef     String?
+  processedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
 
 
 

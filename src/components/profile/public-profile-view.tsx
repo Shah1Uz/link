@@ -28,6 +28,7 @@ import { PublicNewsletterBlock } from "./public-newsletter-block";
 import { PublicBookingSection } from "./public-booking-section";
 import { SpotifyMusicPlayer } from "./spotify-music-player";
 import { ProfileSticker } from "./profile-sticker";
+import { PublicCreatorCard } from "./public-creator-card";
 import { resolveThemeSurface, themeButtonStyle, withAlpha } from "./theme-surface";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
@@ -45,6 +46,7 @@ interface PublicProfileViewProps {
   collections: any[];
   products?: any[];
   inPreview?: boolean;
+  usdUzsRate?: number;
 }
 
 export function PublicProfileView({
@@ -54,6 +56,7 @@ export function PublicProfileView({
   collections: initialCollections,
   products = [],
   inPreview = false,
+  usdUzsRate,
 }: PublicProfileViewProps) {
   const [profile, setProfile] = useState(initialProfile);
   const [theme, setTheme] = useState(initialTheme);
@@ -1075,6 +1078,17 @@ export function PublicProfileView({
           />
         </div>
 
+        {/* Telegram-style BioSpace Donate Card (if enabled by creator) */}
+        {profile?.cardEnabled && (
+          <div className="mb-6 w-full">
+            <PublicCreatorCard
+              profile={profile}
+              usdUzsRate={usdUzsRate}
+              inPreview={inPreview}
+            />
+          </div>
+        )}
+
         {/* Navigation Pill Switcher: Links | (optional Shop when active) */}
         <div className="mb-6 flex w-full justify-center">
           <div
@@ -1180,7 +1194,8 @@ export function PublicProfileView({
             {/* Empty state */}
             {visibleLinks.length === 0 &&
               !profile.newsletterEnabled &&
-              !profile.bookingEnabled && (
+              !profile.bookingEnabled &&
+              !profile.cardEnabled && (
                 <div
                   className="animate-in fade-in rounded-3xl border border-dashed px-6 py-10 text-center"
                   style={{ borderColor: ts.borderStrong, backgroundColor: ts.faint }}

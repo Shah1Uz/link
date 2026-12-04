@@ -130,7 +130,7 @@ export default function UpgradePlanPage() {
           router.refresh();
           try {
             confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
-          } catch {}
+          } catch { }
           if (typeof window !== "undefined") {
             window.history.replaceState({}, "", "/dashboard/upgrade");
           }
@@ -160,7 +160,7 @@ export default function UpgradePlanPage() {
         router.refresh();
         try {
           confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
-        } catch {}
+        } catch { }
         if (typeof window !== "undefined") {
           window.history.replaceState({}, "", "/dashboard/upgrade");
         }
@@ -207,10 +207,10 @@ export default function UpgradePlanPage() {
 
   const periodEndLabel = billing?.subscription?.currentPeriodEnd
     ? new Date(billing.subscription.currentPeriodEnd).toLocaleDateString("uz-UZ", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      })
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    })
     : null;
 
   return (
@@ -247,7 +247,7 @@ export default function UpgradePlanPage() {
                     {returningTxStatus.status === "PAID"
                       ? `Click to'lovi tasdiqlandi (${formatUzs(returningTxStatus.amount)})`
                       : returningTxStatus.status === "CANCELLED" ||
-                          returningTxStatus.status === "FAILED"
+                        returningTxStatus.status === "FAILED"
                         ? "Click to'lovi bekor qilindi yoki yakunlanmadi"
                         : "Click to'lovi tasdiqlanishi kutilmoqda..."}
                   </p>
@@ -259,17 +259,17 @@ export default function UpgradePlanPage() {
 
               {(returningTxStatus.status === "PENDING" ||
                 returningTxStatus.status === "PREPARED") && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void loadBillingInfo(returningTxStatus.merchantTransId)}
-                  className="rounded-xl text-xs font-bold"
-                >
-                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-                  Tekshirish
-                </Button>
-              )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void loadBillingInfo(returningTxStatus.merchantTransId)}
+                    className="rounded-xl text-xs font-bold"
+                  >
+                    <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                    Tekshirish
+                  </Button>
+                )}
             </div>
           </Card>
         )}
@@ -316,11 +316,10 @@ export default function UpgradePlanPage() {
             <button
               type="button"
               onClick={() => setIsYearly(false)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 transition-all ${
-                !isYearly
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-text-secondary hover:text-foreground"
-              }`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 transition-all ${!isYearly
+                ? "bg-card text-foreground shadow-xs"
+                : "text-text-secondary hover:text-foreground"
+                }`}
             >
               <span>Oylik</span>
               {monthlyPlan.discountPercent > 0 && (
@@ -332,11 +331,10 @@ export default function UpgradePlanPage() {
             <button
               type="button"
               onClick={() => setIsYearly(true)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 transition-all ${
-                isYearly
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-text-secondary hover:text-foreground"
-              }`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 transition-all ${isYearly
+                ? "bg-card text-foreground shadow-xs"
+                : "text-text-secondary hover:text-foreground"
+                }`}
             >
               <span>Yillik</span>
               <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
@@ -444,9 +442,8 @@ export default function UpgradePlanPage() {
               {PRO_FEATURES.map((feature, index) => (
                 <li
                   key={feature}
-                  className={`flex items-center gap-2 text-xs ${
-                    index === 0 ? "font-semibold text-foreground" : "text-text-secondary"
-                  }`}
+                  className={`flex items-center gap-2 text-xs ${index === 0 ? "font-semibold text-foreground" : "text-text-secondary"
+                    }`}
                 >
                   <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                     <Check className="h-2.5 w-2.5" strokeWidth={3} />
