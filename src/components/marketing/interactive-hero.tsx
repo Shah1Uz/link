@@ -2,22 +2,45 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Check,
-  TrendingUp,
-  QrCode,
-  Star,
-  Link2,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { PlatformIcon } from "@/components/shared/platform-icon";
+import { ArrowRight, QrCode, TrendingUp, CreditCard, Sparkles } from "lucide-react";
 import { PhoneMockup } from "./phone-mockup";
 import { useI18n } from "@/components/i18n-provider";
+import { LINKTREE_HOME_COPY } from "./home-copy";
 
 const heroPresets = [
   {
-    name: "Creator Horizon",
+    name: "Chartreuse",
+    swatch: "#d2e823",
+    theme: {
+      backgroundColor: "#254f1a",
+      backgroundType: "gradient",
+      backgroundGradient: "linear-gradient(160deg, #16330f 0%, #254f1a 55%, #376d23 100%)",
+      buttonColor: "#d2e823",
+      buttonTextColor: "#1e2330",
+      buttonBorderColor: "#d2e823",
+      buttonRadius: "9999px",
+      textColor: "#f7fee7",
+      accentColor: "#d2e823",
+    },
+  },
+  {
+    name: "Plum Pop",
+    swatch: "#e9c0e9",
+    theme: {
+      backgroundColor: "#502274",
+      backgroundType: "gradient",
+      backgroundGradient: "linear-gradient(160deg, #3b1557 0%, #502274 60%, #7334a1 100%)",
+      buttonColor: "#e9c0e9",
+      buttonTextColor: "#2e1045",
+      buttonBorderColor: "#e9c0e9",
+      buttonRadius: "9999px",
+      textColor: "#fdf4ff",
+      accentColor: "#e9c0e9",
+    },
+  },
+  {
+    name: "Creator Dark",
+    swatch: "#10b981",
     theme: {
       backgroundColor: "#0d1117",
       backgroundType: "gradient",
@@ -31,304 +54,170 @@ const heroPresets = [
     },
   },
   {
-    name: "Cyber Violet",
-    theme: {
-      backgroundColor: "#0b0b14",
-      backgroundType: "gradient",
-      backgroundGradient: "radial-gradient(ellipse at top, #3b0764 0%, #0b0b14 70%)",
-      buttonColor: "rgba(255, 255, 255, 0.1)",
-      buttonTextColor: "#ffffff",
-      buttonBorderColor: "rgba(168, 85, 247, 0.4)",
-      buttonRadius: "9999px",
-      textColor: "#f3e8ff",
-      accentColor: "#a855f7",
-    },
-  },
-  {
-    name: "Executive Navy",
-    theme: {
-      backgroundColor: "#0a192f",
-      backgroundType: "gradient",
-      backgroundGradient: "linear-gradient(180deg, #0a192f 0%, #020c1b 100%)",
-      buttonColor: "#172a45",
-      buttonTextColor: "#64ffda",
-      buttonBorderColor: "#233554",
-      buttonRadius: "8px",
-      textColor: "#ccd6f6",
-      accentColor: "#64ffda",
-    },
-  },
-  {
-    name: "Golden Sunset",
+    name: "Sand Warm",
+    swatch: "#f97316",
     theme: {
       backgroundColor: "#fff7ed",
       backgroundType: "gradient",
       backgroundGradient: "linear-gradient(180deg, #ffedd5 0%, #fff7ed 60%, #fed7aa 100%)",
-      buttonColor: "#ffffff",
-      buttonTextColor: "#7c2d12",
-      buttonBorderColor: "#fed7aa",
-      buttonRadius: "24px",
-      textColor: "#431407",
-      accentColor: "#f97316",
+      buttonColor: "#1e2330",
+      buttonTextColor: "#ffffff",
+      buttonBorderColor: "#1e2330",
+      buttonRadius: "9999px",
+      textColor: "#1e2330",
+      accentColor: "#ea580c",
     },
   },
 ];
 
-const platforms = [
-  "youtube",
-  "instagram",
-  "tiktok",
-  "twitter",
-  "spotify",
-  "github",
-  "telegram",
-  "twitch",
-  "linkedin",
-  "discord",
-];
-
-const trustAvatars = [
-  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80",
-];
-
 export function InteractiveHero() {
-  const { t } = useI18n();
+  const { locale } = useI18n();
+  const copy = LINKTREE_HOME_COPY[locale].hero;
   const [selectedPreset, setSelectedPreset] = useState(0);
   const [claimedUsername, setClaimedUsername] = useState("");
 
-  const dynamicTrustPoints = [t.hero.trust1, t.hero.trust2, t.hero.trust3];
+  const handleClaim = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (claimedUsername) {
+      window.location.href = `/sign-up?username=${encodeURIComponent(claimedUsername)}`;
+    } else {
+      window.location.href = "/sign-up";
+    }
+  };
 
   return (
-    <section className="relative isolate overflow-hidden pb-16 pt-14 sm:pt-16 lg:pb-24">
-      {/* Aurora background layer */}
-      <div className="aurora" aria-hidden="true" />
-      <div className="aurora-tight" aria-hidden="true" />
-      <div
-        aria-hidden="true"
-        className="grid-pattern pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] opacity-60 dark:opacity-40"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-emerald-500/30 to-transparent"
-      />
-
-      <div className="container mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-8">
-          {/* Left Column: Headline and CTAs */}
-          <div className="space-y-7 text-center lg:col-span-7 lg:text-left">
-            {/* Announcement Badge */}
-            <div className="animate-fade-up">
-              <div className="eyebrow gap-2.5 px-3.5 py-1.5 text-[10.5px] shadow-xs">
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                </span>
-                <span>{t.hero.badgeLive}</span>
-                <span aria-hidden="true" className="text-emerald-600/40 dark:text-emerald-300/40">
-                  •
-                </span>
-                <span className="font-semibold normal-case tracking-normal text-emerald-700/80 dark:text-emerald-200/80">
-                  {t.hero.badgeSub}
-                </span>
-              </div>
-            </div>
-
-            {/* Main Headline */}
-            <h1 className="animate-fade-up text-balance text-[2.6rem] font-extrabold leading-[1.04] tracking-[-0.045em] text-foreground [animation-delay:90ms] sm:text-6xl lg:text-[4.35rem]">
-              <span className="text-shadow-glow">{t.hero.titleStart}</span>{" "}
-              <span className="relative inline-block drop-shadow-glow">
-                <span className="text-gradient-ink">{t.hero.titleHighlight}</span>
-              </span>
+    <section className="relative isolate overflow-hidden bg-[#254f1a] pb-16 pt-28 text-white sm:pb-24 sm:pt-32 lg:min-h-[88vh] lg:pt-36">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+          {/* Left Column: High-Impact Linktree Typography + Claim Input */}
+          <div className="space-y-6 text-center lg:col-span-7 lg:text-left">
+            <h1 className="animate-fade-up font-heading text-[2.65rem] font-black leading-[0.98] tracking-[-0.045em] text-[#d2e823] sm:text-[3.8rem] lg:text-[4.75rem]">
+              {copy.titleStart}
+              <br />
+              <span className="text-[#d2e823]">{copy.titleHighlight}</span>
             </h1>
 
-            {/* Supporting Description */}
-            <p className="mx-auto max-w-xl animate-fade-up text-[15px] leading-relaxed text-text-secondary [animation-delay:170ms] sm:text-lg lg:mx-0">
-              {t.hero.description}
+            <p className="mx-auto max-w-xl animate-fade-up text-[15px] font-medium leading-relaxed text-white/90 [animation-delay:120ms] sm:text-lg lg:mx-0">
+              {copy.subtitle}
             </p>
 
-            {/* Username Claim Input Bar */}
-            <div className="mx-auto max-w-lg animate-fade-up pt-1 [animation-delay:250ms] lg:mx-0">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (claimedUsername) {
-                    window.location.href = `/sign-up?username=${encodeURIComponent(claimedUsername)}`;
-                  } else {
-                    window.location.href = "/sign-up";
-                  }
-                }}
-                className="group/claim flex flex-col gap-2 rounded-2xl border border-zinc-200/80 bg-white/80 p-2 shadow-soft backdrop-blur-xl transition-all duration-300 focus-within:border-emerald-500/50 focus-within:shadow-glow focus-within:ring-4 focus-within:ring-emerald-500/10 dark:border-white/[0.08] dark:bg-white/[0.04] dark:focus-within:border-emerald-400/40 sm:flex-row sm:items-center"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-1.5 pl-2.5">
-                  <Link2 className="h-4 w-4 shrink-0 text-emerald-600/70 dark:text-emerald-400/70" />
-                  <span className="shrink-0 select-none text-sm font-semibold text-text-secondary">
+            {/* Signature Linktree White Input + Soft Lavender Pill Button */}
+            <div className="mx-auto max-w-[34rem] animate-fade-up pt-2 [animation-delay:200ms] lg:mx-0">
+              <form onSubmit={handleClaim} className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <label className="flex h-14 min-w-0 flex-1 cursor-text items-center rounded-xl bg-white px-4 text-[#1e2330] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.35)] ring-2 ring-transparent transition-all focus-within:ring-[#d2e823]">
+                  <span className="shrink-0 select-none text-[15px] font-semibold text-[#6b7280]">
                     biospace.site/
                   </span>
                   <input
                     type="text"
-                    placeholder="yourname"
-                    aria-label={t.hero.claimUsername}
+                    placeholder={copy.placeholder}
+                    aria-label={copy.cta}
                     value={claimedUsername}
                     onChange={(e) =>
                       setClaimedUsername(
                         e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "")
                       )
                     }
-                    className="w-full min-w-0 bg-transparent py-2 text-sm font-semibold text-foreground placeholder:font-normal placeholder:text-zinc-400 focus:outline-none dark:placeholder:text-zinc-500"
+                    className="w-full min-w-0 bg-transparent py-2 pl-0.5 text-[15px] font-bold text-[#1e2330] placeholder:font-medium placeholder:text-zinc-400 focus:outline-none"
                   />
-                </div>
-                <Button
+                </label>
+
+                <button
                   type="submit"
-                  size="default"
-                  className="group/claim-btn h-10 shrink-0 rounded-xl px-5 text-sm"
+                  className="group inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-full bg-[#e9c0e9] px-7 text-[15px] font-black text-[#1e2330] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.35)] transition-all duration-200 hover:bg-[#dfb0df] active:scale-[0.98]"
                 >
-                  {t.hero.claimButton}
-                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover/claim-btn:translate-x-0.5" />
-                </Button>
+                  <span>{copy.cta}</span>
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </button>
               </form>
 
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 lg:justify-start">
-                <p className="pl-1 text-xs text-text-secondary">
-                  {t.hero.freeForever}
-                </p>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-white/80 lg:justify-start">
+                <span>{copy.subNote}</span>
                 <Link
                   href="/templates"
-                  className="group inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 transition-colors hover:text-emerald-600 dark:text-emerald-300 dark:hover:text-emerald-200"
+                  className="inline-flex items-center gap-1 text-[#d2e823] hover:underline"
                 >
-                  {t.hero.browseTemplates}
-                  <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  <span>{copy.templatesLink}</span>
+                  <ArrowRight className="h-3 w-3" />
                 </Link>
-              </div>
-            </div>
-
-            {/* Trust row */}
-            <div className="animate-fade-up space-y-4 pt-1 [animation-delay:330ms]">
-              <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-                {dynamicTrustPoints.map((point) => (
-                  <span
-                    key={point}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-white/60 px-3 py-1.5 text-[11px] font-semibold text-text-secondary backdrop-blur-sm dark:border-white/[0.08] dark:bg-white/[0.03]"
-                  >
-                    <Check className="h-3.5 w-3.5 text-emerald-500" strokeWidth={3} />
-                    {point}
-                  </span>
-                ))}
-              </div>
-
-              <div className="flex flex-col items-center gap-3 sm:flex-row lg:justify-start">
-                <div className="flex -space-x-2.5">
-                  {trustAvatars.map((src, index) => (
-                    <img
-                      key={index}
-                      src={src}
-                      alt=""
-                      className="h-8 w-8 rounded-full border-2 border-background object-cover shadow-xs"
-                    />
-                  ))}
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-emerald-500/[0.12] text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                    +250k
-                  </div>
-                </div>
-                <div className="flex flex-col items-center gap-0.5 sm:items-start">
-                  <div className="flex items-center gap-0.5 text-amber-400">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="h-3 w-3 fill-amber-400" />
-                    ))}
-                    <span className="ml-1.5 text-[11px] font-semibold text-text-secondary">
-                      4.9/5
-                    </span>
-                  </div>
-                  <p className="text-[11px] font-medium text-text-secondary">
-                    Loved by creators in 120+ countries
-                  </p>
-                </div>
+                <Link
+                  href="/auction"
+                  className="inline-flex items-center gap-1 text-[#e9c0e9] hover:underline"
+                >
+                  <span>{copy.auctionLink}</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Live Phone Mockup with Interactive Theme Controls */}
-          <div className="flex animate-fade-up flex-col items-center justify-center [animation-delay:200ms] lg:col-span-5">
-            {/* Template selector pills */}
-            <div className="mb-6 flex flex-wrap justify-center gap-1 rounded-2xl border border-zinc-200/80 bg-white/70 p-1 shadow-xs backdrop-blur-xl dark:border-white/[0.08] dark:bg-white/[0.04]">
+          {/* Right Column: Interactive Tilted Collage + PhoneMockup */}
+          <div className="flex animate-fade-up flex-col items-center justify-center [animation-delay:160ms] lg:col-span-5">
+            {/* Compact Interactive Theme Pill Selector */}
+            <div className="mb-5 inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-black/25 p-1.5 backdrop-blur-md">
               {heroPresets.map((preset, index) => (
                 <button
                   key={preset.name}
+                  type="button"
                   onClick={() => setSelectedPreset(index)}
-                  className={`rounded-xl px-3 py-1.5 text-[11px] font-semibold tracking-[-0.01em] transition-all duration-200 ${selectedPreset === index
-                    ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-900"
-                    : "text-text-secondary hover:bg-zinc-900/[0.04] hover:text-foreground dark:hover:bg-white/[0.06] dark:hover:text-white"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-all ${selectedPreset === index
+                      ? "bg-white text-[#1e2330] shadow-sm"
+                      : "text-white/80 hover:bg-white/10 hover:text-white"
                     }`}
                 >
-                  {preset.name}
+                  <span
+                    className="h-2.5 w-2.5 rounded-full ring-1 ring-black/15"
+                    style={{ backgroundColor: preset.swatch }}
+                  />
+                  <span>{preset.name}</span>
                 </button>
               ))}
             </div>
 
-            {/* Floating accent cards + phone */}
-            <div className="relative">
-              {/* Floating analytics card */}
-              <div className="absolute -left-24 bottom-44 z-20 hidden animate-float items-center gap-2.5 rounded-2xl border border-zinc-200/80 bg-card/90 p-2.5 shadow-lift backdrop-blur-xl [animation-delay:600ms] dark:border-white/10 xl:flex">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <div className="relative flex items-center justify-center">
+              {/* Floating Linktree-style Click Donate Card Badge (Left) */}
+              <div className="absolute -left-16 bottom-28 z-20 hidden w-48 -rotate-6 animate-float rounded-2xl bg-[#d2e823] p-3.5 text-[#1e2330] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.45)] [animation-delay:400ms] xl:block">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#254f1a] text-[#d2e823]">
+                    <CreditCard className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="rounded-full bg-[#254f1a]/15 px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider text-[#254f1a]">
+                    Click Pay
+                  </span>
+                </div>
+                <p className="mt-2.5 font-heading text-base font-black tracking-tight">
+                  1 250 000 so&apos;m
+                </p>
+                <p className="text-[11px] font-bold opacity-80">{copy.donateCardLabel}</p>
+              </div>
+
+              {/* Floating Linktree-style Lavender Metrics Badge (Right) */}
+              <div className="absolute -right-14 top-16 z-20 hidden rotate-6 animate-float items-center gap-2.5 rounded-2xl bg-[#e9c0e9] px-3.5 py-3 text-[#1e2330] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.45)] [animation-delay:1.1s] xl:flex">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#502274] text-[#e9c0e9]">
                   <TrendingUp className="h-4 w-4" />
                 </span>
-                <div className="text-left">
-                  <p className="text-[10px] font-medium text-text-secondary">Profile views</p>
-                  <p className="text-sm font-bold text-foreground">
-                    +38.2%{" "}
-                    <span className="text-[9px] font-semibold text-emerald-500">this week</span>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#502274]">
+                    {copy.qrCardLabel}
+                  </p>
+                  <p className="font-heading text-base font-black text-[#1e2330]">
+                    {copy.qrCardValue}
                   </p>
                 </div>
               </div>
 
-              {/* Floating QR card */}
-              <div className="absolute -right-20 top-20 z-20 hidden animate-float items-center gap-2.5 rounded-2xl border border-zinc-200/80 bg-card/90 p-2.5 shadow-lift backdrop-blur-xl [animation-delay:1.4s] dark:border-white/10 xl:flex">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-300">
-                  <QrCode className="h-4 w-4" />
-                </span>
-                <div className="text-left">
-                  <p className="text-[10px] font-medium text-text-secondary">QR scans</p>
-                  <p className="text-sm font-bold text-foreground">12,480</p>
-                </div>
+              {/* Floating QR Pill */}
+              <div className="absolute -right-10 bottom-14 z-20 hidden -rotate-3 animate-float items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[#1e2330] shadow-lift [animation-delay:1.8s] xl:flex">
+                <QrCode className="h-4 w-4 text-[#254f1a]" />
+                <span className="text-xs font-extrabold">QR · Instant</span>
+                <Sparkles className="h-3.5 w-3.5 text-[#502274]" />
               </div>
 
-              {/* Phone Mockup Component */}
-              <div className="transform transition-transform duration-500 ease-out-expo hover:-translate-y-1">
+              {/* Main Interactive Phone Mockup */}
+              <div className="transform transition-transform duration-500 ease-out-expo lg:rotate-[1.5deg] lg:hover:rotate-0">
                 <PhoneMockup theme={heroPresets[selectedPreset].theme} />
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Platform marquee band */}
-      <div className="relative mt-16 sm:mt-20">
-        <div className="container mx-auto px-4 sm:px-6">
-          <p className="text-center text-[10px] font-bold uppercase tracking-[0.22em] text-text-secondary/80">
-            Connect every platform you create on
-          </p>
-        </div>
-        <div className="mask-fade-x mt-5 overflow-hidden">
-          <div className="flex w-max animate-marquee items-center py-2 hover:[animation-play-state:paused]">
-            {[0, 1].map((copy) => (
-              <div
-                key={copy}
-                aria-hidden={copy === 1}
-                className="flex shrink-0 items-center gap-10 pr-10"
-              >
-                {platforms.map((platform) => (
-                  <div
-                    key={`${copy}-${platform}`}
-                    className="flex shrink-0 items-center gap-2 text-text-secondary/70 transition-colors hover:text-foreground"
-                  >
-                    <PlatformIcon platform={platform} size={18} />
-                    <span className="text-sm font-semibold capitalize">{platform}</span>
-                  </div>
-                ))}
-              </div>
-            ))}
           </div>
         </div>
       </div>
