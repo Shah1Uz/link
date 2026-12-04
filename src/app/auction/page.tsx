@@ -2,7 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { ensureStarterShowcaseUsernames, usdToUzs } from "@/lib/premium-usernames";
+import { ensureStarterShowcaseUsernames } from "@/lib/premium-usernames";
 import { finalizeExpiredAuctions } from "@/lib/username-handles";
 import {
   computeDynamicPriceQuote,
@@ -116,18 +116,6 @@ export default async function PublicAuctionPage() {
       };
     });
 
-  const initialSoldShowcase = allListings
-    .filter((item) => item.status === "SOLD")
-    .slice(0, 8)
-    .map((item) => ({
-      id: item.id,
-      username: item.username,
-      price: item.price,
-      priceUzs: item.priceUzs ?? usdToUzs(item.price),
-      tier: item.tier,
-      category: item.category,
-    }));
-
   const initialAuctions = activeAuctions.map((a) => ({
     ...a,
     endsAt: a.endsAt.toISOString(),
@@ -175,7 +163,6 @@ export default async function PublicAuctionPage() {
         <PublicAuctionDirectory
           initialListings={initialListings}
           initialAuctions={initialAuctions}
-          initialSoldShowcase={initialSoldShowcase}
           initialMarket={{
             tonUsd: market.tonUsd,
             tonChange24hPct: market.tonChange24hPct,

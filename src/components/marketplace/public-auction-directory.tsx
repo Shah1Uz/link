@@ -9,7 +9,6 @@ import {
   Search,
   ExternalLink,
   Zap,
-  Lock,
   Loader2,
   X,
   CreditCard,
@@ -79,19 +78,9 @@ export interface PublicAuctionItem {
   }>;
 }
 
-export interface PublicSoldItem {
-  id: string;
-  username: string;
-  price: number;
-  priceUzs: number;
-  tier: string;
-  category: string;
-}
-
 interface PublicAuctionDirectoryProps {
   initialListings: PublicListingItem[];
   initialAuctions: PublicAuctionItem[];
-  initialSoldShowcase: PublicSoldItem[];
   initialMarket: PublicMarketSummary | null;
   initialCurrentUserId: string | null;
   initialClickConfigured: boolean;
@@ -132,7 +121,6 @@ function formatRemainingTime(endsAtIso: string): string {
 export function PublicAuctionDirectory({
   initialListings,
   initialAuctions,
-  initialSoldShowcase,
   initialMarket,
   initialCurrentUserId,
   initialClickConfigured,
@@ -140,7 +128,6 @@ export function PublicAuctionDirectory({
 }: PublicAuctionDirectoryProps) {
   const [listings, setListings] = useState<PublicListingItem[]>(initialListings);
   const [auctions, setAuctions] = useState<PublicAuctionItem[]>(initialAuctions);
-  const [soldShowcase, setSoldShowcase] = useState<PublicSoldItem[]>(initialSoldShowcase);
   const [market, setMarket] = useState<PublicMarketSummary | null>(initialMarket);
   const [currentUserId, setCurrentUserId] = useState<string | null>(initialCurrentUserId);
   const [clickConfigured, setClickConfigured] = useState(initialClickConfigured);
@@ -179,7 +166,6 @@ export function PublicAuctionDirectory({
       const data = await res.json();
       setListings(data.listings || []);
       setAuctions(data.p2pAuctions || []);
-      setSoldShowcase(data.soldShowcase || []);
       if (data.market) setMarket(data.market);
       setCurrentUserId(data.currentUserId || null);
       setClickConfigured(Boolean(data.clickConfigured));
@@ -831,30 +817,6 @@ export function PublicAuctionDirectory({
                 ))}
               </div>
             )}
-          </div>
-        )}
-
-        {/* Sold Showcase */}
-        {soldShowcase.length > 0 && (
-          <div className="space-y-2.5 pt-2">
-            <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-text-secondary">
-              Yaqinda sotilgan noyob manzillar
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {soldShowcase.map((s) => (
-                <Link
-                  key={s.id}
-                  href={`/${s.username}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-surface/50 px-3 py-1.5 text-xs transition-colors hover:border-emerald-500/40 hover:bg-surface"
-                >
-                  <Lock className="h-3 w-3 text-text-secondary" />
-                  <span className="font-mono font-bold text-foreground">@{s.username}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-emerald-600 dark:text-emerald-400">
-                    ${s.price}
-                  </span>
-                </Link>
-              ))}
-            </div>
           </div>
         )}
       </section>
