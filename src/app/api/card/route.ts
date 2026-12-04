@@ -48,6 +48,14 @@ const payoutCardSchema = z.object({
   cardHolderName: z.string().trim().min(2).max(60),
 });
 
+async function resolveUserProfile(user: NonNullable<Awaited<ReturnType<typeof getAuthenticatedUser>>>) {
+  const userWithProfile = await ensureUserProfile(user);
+  if (userWithProfile?.profile) {
+    return userWithProfile.profile;
+  }
+  return prisma.profile.findUnique({ where: { userId: user.id } });
+}
+
 export async function GET() {
   try {
     const user = await getAuthenticatedUser();
@@ -55,7 +63,7 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const profile = await ensureUserProfile(user);
+    const profile = await resolveUserProfile(user);
     if (!profile) {
       return NextResponse.json({ error: "Profile not found" }, { status: 404 });
     }
@@ -139,7 +147,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const profile = await ensureUserProfile(user);
+    const profile = await resolveUserProfile(user);
     if (!profile) {
       return NextResponse.json({ error: "Profile not found" }, { status: 404 });
     }
@@ -262,7 +270,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const profile = await ensureUserProfile(user);
+    const profile = await resolveUserProfile(user);
     if (!profile) {
       return NextResponse.json({ error: "Profile not found" }, { status: 404 });
     }

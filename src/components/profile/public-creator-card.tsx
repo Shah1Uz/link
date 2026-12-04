@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import { QrCode, X, Zap, Loader2, ShieldCheck, Heart, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -108,15 +109,24 @@ export function PublicCreatorCard({
 
   // Generate QR code pointing to direct donate page URL when modal opens
   useEffect(() => {
-    if (!modalOpen || typeof window === "undefined" || !profile.username) return;
-    const donateUrl = `${window.location.origin}/${encodeURIComponent(profile.username)}?donate=1`;
-    QRCode.toDataURL(donateUrl, {
-      width: 180,
-      margin: 1,
-      color: { dark: "#09090b", light: "#ffffff" },
-    })
-      .then((url) => setQrDataUrl(url))
-      .catch(() => {});
+    if (!modalOpen || typeof window === "undefined") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+
+    if (profile.username) {
+      const donateUrl = `${window.location.origin}/${encodeURIComponent(profile.username)}?donate=1`;
+      QRCode.toDataURL(donateUrl, {
+        width: 180,
+        margin: 1,
+        color: { dark: "#09090b", light: "#ffffff" },
+      })
+        .then((url) => setQrDataUrl(url))
+        .catch(() => {});
+    }
+
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [modalOpen, profile.username]);
 
   const badges = useMemo(() => {
@@ -331,40 +341,45 @@ export function PublicCreatorCard({
         </div>
       </div>
 
-      {/* Interactive Click Donate + QR Modal */}
-      {modalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm animate-in fade-in"
-        >
+      {/* Interactive Click Donate + QR Modal (Portaled to document.body above sticky headers) */}
+      {modalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl border border-zinc-200/80 bg-white p-5 text-zinc-900 shadow-2xl dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-50"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setModalOpen(false)}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm animate-in fade-in"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
-                  <Heart className="h-3 w-3 fill-current" />
-                  Donat yuborish
-                </span>
-                <h3 className="mt-2 font-heading text-xl font-extrabold uppercase tracking-tight">
-                  {holderName}
-                </h3>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Uzcard va Humo kartalari orqali Click bilan bir zumda qo&apos;llab-quvvatlang
-                </p>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-h-[85dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl border border-zinc-200/80 bg-white p-5 pb-6 text-zinc-900 shadow-2xl dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-50"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
+                    <Heart className="h-3 w-3 fill-current" />
+                    Donat yuborish
+                  </span>
+                  <h3 className="mt-2 font-heading text-xl font-extrabold uppercase tracking-tight">
+                    {holderName}
+                  </h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Uzcard va Humo kartalari orqali Click bilan bir zumda qo&apos;llab-quvvatlang
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setModalOpen(false);
+                  }}
+                  className="relative z-20 flex h-10 w-10 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full bg-zinc-100 text-zinc-600 transition-colors hover:bg-zinc-200 active:scale-95 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                  aria-label="Yopish"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-300"
-                aria-label="Yopish"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
 
             {qrDataUrl && (
               <div className="flex items-center gap-3.5 rounded-2xl border border-zinc-200/80 bg-zinc-50 p-3 dark:border-white/10 dark:bg-white/[0.03]">
@@ -460,8 +475,9 @@ export function PublicCreatorCard({
               </p>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </>
   );
 }
