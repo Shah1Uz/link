@@ -124,18 +124,16 @@
    ============================================================ */
 
 @layer components {
-  /* Soft aurora glow blob — drop inside any `relative overflow-hidden` section. */
+  /* Soft ambient aurora glow — static radial gradients for 60fps zero-jank scrolling. */
   .aurora {
     position: absolute;
-    inset: -20%;
+    inset: 0;
     pointer-events: none;
     background:
-      radial-gradient(38% 42% at 18% 12%, hsl(var(--brand-2) / var(--aurora-opacity)), transparent 62%),
-      radial-gradient(34% 38% at 82% 6%, hsl(var(--brand-3) / var(--aurora-opacity)), transparent 62%),
-      radial-gradient(46% 48% at 52% 96%, hsl(var(--primary) / var(--aurora-opacity)), transparent 64%);
-    filter: blur(24px);
+      radial-gradient(42% 45% at 18% 12%, hsl(var(--brand-2) / var(--aurora-opacity)), transparent 70%),
+      radial-gradient(38% 42% at 82% 8%, hsl(var(--brand-3) / var(--aurora-opacity)), transparent 70%),
+      radial-gradient(50% 52% at 52% 96%, hsl(var(--primary) / var(--aurora-opacity)), transparent 72%);
     z-index: -1;
-    animation: aurora 18s ease-in-out infinite;
   }
 
   /* Tight hero glow behind headings */
@@ -145,27 +143,26 @@
     top: -8rem;
     left: 50%;
     width: min(56rem, 92vw);
-    height: 22rem;
+    height: 24rem;
     transform: translateX(-50%);
     pointer-events: none;
     background: radial-gradient(
       50% 50% at 50% 50%,
-      hsl(var(--primary) / 0.22),
-      hsl(var(--brand-2) / 0.12) 55%,
-      transparent 72%
+      hsl(var(--primary) / 0.16),
+      hsl(var(--brand-2) / 0.08) 45%,
+      transparent 74%
     );
-    filter: blur(70px);
     z-index: -1;
   }
 
   /* Frosted panel */
   .glass {
-    @apply border border-white/60 bg-white/70 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.04];
+    @apply border border-white/60 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.05];
   }
 
-  /* Premium card surface with hairline highlight */
+  /* Premium card surface with hairline highlight (no heavy backdrop-blur per card for silky scroll) */
   .panel {
-    @apply rounded-3xl border border-zinc-200/80 bg-white/85 backdrop-blur-xl shadow-soft dark:border-white/[0.08] dark:bg-white/[0.03];
+    @apply rounded-3xl border border-zinc-200/80 bg-white/95 shadow-soft dark:border-white/[0.08] dark:bg-[#0d0f15]/95;
   }
 
   /* Hoverable card: subtle lift + stronger shadow */

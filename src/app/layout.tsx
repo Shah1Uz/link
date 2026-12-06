@@ -125,11 +125,6 @@ export default function RootLayout({
         <head>
           <link rel="preconnect" href="https://fonts.googleapis.com" />
           <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Bubbles&family=Modak&family=Shrikhand&family=Righteous&family=Bungee&family=Fugaz+One&family=Permanent+Marker&family=Press+Start+2P&family=Creepster&display=swap" />
-          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne&family=Syncopate&family=Audiowide&family=Orbitron&family=Michroma&family=Chakra+Petch&family=Space+Grotesk&display=swap" />
-          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display&family=Cinzel&family=Cinzel+Decorative&family=Bodoni+Moda&family=Cormorant+Garamond&family=DM+Serif+Display&family=Corben&display=swap" />
-          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pacifico&family=Caveat&family=Dancing+Script&family=Great+Vibes&family=Satisfy&display=swap" />
-          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit&family=Manrope&family=Montserrat&family=DM+Sans&family=Poppins&display=swap" />
         </head>
         <body className={`${inter.variable} ${plusJakarta.variable} min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-background font-sans text-foreground antialiased`}>
           <ThemeProvider>

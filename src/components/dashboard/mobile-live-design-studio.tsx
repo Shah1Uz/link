@@ -976,7 +976,9 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
             >
               {displayName}
             </h2>
-            {profile?.verified && isPremiumTier(subscriptionTier) && <VerifiedBadge size="sm" />}
+            {(profile?.vipBadge || (profile?.verified && isPremiumTier(subscriptionTier))) && (
+              <VerifiedBadge variant={profile?.vipBadge ? "vip" : "blue"} size="sm" />
+            )}
           </div>
           <p className="text-xs font-semibold opacity-80">@{username}</p>
           {profile?.bio && (

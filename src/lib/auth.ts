@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import crypto from "crypto";
@@ -365,69 +366,76 @@ async function resolveBaseAuthenticatedUser(): Promise<AuthenticatedUser | null>
     }
 
     // 2. Standard Clerk Authentication (when secret key is valid)
-    let clerkUser = null;
     if (isLiveClerkKeyConfigured()) {
       try {
-        const { userId } = await auth();
-        if (userId) {
-          clerkUser = await currentUser();
+        const { userId: clerkUserId } = await auth();
+        if (clerkUserId) {
+          // Fast path: 1 single DB read when user & profile already exist (no Clerk API call, no DB write!)
+          const fastUser = await prisma.user.findUnique({
+            where: { clerkId: clerkUserId },
+            include: { profile: true },
+          });
+
+          if (fastUser && fastUser.profile) {
+            if (fastUser.isBanned) return null;
+            return fastUser as unknown as AuthenticatedUser;
+          }
+
+          // Slow path (first login / missing profile only): fetch Clerk profile & sync DB
+          const clerkUser = await currentUser();
+          if (clerkUser) {
+            const primaryEmail = clerkUser.emailAddresses[0]?.emailAddress || "";
+            const clerkUsername = clerkUser.username || null;
+            const clerkName = `${clerkUser.firstName || ""} ${clerkUser.lastName || ""}`.trim() || null;
+            const clerkAvatar = clerkUser.imageUrl || null;
+            const isAdminByEmail = isEmailInAdminAllowlist(primaryEmail);
+
+            let user =
+              fastUser ||
+              (primaryEmail
+                ? await prisma.user.findFirst({
+                    where: { email: primaryEmail },
+                    include: { profile: true },
+                  })
+                : null);
+
+            if (user) {
+              user = await prisma.user.update({
+                where: { id: user.id },
+                data: {
+                  clerkId: clerkUser.id,
+                  email: primaryEmail || user.email,
+                  name: clerkName || user.name,
+                  avatar: clerkAvatar || user.avatar,
+                  ...(isAdminByEmail ? { role: "ADMIN" } : {}),
+                },
+                include: { profile: true },
+              });
+            } else {
+              user = await prisma.user.create({
+                data: {
+                  clerkId: clerkUser.id,
+                  email: primaryEmail || `${clerkUser.id}@clerk.user`,
+                  name: clerkName,
+                  avatar: clerkAvatar,
+                  role: isAdminByEmail ? "ADMIN" : "USER",
+                  subscriptionTier: "FREE",
+                },
+                include: { profile: true },
+              });
+            }
+
+            if (!user.profile) {
+              const withProfile = await ensureUserProfile(user, clerkUsername);
+              if (withProfile) user = withProfile as any;
+            }
+
+            return user as unknown as AuthenticatedUser;
+          }
         }
       } catch {
-        clerkUser = null;
+        // fall through to cookie fallback
       }
-    }
-
-    if (clerkUser) {
-      const primaryEmail = clerkUser.emailAddresses[0]?.emailAddress || "";
-      const clerkUsername = clerkUser.username || null;
-      const clerkName = `${clerkUser.firstName || ""} ${clerkUser.lastName || ""}`.trim() || null;
-      const clerkAvatar = clerkUser.imageUrl || null;
-      const isAdminByEmail = isEmailInAdminAllowlist(primaryEmail);
-
-      // Check if user already exists in DB by clerkId OR email to prevent duplication
-      let user = await prisma.user.findFirst({
-        where: {
-          OR: [
-            { clerkId: clerkUser.id },
-            ...(primaryEmail ? [{ email: primaryEmail }] : []),
-          ],
-        },
-        include: { profile: true },
-      });
-
-      if (user) {
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            clerkId: clerkUser.id,
-            email: primaryEmail || user.email,
-            name: clerkName || user.name,
-            avatar: clerkAvatar || user.avatar,
-            ...(isAdminByEmail ? { role: "ADMIN" } : {}),
-          },
-          include: { profile: true },
-        });
-      } else {
-        user = await prisma.user.create({
-          data: {
-            clerkId: clerkUser.id,
-            email: primaryEmail || `${clerkUser.id}@clerk.user`,
-            name: clerkName,
-            avatar: clerkAvatar,
-            role: isAdminByEmail ? "ADMIN" : "USER",
-            subscriptionTier: "FREE",
-          },
-          include: { profile: true },
-        });
-      }
-
-      // Automatically guarantee Profile and Theme exist from Clerk details!
-      if (!user.profile) {
-        const withProfile = await ensureUserProfile(user, clerkUsername);
-        if (withProfile) user = withProfile as any;
-      }
-
-      return user as unknown as AuthenticatedUser;
     }
 
     // 3. Fallback: Parse Clerk __session cookie directly if user signed up on frontend
@@ -441,7 +449,18 @@ async function resolveBaseAuthenticatedUser(): Promise<AuthenticatedUser | null>
             const clerkId = payload.sub;
 
             if (clerkId && typeof clerkId === "string" && clerkId.startsWith("user_")) {
-              // Fetch user metadata from Clerk client API
+              // Fast path: 1 single DB lookup by clerkId — avoids Clerk HTTP round-trip + DB write on every request
+              const fastExisting = await prisma.user.findUnique({
+                where: { clerkId },
+                include: { profile: true },
+              });
+              if (fastExisting && fastExisting.profile) {
+                return fastExisting.isBanned
+                  ? null
+                  : (fastExisting as unknown as AuthenticatedUser);
+              }
+
+              // First-time sync only: fetch Clerk user metadata & create/link account
               const fetched = await fetchClerkUserFromClient(clerkSessionJwt);
               const email = fetched?.email || (payload.email as string) || "";
               const name = fetched?.name || (payload.name as string) || null;
@@ -453,16 +472,14 @@ async function resolveBaseAuthenticatedUser(): Promise<AuthenticatedUser | null>
                 null;
               const isAdmin = email ? isEmailInAdminAllowlist(email) : false;
 
-              // Check if user already exists in DB by clerkId OR by email
-              let existingUser = await prisma.user.findFirst({
-                where: {
-                  OR: [
-                    { clerkId },
-                    ...(email ? [{ email }] : []),
-                  ],
-                },
-                include: { profile: true },
-              });
+              let existingUser =
+                fastExisting ||
+                (email
+                  ? await prisma.user.findFirst({
+                      where: { email },
+                      include: { profile: true },
+                    })
+                  : null);
 
               if (existingUser) {
                 existingUser = await prisma.user.update({
@@ -490,7 +507,6 @@ async function resolveBaseAuthenticatedUser(): Promise<AuthenticatedUser | null>
                 });
               }
 
-              // Automatically guarantee Profile and Theme exist from Clerk details!
               if (!existingUser.profile) {
                 const withProfile = await ensureUserProfile(existingUser, clerkUsername);
                 if (withProfile) existingUser = withProfile as any;
@@ -526,48 +542,54 @@ async function resolveBaseAuthenticatedUser(): Promise<AuthenticatedUser | null>
   }
 }
 
+const getAuthenticatedUserCached = cache(
+  async (ignoreImpersonation: boolean): Promise<AuthenticatedUser | null> => {
+    const baseUser = await resolveBaseAuthenticatedUser();
+    if (!baseUser) return null;
+
+    if (!ignoreImpersonation) {
+      const isRealAdmin =
+        baseUser.role === "SUPER_ADMIN" ||
+        baseUser.role === "ADMIN" ||
+        isEmailInAdminAllowlist(baseUser.email);
+
+      if (isRealAdmin) {
+        try {
+          const cookieStore = await cookies();
+          const impToken = cookieStore.get(IMPERSONATION_COOKIE_NAME)?.value;
+          if (impToken) {
+            const parsed = verifyImpersonationToken(impToken, baseUser.id);
+            if (parsed && parsed.targetUserId !== baseUser.id) {
+              const targetUser = await prisma.user.findUnique({
+                where: { id: parsed.targetUserId },
+                include: { profile: true },
+              });
+              if (targetUser) {
+                return {
+                  ...(targetUser as unknown as AuthenticatedUser),
+                  impersonatedBy: {
+                    id: baseUser.id,
+                    email: baseUser.email,
+                    name: baseUser.name,
+                  },
+                };
+              }
+            }
+          }
+        } catch {
+          // Ignore impersonation lookup failures in non-request contexts
+        }
+      }
+    }
+
+    return baseUser;
+  }
+);
+
 export async function getAuthenticatedUser(options?: {
   ignoreImpersonation?: boolean;
 }): Promise<AuthenticatedUser | null> {
-  const baseUser = await resolveBaseAuthenticatedUser();
-  if (!baseUser) return null;
-
-  if (!options?.ignoreImpersonation) {
-    const isRealAdmin =
-      baseUser.role === "SUPER_ADMIN" ||
-      baseUser.role === "ADMIN" ||
-      isEmailInAdminAllowlist(baseUser.email);
-
-    if (isRealAdmin) {
-      try {
-        const cookieStore = await cookies();
-        const impToken = cookieStore.get(IMPERSONATION_COOKIE_NAME)?.value;
-        if (impToken) {
-          const parsed = verifyImpersonationToken(impToken, baseUser.id);
-          if (parsed && parsed.targetUserId !== baseUser.id) {
-            const targetUser = await prisma.user.findUnique({
-              where: { id: parsed.targetUserId },
-              include: { profile: true },
-            });
-            if (targetUser) {
-              return {
-                ...(targetUser as unknown as AuthenticatedUser),
-                impersonatedBy: {
-                  id: baseUser.id,
-                  email: baseUser.email,
-                  name: baseUser.name,
-                },
-              };
-            }
-          }
-        }
-      } catch {
-        // Ignore impersonation lookup failures in non-request contexts
-      }
-    }
-  }
-
-  return baseUser;
+  return getAuthenticatedUserCached(Boolean(options?.ignoreImpersonation));
 }
 
 /**

@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
           displayName: true,
           avatarUrl: true,
           verified: true,
+          vipBadge: true,
           isPublished: true,
         },
       });
@@ -66,6 +67,8 @@ export async function GET(request: NextRequest) {
           username: targetProfile.username,
           displayName: targetProfile.displayName || targetProfile.username,
           avatarUrl: targetProfile.avatarUrl,
+          verified: Boolean(targetProfile.verified),
+          vipBadge: Boolean(targetProfile.vipBadge),
         },
         stories: activeStories.map((s) => serializeStoryRecord(s, viewer.id, isOwner)),
       });

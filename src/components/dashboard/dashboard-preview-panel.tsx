@@ -88,7 +88,7 @@ export function DashboardPreviewPanel() {
   return (
     <>
       {/* Desktop sticky right column */}
-      <aside className="sticky top-0 hidden h-screen w-[19rem] shrink-0 flex-col items-center border-l border-border/70 bg-background/70 px-4 pb-6 pt-4 backdrop-blur-xl lg:flex xl:w-[22rem] xl:px-5 2xl:w-[24rem]">
+      <aside className="sticky top-0 hidden h-screen w-[19rem] shrink-0 flex-col items-center border-l border-border/70 bg-background/95 px-4 pb-6 pt-4 lg:flex xl:w-[22rem] xl:px-5 2xl:w-[24rem]">
         <div className="mb-3 flex w-full items-center justify-between text-[11px] font-semibold">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/[0.08] px-2.5 py-1 text-emerald-700 dark:text-emerald-300">
             <span className="relative flex h-1.5 w-1.5">
@@ -118,6 +118,7 @@ export function DashboardPreviewPanel() {
               bannerUrl={profile?.bannerUrl}
               layout={profile?.layout || "classic"}
               verified={Boolean(profile?.verified && isPremiumTier(subscriptionTier))}
+              vipBadge={Boolean(profile?.vipBadge)}
               hasActiveStories={Boolean(profile?.hasActiveStories || (profile?.activeStoriesCount ?? 0) > 0)}
               allStoriesViewed={Boolean(profile?.allStoriesViewed)}
               theme={activeTheme}
@@ -177,6 +178,7 @@ export function DashboardPreviewPanel() {
                 bannerUrl={profile?.bannerUrl}
                 layout={profile?.layout || "classic"}
                 verified={Boolean(profile?.verified && isPremiumTier(subscriptionTier))}
+                vipBadge={Boolean(profile?.vipBadge)}
                 hasActiveStories={Boolean(profile?.hasActiveStories || (profile?.activeStoriesCount ?? 0) > 0)}
                 allStoriesViewed={Boolean(profile?.allStoriesViewed)}
                 theme={activeTheme}

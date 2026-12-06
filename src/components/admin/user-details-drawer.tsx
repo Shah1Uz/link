@@ -101,6 +101,7 @@ export function UserDetailsDrawer({
   const handlePatchUser = async (
     updates: {
       verified?: boolean;
+      vipBadge?: boolean;
       subscriptionTier?: string;
       role?: string;
       isSuspended?: boolean;
@@ -133,6 +134,9 @@ export function UserDetailsDrawer({
                           !isPremiumTier(updates.subscriptionTier)
                         ? { verified: false }
                         : {}),
+                    ...(updates.vipBadge !== undefined
+                      ? { vipBadge: updates.vipBadge }
+                      : {}),
                   }
                 : json.user?.profile || prev.profile,
             }
@@ -140,7 +144,13 @@ export function UserDetailsDrawer({
       );
       if (json.user) onUserUpdated(json.user);
 
-      if (updates.verified !== undefined) {
+      if (updates.vipBadge !== undefined) {
+        toast.success(
+          updates.vipBadge
+            ? "Oltin VIP galochka berildi!"
+            : "VIP galochka olib tashlandi"
+        );
+      } else if (updates.verified !== undefined) {
         toast.success(
           updates.verified
             ? "Ko'k galochka (Verified) berildi!"
@@ -194,6 +204,7 @@ export function UserDetailsDrawer({
   const socialAccounts: any[] = profile?.socialAccounts || [];
   const isPremium = isPremiumTier(details?.subscriptionTier);
   const isVerified = Boolean(profile?.verified && isPremium);
+  const isVip = Boolean(profile?.vipBadge);
   const avatarSrc = profile?.avatarUrl || details?.avatar || null;
   const displayName =
     profile?.displayName || details?.name || profile?.username || "Anonymous";
@@ -264,7 +275,11 @@ export function UserDetailsDrawer({
                     <h2 className="truncate font-heading text-base font-extrabold tracking-tight text-foreground">
                       {displayName}
                     </h2>
-                    {isVerified && <VerifiedBadge size="sm" />}
+                    {isVip ? (
+                      <VerifiedBadge variant="vip" size="sm" />
+                    ) : isVerified ? (
+                      <VerifiedBadge size="sm" />
+                    ) : null}
                     <Badge
                       variant={details.subscriptionTier === "PRO" ? "pro" : "outline"}
                       className="px-1.5 py-0 text-[9px]"
@@ -319,6 +334,28 @@ export function UserDetailsDrawer({
           {/* Primary Actions Bar */}
           {details && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant={isVip ? "outline" : "default"}
+                disabled={updatingField === "vipBadge"}
+                onClick={() => handlePatchUser({ vipBadge: !isVip }, "vipBadge")}
+                className={cn(
+                  "h-8 gap-1.5 rounded-xl px-3 text-xs font-bold",
+                  isVip
+                    ? "border-amber-400/60 bg-amber-400/15 text-amber-700 hover:bg-amber-400/25 dark:text-amber-300"
+                    : "bg-gradient-to-r from-amber-400 to-yellow-500 text-zinc-950 hover:from-amber-300 hover:to-yellow-400"
+                )}
+              >
+                {updatingField === "vipBadge" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <VerifiedBadge variant="vip" size="xs" />
+                )}
+                <span>
+                  {isVip ? "VIP Badge (Olib tashlash)" : "VIP Badge berish"}
+                </span>
+              </Button>
+
               <Button
                 size="sm"
                 variant={isVerified || !isPremium ? "outline" : "default"}

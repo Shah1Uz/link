@@ -95,84 +95,41 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    let theme: any = profile?.theme;
-    if (theme) {
-      let heroBlur = "16px";
-      let heroFade = "high";
-      let heroDarken = "balanced";
-      let stickersEnabled = false;
-      let stickerId = "big_sale";
-      let stickerUrl: string | null = null;
-      let stickerText: string | null = "BIG SALE";
-      let stickerPosition = "top-right";
-      let stickerAnimation = "float";
-      let stickerSize = "medium";
-      let stickerRotation = "-6deg";
-      let stickerLink: string | null = null;
-      let stickerPosX = 85;
-      let stickerPosY = 12;
-      let wallpaperEffect = "blur";
-      let wallpaperTint = 20;
-      let wallpaperNoise = false;
-      let gradientStyle = "custom";
-      let gradientColor = "#778a00";
-      let gradientDirection = "radial";
-      try {
-        const rawRes: any = await prisma.$queryRaw`
-          SELECT "heroBlur", "heroFade", "heroDarken", "stickersEnabled", "stickerId", "stickerUrl", "stickerText", "stickerPosition", "stickerAnimation", "stickerSize", "stickerRotation", "stickerLink", "stickerPosX", "stickerPosY", "wallpaperEffect", "wallpaperTint", "wallpaperNoise", "gradientStyle", "gradientColor", "gradientDirection"
-          FROM "Theme"
-          WHERE "profileId" = ${profile?.id}
-          LIMIT 1
-        `;
-        if (rawRes?.[0]) {
-          if (rawRes[0].heroBlur) heroBlur = rawRes[0].heroBlur;
-          if (rawRes[0].heroFade) heroFade = rawRes[0].heroFade;
-          if (rawRes[0].heroDarken) heroDarken = rawRes[0].heroDarken;
-          if (rawRes[0].stickersEnabled !== undefined && rawRes[0].stickersEnabled !== null) {
-            stickersEnabled = Boolean(rawRes[0].stickersEnabled);
-          }
-          if (rawRes[0].stickerId) stickerId = rawRes[0].stickerId;
-          if (rawRes[0].stickerUrl) stickerUrl = rawRes[0].stickerUrl;
-          if (rawRes[0].stickerText) stickerText = rawRes[0].stickerText;
-          if (rawRes[0].stickerPosition) stickerPosition = rawRes[0].stickerPosition;
-          if (rawRes[0].stickerAnimation) stickerAnimation = rawRes[0].stickerAnimation;
-          if (rawRes[0].stickerSize) stickerSize = rawRes[0].stickerSize;
-          if (rawRes[0].stickerRotation) stickerRotation = rawRes[0].stickerRotation;
-          if (rawRes[0].stickerLink) stickerLink = rawRes[0].stickerLink;
-          if (rawRes[0].stickerPosX !== null && rawRes[0].stickerPosX !== undefined) stickerPosX = Number(rawRes[0].stickerPosX);
-          if (rawRes[0].stickerPosY !== null && rawRes[0].stickerPosY !== undefined) stickerPosY = Number(rawRes[0].stickerPosY);
-          if (rawRes[0].wallpaperEffect) wallpaperEffect = rawRes[0].wallpaperEffect;
-          if (rawRes[0].wallpaperTint !== null && rawRes[0].wallpaperTint !== undefined) wallpaperTint = Number(rawRes[0].wallpaperTint);
-          if (rawRes[0].wallpaperNoise !== null && rawRes[0].wallpaperNoise !== undefined) wallpaperNoise = Boolean(rawRes[0].wallpaperNoise);
-          if (rawRes[0].gradientStyle) gradientStyle = rawRes[0].gradientStyle;
-          if (rawRes[0].gradientColor) gradientColor = rawRes[0].gradientColor;
-          if (rawRes[0].gradientDirection) gradientDirection = rawRes[0].gradientDirection;
+    const rawTheme: any = profile?.theme;
+    const theme = rawTheme
+      ? {
+          ...rawTheme,
+          heroBlur: rawTheme.heroBlur || "16px",
+          heroFade: rawTheme.heroFade || "high",
+          heroDarken: rawTheme.heroDarken || "balanced",
+          stickersEnabled: Boolean(rawTheme.stickersEnabled),
+          stickerId: rawTheme.stickerId || "big_sale",
+          stickerUrl: rawTheme.stickerUrl ?? null,
+          stickerText: rawTheme.stickerText || "BIG SALE",
+          stickerPosition: rawTheme.stickerPosition || "top-right",
+          stickerAnimation: rawTheme.stickerAnimation || "float",
+          stickerSize: rawTheme.stickerSize || "medium",
+          stickerRotation: rawTheme.stickerRotation || "-6deg",
+          stickerLink: rawTheme.stickerLink ?? null,
+          stickerPosX:
+            rawTheme.stickerPosX !== null && rawTheme.stickerPosX !== undefined
+              ? Number(rawTheme.stickerPosX)
+              : 85,
+          stickerPosY:
+            rawTheme.stickerPosY !== null && rawTheme.stickerPosY !== undefined
+              ? Number(rawTheme.stickerPosY)
+              : 12,
+          wallpaperEffect: rawTheme.wallpaperEffect || "blur",
+          wallpaperTint:
+            rawTheme.wallpaperTint !== null && rawTheme.wallpaperTint !== undefined
+              ? Number(rawTheme.wallpaperTint)
+              : 20,
+          wallpaperNoise: Boolean(rawTheme.wallpaperNoise),
+          gradientStyle: rawTheme.gradientStyle || "custom",
+          gradientColor: rawTheme.gradientColor || "#778a00",
+          gradientDirection: rawTheme.gradientDirection || "radial",
         }
-      } catch { }
-      theme = {
-        ...theme,
-        heroBlur,
-        heroFade,
-        heroDarken,
-        stickersEnabled,
-        stickerId,
-        stickerUrl,
-        stickerText,
-        stickerPosition,
-        stickerAnimation,
-        stickerSize,
-        stickerRotation,
-        stickerLink,
-        stickerPosX,
-        stickerPosY,
-        wallpaperEffect,
-        wallpaperTint,
-        wallpaperNoise,
-        gradientStyle,
-        gradientColor,
-        gradientDirection,
-      };
-    }
+      : null;
 
     return NextResponse.json({
       profile,

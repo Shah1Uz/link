@@ -48,6 +48,7 @@ export interface StoreSeller {
   displayName: string | null;
   avatarUrl: string | null;
   isVerified?: boolean;
+  isVip?: boolean;
 }
 
 interface ProductCheckoutModalProps {
@@ -352,8 +353,8 @@ export function ProductCheckoutModal({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 truncate text-xs font-bold text-white">
                   <span>{seller.displayName || `@${seller.username}`}</span>
-                  {seller.isVerified && (
-                    <VerifiedBadge size="xs" />
+                  {(seller.isVip || seller.isVerified) && (
+                    <VerifiedBadge variant={seller.isVip ? "vip" : "blue"} size="xs" />
                   )}
                 </div>
                 <p className="truncate text-[10px] text-zinc-400">Creator on BioSpace</p>

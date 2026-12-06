@@ -31,6 +31,7 @@ interface PhoneMockupProps {
   bannerUrl?: string | null;
   layout?: string;
   verified?: boolean;
+  vipBadge?: boolean;
   hasActiveStories?: boolean;
   allStoriesViewed?: boolean;
   theme?: {
@@ -110,6 +111,7 @@ export function PhoneMockup({
   bannerUrl,
   layout = "classic",
   verified = true,
+  vipBadge = false,
   hasActiveStories = false,
   allStoriesViewed = false,
   theme = {
@@ -471,7 +473,9 @@ export function PhoneMockup({
                     >
                       {displayName}
                     </h2>
-                    {verified && <VerifiedBadge size="md" />}
+                    {(vipBadge || verified) && (
+                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} size="md" />
+                    )}
                   </div>
                   <p
                     className="text-xs font-semibold opacity-90 drop-shadow-[0_1px_5px_rgba(0,0,0,0.85)]"
@@ -537,7 +541,9 @@ export function PhoneMockup({
                     >
                       {displayName}
                     </h2>
-                    {verified && <VerifiedBadge size="sm" />}
+                    {(vipBadge || verified) && (
+                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} size="sm" />
+                    )}
                   </div>
                   <p
                     className="text-xs font-medium opacity-75"
@@ -577,7 +583,9 @@ export function PhoneMockup({
                     >
                       {displayName}
                     </h2>
-                    {verified && <VerifiedBadge size="sm" />}
+                    {(vipBadge || verified) && (
+                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} size="sm" />
+                    )}
                   </div>
                   <p
                     className="text-xs font-medium opacity-75"
@@ -622,7 +630,9 @@ export function PhoneMockup({
                     >
                       {displayName}
                     </h2>
-                    {verified && <VerifiedBadge size="sm" />}
+                    {(vipBadge || verified) && (
+                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} size="sm" />
+                    )}
                   </div>
                   <p
                     className="text-xs font-medium opacity-75"
@@ -687,7 +697,9 @@ export function PhoneMockup({
                     >
                       {displayName}
                     </h2>
-                    {verified && <VerifiedBadge size="md" />}
+                    {(vipBadge || verified) && (
+                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} size="md" />
+                    )}
                   </div>
                   <p
                     className={`text-xs font-medium opacity-75 ${classicVideoUrl ? "drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)]" : ""

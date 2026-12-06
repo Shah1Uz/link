@@ -43,6 +43,7 @@ interface UserItem {
     displayName: string | null;
     avatarUrl?: string | null;
     verified: boolean;
+    vipBadge?: boolean;
     isPublished: boolean;
     _count: {
       links: number;
@@ -107,6 +108,7 @@ export default function AdminUsersPage() {
       role?: string;
       subscriptionTier?: string;
       verified?: boolean;
+      vipBadge?: boolean;
     }
   ) => {
     try {
@@ -136,6 +138,9 @@ export default function AdminUsersPage() {
                         ...(updates.verified !== undefined
                           ? { verified: updates.verified }
                           : {}),
+                        ...(updates.vipBadge !== undefined
+                          ? { vipBadge: updates.vipBadge }
+                          : {}),
                       }
                     : u.profile,
                 }
@@ -144,7 +149,13 @@ export default function AdminUsersPage() {
         );
       }
 
-      if (updates.verified !== undefined) {
+      if (updates.vipBadge !== undefined) {
+        toast.success(
+          updates.vipBadge
+            ? "Oltin VIP galochka berildi!"
+            : "VIP galochka olib tashlandi"
+        );
+      } else if (updates.verified !== undefined) {
         toast.success(
           updates.verified
             ? "Ko'k galochka (Verified) berildi!"
@@ -241,14 +252,19 @@ export default function AdminUsersPage() {
           <Card className="p-4 rounded-2xl flex items-center justify-between border-border/80">
             <div>
               <p className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
-                Verified
+                Verified / VIP
               </p>
-              <p className="text-2xl font-black text-sky-500 mt-1">
-                {users.filter((u) => isPremiumTier(u.subscriptionTier) && u.profile?.verified).length}
+              <p className="text-2xl font-black text-sky-500 mt-1 flex items-baseline gap-2">
+                <span>
+                  {users.filter((u) => isPremiumTier(u.subscriptionTier) && u.profile?.verified).length}
+                </span>
+                <span className="text-sm font-extrabold text-amber-500">
+                  · {users.filter((u) => u.profile?.vipBadge).length} VIP
+                </span>
               </p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-sky-500/10 flex items-center justify-center">
-              <VerifiedBadge size="md" />
+            <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+              <VerifiedBadge variant="vip" size="md" />
             </div>
           </Card>
 
@@ -321,7 +337,8 @@ export default function AdminUsersPage() {
                   onChange={(e) => setVerifiedFilter(e.target.value)}
                   className={selectClasses}
                 >
-                  <option value="">All Verified</option>
+                  <option value="">All Badges</option>
+                  <option value="vip">VIP Gold Only</option>
                   <option value="true">Verified Only</option>
                   <option value="false">Unverified</option>
                 </select>
@@ -409,6 +426,7 @@ export default function AdminUsersPage() {
                     const avatarSrc = profile?.avatarUrl || u.avatar || null;
                     const isPremium = isPremiumTier(u.subscriptionTier);
                     const isVerified = Boolean(profile?.verified && isPremium);
+                    const isVip = Boolean(profile?.vipBadge);
                     return (
                       <tr
                         key={u.id}
@@ -435,7 +453,11 @@ export default function AdminUsersPage() {
                                 <span className="truncate font-bold text-foreground">
                                   {displayName}
                                 </span>
-                                {isVerified && <VerifiedBadge size="xs" />}
+                                {isVip ? (
+                                  <VerifiedBadge variant="vip" size="xs" />
+                                ) : isVerified ? (
+                                  <VerifiedBadge size="xs" />
+                                ) : null}
                               </div>
                               <div className="truncate text-[10.5px] text-text-secondary">
                                 {u.email}
@@ -571,6 +593,30 @@ export default function AdminUsersPage() {
                             >
                               <PanelRightOpen className="mr-1 h-3 w-3 text-emerald-500" />
                               <span>Batafsil</span>
+                            </Button>
+
+                            {/* 1-CLICK ADMIN-ONLY GOLD VIP BADGE TOGGLE */}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                handleUpdateStatus(u.id, {
+                                  vipBadge: !isVip,
+                                })
+                              }
+                              className={`h-7 rounded-lg px-2 text-[10.5px] font-bold ${
+                                isVip
+                                  ? "border-amber-400/60 bg-amber-400/15 text-amber-700 hover:bg-amber-400/25 dark:text-amber-300"
+                                  : "hover:border-amber-400/50 hover:text-amber-600 dark:hover:text-amber-300"
+                              }`}
+                              title={
+                                isVip
+                                  ? "Oltin VIP belgisini olib tashlash"
+                                  : "VIP klientga Oltin VIP belgisi berish (Faqat Admin)"
+                              }
+                            >
+                              <VerifiedBadge variant="vip" size="xs" className="mr-1" />
+                              <span>{isVip ? "VIP" : "VIP+"}</span>
                             </Button>
 
                             {/* 1-CLICK VERIFIED TOGGLE (PRO ONLY) */}

@@ -133,6 +133,7 @@ export async function GET(
             verified: Boolean(
               user.profile.verified && isPremiumTier(user.subscriptionTier)
             ),
+            vipBadge: Boolean(user.profile.vipBadge),
           }
         : null,
     };

@@ -12,6 +12,7 @@ export interface ProfileData {
   bannerUrl?: string | null;
   category: string;
   verified: boolean;
+  vipBadge?: boolean;
   isPublished: boolean;
   layout: string;
   customCss?: string | null;

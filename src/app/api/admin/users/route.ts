@@ -22,6 +22,7 @@ const SAFE_USER_SELECT = {
       displayName: true,
       avatarUrl: true,
       verified: true,
+      vipBadge: true,
       isPublished: true,
       layout: true,
       _count: {
@@ -60,7 +61,12 @@ export async function GET(request: NextRequest) {
     }
     if (role) where.role = role;
     if (tier) where.subscriptionTier = tier;
-    if (verifiedParam === "true") {
+    if (verifiedParam === "vip") {
+      where.AND = [
+        ...(where.AND || []),
+        { profile: { is: { vipBadge: true } } },
+      ];
+    } else if (verifiedParam === "true") {
       where.AND = [
         ...(where.AND || []),
         { subscriptionTier: { in: ["PRO", "BUSINESS"] } },
@@ -90,6 +96,7 @@ export async function GET(request: NextRequest) {
         ? {
             ...u.profile,
             verified: Boolean(u.profile.verified && isPremiumTier(u.subscriptionTier)),
+            vipBadge: Boolean(u.profile.vipBadge),
           }
         : null,
     }));
@@ -109,7 +116,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { userId, role, isSuspended, isBanned, subscriptionTier, verified } = body;
+    const { userId, role, isSuspended, isBanned, subscriptionTier, verified, vipBadge } = body;
 
     if (!userId) {
       return NextResponse.json({ error: "User ID is required" }, { status: 400 });
@@ -164,18 +171,28 @@ export async function PATCH(request: NextRequest) {
           ? false
           : undefined;
 
-    if (nextVerified !== undefined) {
+    const nextVipBadge = vipBadge !== undefined ? Boolean(vipBadge) : undefined;
+
+    if (nextVerified !== undefined || nextVipBadge !== undefined) {
       if (!targetUser.profile) {
         await ensureUserProfile(targetUser);
       }
+      const profileUpdateData: Record<string, boolean> = {};
+      if (nextVerified !== undefined) {
+        profileUpdateData.verified = nextVerified;
+        auditDetails.verified = nextVerified;
+        if (shouldAutoRevokeVerified) {
+          auditDetails.autoRevokedVerified = true;
+        }
+      }
+      if (nextVipBadge !== undefined) {
+        profileUpdateData.vipBadge = nextVipBadge;
+        auditDetails.vipBadge = nextVipBadge;
+      }
       await prisma.profile.update({
         where: { userId },
-        data: { verified: nextVerified },
+        data: profileUpdateData,
       });
-      auditDetails.verified = nextVerified;
-      if (shouldAutoRevokeVerified) {
-        auditDetails.autoRevokedVerified = true;
-      }
     }
 
     const updated = await prisma.user.findUnique({
@@ -184,11 +201,15 @@ export async function PATCH(request: NextRequest) {
     });
 
     const actionLabel =
-      nextVerified !== undefined && Object.keys(updateData).length === 0
-        ? nextVerified
-          ? "PROFILE_VERIFIED_GRANTED"
-          : "PROFILE_VERIFIED_REVOKED"
-        : `USER_UPDATE_${Object.keys(auditDetails).join("_").toUpperCase()}`;
+      nextVipBadge !== undefined && nextVerified === undefined && Object.keys(updateData).length === 0
+        ? nextVipBadge
+          ? "PROFILE_VIP_BADGE_GRANTED"
+          : "PROFILE_VIP_BADGE_REVOKED"
+        : nextVerified !== undefined && Object.keys(updateData).length === 0
+          ? nextVerified
+            ? "PROFILE_VERIFIED_GRANTED"
+            : "PROFILE_VERIFIED_REVOKED"
+          : `USER_UPDATE_${Object.keys(auditDetails).join("_").toUpperCase()}`;
 
     await prisma.adminAuditLog.create({
       data: {

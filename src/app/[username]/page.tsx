@@ -1,4 +1,5 @@
-import React from "react";
+import React, { cache } from "react";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
@@ -33,6 +34,49 @@ interface PageProps {
   params: Promise<{ username: string }>;
 }
 
+const PUBLIC_PROFILE_INCLUDE = {
+  user: { select: { subscriptionTier: true, isBanned: true, isSuspended: true } },
+  theme: true,
+  links: {
+    where: { isEnabled: true },
+    orderBy: [{ isPinned: "desc" as const }, { position: "asc" as const }],
+  },
+  collections: {
+    orderBy: { position: "asc" as const },
+  },
+  products: {
+    where: { isEnabled: true },
+    orderBy: { position: "asc" as const },
+  },
+  mediaItems: {
+    where: { isEnabled: true },
+    orderBy: [{ position: "asc" as const }, { createdAt: "desc" as const }],
+  },
+};
+
+const resolvePublicProfileByHandle = cache(async (cleanUsername: string) => {
+  let profile = await prisma.profile.findUnique({
+    where: { username: cleanUsername },
+    include: PUBLIC_PROFILE_INCLUDE,
+  });
+
+  if (!profile) {
+    profile = await prisma.profile.findFirst({
+      where: {
+        customDomains: {
+          some: {
+            domain: cleanUsername,
+            status: "ACTIVE",
+          },
+        },
+      },
+      include: PUBLIC_PROFILE_INCLUDE,
+    });
+  }
+
+  return profile;
+});
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { username } = await params;
   const cleanUsername = username.toLowerCase();
@@ -45,29 +89,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  let profile = await prisma.profile.findUnique({
-    where: { username: cleanUsername },
-    include: {
-      user: { select: { isBanned: true, isSuspended: true } },
-    },
-  });
-
-  // If not found by username, resolve active custom domain
-  if (!profile) {
-    profile = await prisma.profile.findFirst({
-      where: {
-        customDomains: {
-          some: {
-            domain: cleanUsername,
-            status: "ACTIVE",
-          },
-        },
-      },
-      include: {
-        user: { select: { isBanned: true, isSuspended: true } },
-      },
-    });
-  }
+  let profile = await resolvePublicProfileByHandle(cleanUsername);
 
   // If not found by primary username or custom domain, resolve attached collectible alias
   if (!profile) {
@@ -86,9 +108,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       if (alias?.isAttached) {
         profile = await prisma.profile.findUnique({
           where: { userId: alias.userId },
-          include: {
-            user: { select: { isBanned: true, isSuspended: true } },
-          },
+          include: PUBLIC_PROFILE_INCLUDE,
         });
       }
     }
@@ -184,61 +204,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
     return notFound();
   }
 
-  let profile = await prisma.profile.findUnique({
-    where: { username: cleanUsername },
-    include: {
-      user: { select: { subscriptionTier: true, isBanned: true, isSuspended: true } },
-      theme: true,
-      links: {
-        where: { isEnabled: true },
-        orderBy: [{ isPinned: "desc" }, { position: "asc" }],
-      },
-      collections: {
-        orderBy: { position: "asc" },
-      },
-      products: {
-        where: { isEnabled: true },
-        orderBy: { position: "asc" },
-      },
-      mediaItems: {
-        where: { isEnabled: true },
-        orderBy: [{ position: "asc" }, { createdAt: "desc" }],
-      },
-    },
-  });
-
-  // If not found by username, check if cleanUsername is a registered active CustomDomain
-  if (!profile) {
-    profile = await prisma.profile.findFirst({
-      where: {
-        customDomains: {
-          some: {
-            domain: cleanUsername,
-            status: "ACTIVE",
-          },
-        },
-      },
-      include: {
-        user: { select: { subscriptionTier: true, isBanned: true, isSuspended: true } },
-        theme: true,
-        links: {
-          where: { isEnabled: true },
-          orderBy: [{ isPinned: "desc" }, { position: "asc" }],
-        },
-        collections: {
-          orderBy: { position: "asc" },
-        },
-        products: {
-          where: { isEnabled: true },
-          orderBy: { position: "asc" },
-        },
-        mediaItems: {
-          where: { isEnabled: true },
-          orderBy: [{ position: "asc" }, { createdAt: "desc" }],
-        },
-      },
-    });
-  }
+  let profile = await resolvePublicProfileByHandle(cleanUsername);
 
   // Fallback: resolve attached collectible alias (Telegram-style secondary username -> same profile)
   if (!profile) {
@@ -355,36 +321,25 @@ export default async function PublicProfilePage({ params }: PageProps) {
     notFound();
   }
 
-  let theme: any = profile.theme;
-  if (theme) {
-    let heroData: any = {
-      heroBlur: "16px",
-      heroFade: "high",
-      heroDarken: "balanced",
-    };
-    try {
-      const rawRes: any = await prisma.$queryRaw`
-        SELECT "heroBlur", "heroFade", "heroDarken"
-        FROM "Theme"
-        WHERE "profileId" = ${profile.id}
-        LIMIT 1
-      `;
-      if (rawRes?.[0]) {
-        if (rawRes[0].heroBlur) heroData.heroBlur = rawRes[0].heroBlur;
-        if (rawRes[0].heroFade) heroData.heroFade = rawRes[0].heroFade;
-        if (rawRes[0].heroDarken) heroData.heroDarken = rawRes[0].heroDarken;
+  const theme: any = profile.theme
+    ? {
+        ...profile.theme,
+        heroBlur: profile.theme.heroBlur || "16px",
+        heroFade: profile.theme.heroFade || "high",
+        heroDarken: profile.theme.heroDarken || "balanced",
       }
-    } catch {}
-    theme = {
-      ...theme,
-      ...heroData,
-    };
-  }
+    : null;
 
   const safeLinks = sanitizePublicLinks(profile.links);
-  const viewer = await getAuthenticatedUser().catch(() => null);
-  const [storyState, secondaryHandles, liveMarket] = await Promise.all([
-    getProfileStoryStateForViewer(profile.id, viewer?.id),
+
+  // Skip auth DB round-trip completely for anonymous visitors (no session cookie)
+  const cookieStore = await cookies().catch(() => null);
+  const hasSessionCookie = Boolean(
+    cookieStore?.get("biospace_session")?.value || cookieStore?.get("__session")?.value
+  );
+
+  const [viewer, secondaryHandles, liveMarket] = await Promise.all([
+    hasSessionCookie ? getAuthenticatedUser().catch(() => null) : Promise.resolve(null),
     profile.showSecondaryUsernames
       ? prisma.userHandle.findMany({
           where: { userId: profile.userId, isAttached: true },
@@ -395,6 +350,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
       : Promise.resolve([]),
     profile.cardEnabled ? getLiveExchangeMarket().catch(() => null) : Promise.resolve(null),
   ]);
+  const storyState = await getProfileStoryStateForViewer(profile.id, viewer?.id);
   const sanitizedProfile = {
     ...profile,
     links: safeLinks,

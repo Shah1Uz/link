@@ -72,6 +72,7 @@ interface StoryViewerModalProps {
     displayName?: string | null;
     avatarUrl?: string | null;
     verified?: boolean;
+    vipBadge?: boolean;
   };
   stories: StorySlideItem[];
   isOwner?: boolean;
@@ -450,7 +451,9 @@ export function StoryViewerModal({
                     <span className="truncate text-sm font-bold text-white drop-shadow">
                       {creatorLabel}
                     </span>
-                    {creator.verified && <VerifiedBadge size="sm" />}
+                    {(creator.vipBadge || creator.verified) && (
+                      <VerifiedBadge variant={creator.vipBadge ? "vip" : "blue"} size="sm" />
+                    )}
                     <span className="ml-1 shrink-0 text-[11px] font-medium text-white/75">
                       {formatRelativeStoryTime(activeStory.createdAt)}
                     </span>

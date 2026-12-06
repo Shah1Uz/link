@@ -87,6 +87,7 @@ model Profile {
   bannerUrl   String?
   category    String   @default("CREATOR")
   verified               Boolean  @default(false)
+  vipBadge               Boolean  @default(false)
   isPublished            Boolean  @default(true)
   layout                 String   @default("classic")
   customCss              String?

@@ -9,10 +9,10 @@ import { Button } from "@/components/ui/button";
 import { isPremiumTier } from "@/lib/utils";
 import { isReservedUsername } from "@/lib/validations";
 import { getSiteBaseUrl, serializeJsonLd } from "@/lib/seo";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import {
   Compass,
   Search,
-  BadgeCheck,
   ArrowUpRight,
   Link2,
   ShoppingBag,
@@ -74,6 +74,7 @@ export default async function ExploreCreatorsPage({ searchParams }: ExplorePageP
         avatarUrl: true,
         category: true,
         verified: true,
+        vipBadge: true,
         user: {
           select: {
             subscriptionTier: true,
@@ -86,7 +87,7 @@ export default async function ExploreCreatorsPage({ searchParams }: ExplorePageP
           },
         },
       },
-      orderBy: [{ verified: "desc" }, { updatedAt: "desc" }],
+      orderBy: [{ vipBadge: "desc" }, { verified: "desc" }, { updatedAt: "desc" }],
       take: 48,
     })
     .catch(() => []);
@@ -200,6 +201,7 @@ export default async function ExploreCreatorsPage({ searchParams }: ExplorePageP
               <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {profiles.map((creator) => {
                   const display = creator.displayName || `@${creator.username}`;
+                  const isVip = Boolean(creator.vipBadge);
                   const isVerified = Boolean(
                     creator.verified && isPremiumTier(creator.user?.subscriptionTier)
                   );
@@ -234,8 +236,11 @@ export default async function ExploreCreatorsPage({ searchParams }: ExplorePageP
                                 <h2 className="truncate font-heading text-sm font-bold text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
                                   {display}
                                 </h2>
-                                {isVerified && (
-                                  <BadgeCheck className="h-4 w-4 shrink-0 text-sky-500" />
+                                {(isVip || isVerified) && (
+                                  <VerifiedBadge
+                                    variant={isVip ? "vip" : "blue"}
+                                    size="sm"
+                                  />
                                 )}
                               </div>
                               <p className="truncate font-mono text-xs text-text-secondary">
