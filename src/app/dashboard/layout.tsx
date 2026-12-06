@@ -34,6 +34,9 @@ export default async function DashboardLayout({
       collections: {
         orderBy: { position: "asc" },
       },
+      mediaItems: {
+        orderBy: [{ position: "asc" }, { createdAt: "desc" }],
+      },
     },
   });
 
@@ -50,6 +53,9 @@ export default async function DashboardLayout({
           },
           collections: {
             orderBy: { position: "asc" },
+          },
+          mediaItems: {
+            orderBy: [{ position: "asc" }, { createdAt: "desc" }],
           },
         },
       });
@@ -69,6 +75,7 @@ export default async function DashboardLayout({
       initialTheme={profile?.theme as any}
       initialLinks={(profile?.links as any) || []}
       initialCollections={(profile?.collections as any) || []}
+      initialMediaItems={(profile?.mediaItems as any) || []}
       initialTier={user.subscriptionTier as "FREE" | "PRO"}
       isAdmin={isAdmin}
       userEmail={user.email}

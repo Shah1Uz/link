@@ -199,6 +199,10 @@ export default async function PublicProfilePage({ params }: PageProps) {
         where: { isEnabled: true },
         orderBy: { position: "asc" },
       },
+      mediaItems: {
+        where: { isEnabled: true },
+        orderBy: [{ position: "asc" }, { createdAt: "desc" }],
+      },
     },
   });
 
@@ -226,6 +230,10 @@ export default async function PublicProfilePage({ params }: PageProps) {
         products: {
           where: { isEnabled: true },
           orderBy: { position: "asc" },
+        },
+        mediaItems: {
+          where: { isEnabled: true },
+          orderBy: [{ position: "asc" }, { createdAt: "desc" }],
         },
       },
     });
@@ -296,6 +304,10 @@ export default async function PublicProfilePage({ params }: PageProps) {
           products: {
             where: { isEnabled: true },
             orderBy: { position: "asc" },
+          },
+          mediaItems: {
+            where: { isEnabled: true },
+            orderBy: [{ position: "asc" }, { createdAt: "desc" }],
           },
         },
       });
@@ -430,6 +442,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         links={safeLinks}
         collections={profile.collections}
         products={profile.products}
+        mediaItems={profile.mediaItems || []}
         usdUzsRate={liveMarket?.usdUzsRate}
       />
     </>

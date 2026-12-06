@@ -13,6 +13,7 @@ export function DashboardPreviewPanel() {
     profile,
     theme,
     links,
+    mediaItems,
     subscriptionTier,
     isMobilePreviewOpen,
     setIsMobilePreviewOpen,
@@ -28,6 +29,14 @@ export function DashboardPreviewPanel() {
   }, [isMobilePreviewOpen, setIsMobilePreviewOpen]);
 
   const enabledLinks = links.filter((l) => l.isEnabled);
+  const enabledMedia = (mediaItems || []).filter((m) => m.isEnabled !== false);
+  const mediaGalleryConfig = {
+    enabled: profile?.mediaGalleryEnabled !== false,
+    title: profile?.mediaGalleryTitle || "Media",
+    layout: profile?.mediaGalleryLayout || "bento",
+    radius: profile?.mediaGalleryRadius || "24px",
+    aspect: profile?.mediaGalleryAspect || "square",
+  };
 
   const activeTheme = theme
     ? {
@@ -122,6 +131,8 @@ export function DashboardPreviewPanel() {
                 isPinned: l.isPinned,
                 clicksCount: l.clicksCount,
               }))}
+              mediaItems={enabledMedia}
+              mediaGallery={mediaGalleryConfig}
               interactive={true}
             />
           </div>
@@ -179,6 +190,8 @@ export function DashboardPreviewPanel() {
                   isPinned: l.isPinned,
                   clicksCount: l.clicksCount,
                 }))}
+                mediaItems={enabledMedia}
+                mediaGallery={mediaGalleryConfig}
                 interactive={true}
               />
             </div>

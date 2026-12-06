@@ -148,6 +148,14 @@ model Profile {
   cardCurrencyMode         String    @default("UZS_USD")
   donations                ProfileDonation[]
 
+  // Photo & Video Media Gallery
+  mediaGalleryEnabled      Boolean   @default(true)
+  mediaGalleryTitle        String?   @default("Media")
+  mediaGalleryLayout       String    @default("bento")   // bento | grid | carousel | spotlight
+  mediaGalleryRadius       String    @default("24px")    // 12px | 20px | 24px | 32px | 40px
+  mediaGalleryAspect       String    @default("square")  // square | portrait | landscape
+  mediaItems               MediaItem[]
+
   @@index([username])
 }
 
@@ -1334,6 +1342,28 @@ model CardPayoutRequest {
 
   @@index([status, createdAt])
   @@index([userId, createdAt])
+}
+
+// ==========================================
+// 20. PHOTO & VIDEO MEDIA GALLERY
+// ==========================================
+
+model MediaItem {
+  id          String   @id @default(cuid())
+  profileId   String
+  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  type        String   @default("image") // image | video
+  url         String
+  posterUrl   String?
+  caption     String?
+  linkUrl     String?
+  aspectRatio String   @default("auto")  // auto | square | portrait | landscape
+  isEnabled   Boolean  @default(true)
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([profileId, position])
 }
 
 

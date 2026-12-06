@@ -1,0 +1,126 @@
+export type MediaGalleryLayoutId = "bento" | "grid" | "carousel" | "spotlight";
+export type MediaGalleryAspectId = "square" | "portrait" | "landscape";
+export type MediaItemType = "image" | "video";
+
+export interface MediaGallerySettings {
+  mediaGalleryEnabled: boolean;
+  mediaGalleryTitle: string;
+  mediaGalleryLayout: MediaGalleryLayoutId;
+  mediaGalleryRadius: string;
+  mediaGalleryAspect: MediaGalleryAspectId;
+}
+
+export interface MediaGalleryItem {
+  id: string;
+  type: MediaItemType;
+  url: string;
+  posterUrl?: string | null;
+  caption?: string | null;
+  linkUrl?: string | null;
+  aspectRatio?: string | null;
+  isEnabled: boolean;
+  position: number;
+  createdAt?: string;
+}
+
+export const MEDIA_LAYOUT_OPTIONS: Array<{
+  id: MediaGalleryLayoutId;
+  label: string;
+  desc: string;
+}> = [
+  { id: "bento", label: "Bento Mozaika", desc: "1 katta hero + 2 ustunli zamonaviy bloklar" },
+  { id: "grid", label: "2-Ustunli Grid", desc: "Teng o'lchamli toza rasm/video panjarasi" },
+  { id: "carousel", label: "Slayder Karusel", desc: "Yon tomonga suriladigan hikoya uslubi" },
+  { id: "spotlight", label: "Katta Feed", desc: "To'liq kenglikdagi kinematografik kartalar" },
+];
+
+export const MEDIA_RADIUS_OPTIONS: Array<{ value: string; label: string; px: number }> = [
+  { value: "12px", label: "12px", px: 12 },
+  { value: "20px", label: "20px", px: 20 },
+  { value: "24px", label: "24px", px: 24 },
+  { value: "32px", label: "32px", px: 32 },
+  { value: "40px", label: "40px", px: 40 },
+];
+
+export const MEDIA_ASPECT_OPTIONS: Array<{
+  id: MediaGalleryAspectId;
+  label: string;
+  className: string;
+}> = [
+  { id: "square", label: "Kvadrat (1:1)", className: "aspect-square" },
+  { id: "portrait", label: "Vertikal (4:5)", className: "aspect-[4/5]" },
+  { id: "landscape", label: "Keng (16:10)", className: "aspect-[16/10]" },
+];
+
+export const DEFAULT_MEDIA_SETTINGS: MediaGallerySettings = {
+  mediaGalleryEnabled: true,
+  mediaGalleryTitle: "Media",
+  mediaGalleryLayout: "bento",
+  mediaGalleryRadius: "24px",
+  mediaGalleryAspect: "square",
+};
+
+const VALID_LAYOUTS = new Set<string>(["bento", "grid", "carousel", "spotlight"]);
+const VALID_ASPECTS = new Set<string>(["square", "portrait", "landscape"]);
+
+export function sanitizeMediaLayout(val?: string | null): MediaGalleryLayoutId {
+  if (val && VALID_LAYOUTS.has(val)) return val as MediaGalleryLayoutId;
+  return "bento";
+}
+
+export function sanitizeMediaAspect(val?: string | null): MediaGalleryAspectId {
+  if (val && VALID_ASPECTS.has(val)) return val as MediaGalleryAspectId;
+  return "square";
+}
+
+export function sanitizeMediaRadius(val?: string | null): string {
+  if (!val) return "24px";
+  const match = String(val).trim().match(/^(\d{1,2})px$/);
+  if (match) {
+    const px = Math.max(0, Math.min(48, Number(match[1])));
+    return `${px}px`;
+  }
+  return "24px";
+}
+
+export function detectMediaType(url: string, explicit?: string | null): MediaItemType {
+  if (explicit === "video" || explicit === "image") return explicit;
+  const lower = url.trim().toLowerCase();
+  if (
+    lower.startsWith("data:video/") ||
+    /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(lower)
+  ) {
+    return "video";
+  }
+  return "image";
+}
+
+export function isValidMediaSourceUrl(raw: string): boolean {
+  const value = raw.trim();
+  if (!value) return false;
+  if (value.startsWith("/uploads/")) return true;
+  if (value.startsWith("data:image/") || value.startsWith("data:video/")) return true;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizeOptionalLinkUrl(raw?: string | null): string | null {
+  if (!raw || !raw.trim()) return null;
+  let value = raw.trim();
+  if (!/^https?:\/\//i.test(value)) {
+    value = `https://${value}`;
+  }
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

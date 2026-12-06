@@ -26,6 +26,10 @@ export async function GET(req: NextRequest) {
         collections: {
           orderBy: { position: "asc" as const },
         },
+        mediaItems: {
+          where: { isEnabled: true },
+          orderBy: [{ position: "asc" as const }, { createdAt: "desc" as const }],
+        },
       };
       profile = await prisma.profile.findUnique({
         where: { username: cleanSearch },
@@ -63,6 +67,9 @@ export async function GET(req: NextRequest) {
           },
           collections: {
             orderBy: { position: "asc" },
+          },
+          mediaItems: {
+            orderBy: [{ position: "asc" }, { createdAt: "desc" }],
           },
         },
       });
@@ -171,6 +178,7 @@ export async function GET(req: NextRequest) {
       theme,
       links: profile?.links || [],
       collections: profile?.collections || [],
+      mediaItems: profile?.mediaItems || [],
       subscriptionTier: !searchUsername ? profile?.user?.subscriptionTier || "FREE" : undefined,
     });
   } catch (error) {

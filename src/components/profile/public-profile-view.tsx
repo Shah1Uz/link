@@ -29,6 +29,7 @@ import { PublicBookingSection } from "./public-booking-section";
 import { SpotifyMusicPlayer } from "./spotify-music-player";
 import { ProfileSticker } from "./profile-sticker";
 import { PublicCreatorCard } from "./public-creator-card";
+import { PublicMediaGallery } from "./public-media-gallery";
 import { resolveThemeSurface, themeButtonStyle, withAlpha } from "./theme-surface";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
@@ -45,6 +46,7 @@ interface PublicProfileViewProps {
   links: any[];
   collections: any[];
   products?: any[];
+  mediaItems?: any[];
   inPreview?: boolean;
   usdUzsRate?: number;
 }
@@ -55,6 +57,7 @@ export function PublicProfileView({
   links: initialLinks,
   collections: initialCollections,
   products = [],
+  mediaItems: initialMediaItems = [],
   inPreview = false,
   usdUzsRate,
 }: PublicProfileViewProps) {
@@ -62,6 +65,7 @@ export function PublicProfileView({
   const [theme, setTheme] = useState(initialTheme);
   const [links, setLinks] = useState(initialLinks);
   const [collections, setCollections] = useState(initialCollections);
+  const [mediaItems, setMediaItems] = useState<any[]>(initialMediaItems);
 
   useEffect(() => {
     setProfile(initialProfile);
@@ -79,6 +83,10 @@ export function PublicProfileView({
     setCollections(initialCollections);
   }, [initialCollections]);
 
+  useEffect(() => {
+    setMediaItems(initialMediaItems);
+  }, [initialMediaItems]);
+
   // Real-Time cross-tab & live update synchronization
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -92,6 +100,8 @@ export function PublicProfileView({
         setProfile((prev: any) => ({ ...prev, ...data.profile }));
       } else if (data.type === "LINKS_UPDATED" && Array.isArray(data.links)) {
         setLinks(data.links.filter((l: any) => l.isEnabled));
+      } else if (data.type === "MEDIA_UPDATED" && Array.isArray(data.mediaItems)) {
+        setMediaItems(data.mediaItems.filter((m: any) => m.isEnabled !== false));
       }
     };
 
@@ -123,6 +133,7 @@ export function PublicProfileView({
             if (fresh.theme) setTheme(fresh.theme);
             if (fresh.links) setLinks(fresh.links);
             if (fresh.collections) setCollections(fresh.collections);
+            if (Array.isArray(fresh.mediaItems)) setMediaItems(fresh.mediaItems);
           }
         }
       } catch { }
@@ -1193,6 +1204,7 @@ export function PublicProfileView({
 
             {/* Empty state */}
             {visibleLinks.length === 0 &&
+              !(profile.mediaGalleryEnabled !== false && mediaItems.some((m) => m.isEnabled !== false)) &&
               !profile.newsletterEnabled &&
               !profile.bookingEnabled &&
               !profile.cardEnabled && (
@@ -1289,6 +1301,23 @@ export function PublicProfileView({
                 </div>
               );
             })}
+
+            {/* Photo & Video Media Gallery */}
+            {profile?.mediaGalleryEnabled !== false && mediaItems.length > 0 && (
+              <div className="pt-4">
+                <PublicMediaGallery
+                  items={mediaItems}
+                  title={profile.mediaGalleryTitle}
+                  layout={profile.mediaGalleryLayout}
+                  radius={profile.mediaGalleryRadius}
+                  aspect={profile.mediaGalleryAspect}
+                  textColor={themeText}
+                  surfaceColor={ts.surface}
+                  borderColor={ts.border}
+                  inPreview={inPreview}
+                />
+              </div>
+            )}
 
             {/* Email Newsletter Subscription Block (Phase 03) */}
             <PublicNewsletterBlock profile={profile} theme={theme} />

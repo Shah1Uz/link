@@ -17,6 +17,8 @@ import { TikTokEmbed } from "@/components/shared/tiktok-embed";
 import { groupLinksWithYouTubeCarousels, formatUrlForHref, getHeroFadeConfig, isVideoMediaUrl, getLinkAnimationClass } from "@/lib/utils";
 import { BannerMedia } from "@/components/shared/banner-media";
 import { ProfileSticker } from "@/components/profile/profile-sticker";
+import { PublicMediaGallery } from "@/components/profile/public-media-gallery";
+import type { MediaGalleryItem } from "@/lib/media-gallery";
 import { getStoryRingBackground } from "@/components/profile/story-viewer-modal";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
@@ -87,6 +89,14 @@ interface PhoneMockupProps {
     isPinned?: boolean;
     clicksCount?: number;
   }>;
+  mediaItems?: MediaGalleryItem[];
+  mediaGallery?: {
+    enabled?: boolean;
+    title?: string | null;
+    layout?: string | null;
+    radius?: string | null;
+    aspect?: string | null;
+  };
   interactive?: boolean;
 }
 
@@ -149,6 +159,8 @@ export function PhoneMockup({
       isPinned: false,
     },
   ],
+  mediaItems = [],
+  mediaGallery,
   interactive = true,
 }: PhoneMockupProps) {
   const [clickedLink, setClickedLink] = useState<string | null>(null);
@@ -861,6 +873,24 @@ export function PhoneMockup({
                 );
               })}
             </div>
+
+            {/* Rounded Media Gallery Preview inside Phone */}
+            {mediaGallery?.enabled !== false && mediaItems.length > 0 && (
+              <div className="mt-4 w-full text-left">
+                <PublicMediaGallery
+                  items={mediaItems}
+                  title={mediaGallery?.title}
+                  layout={mediaGallery?.layout}
+                  radius={mediaGallery?.radius}
+                  aspect={mediaGallery?.aspect}
+                  textColor={theme.textColor || "#ffffff"}
+                  surfaceColor="rgba(255,255,255,0.1)"
+                  borderColor="rgba(255,255,255,0.16)"
+                  compact
+                  inPreview
+                />
+              </div>
+            )}
 
             {/* Bottom Call to Action and Footer */}
             {theme?.showBranding && (

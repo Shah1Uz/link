@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import type { MediaGalleryItem } from "@/lib/media-gallery";
 
 export interface ProfileData {
   id: string;
@@ -23,6 +24,11 @@ export interface ProfileData {
   bookingDescription?: string | null;
   bookingTimezone?: string;
   storeEnabled?: boolean;
+  mediaGalleryEnabled?: boolean;
+  mediaGalleryTitle?: string | null;
+  mediaGalleryLayout?: string | null;
+  mediaGalleryRadius?: string | null;
+  mediaGalleryAspect?: string | null;
   activeStoriesCount?: number;
   hasActiveStories?: boolean;
   allStoriesViewed?: boolean;
@@ -110,6 +116,7 @@ interface DashboardContextType {
   theme: ThemeData | null;
   links: LinkItem[];
   collections: CollectionItem[];
+  mediaItems: MediaGalleryItem[];
   subscriptionTier: "FREE" | "PRO";
   isAdmin?: boolean;
   userEmail?: string;
@@ -123,6 +130,7 @@ interface DashboardContextType {
   updateTheme: (data: Partial<ThemeData>) => void;
   setLinks: React.Dispatch<React.SetStateAction<LinkItem[]>>;
   setCollections: React.Dispatch<React.SetStateAction<CollectionItem[]>>;
+  setMediaItems: React.Dispatch<React.SetStateAction<MediaGalleryItem[]>>;
   refreshData: () => Promise<void>;
   refreshDashboardData?: () => Promise<void>;
 }
@@ -153,6 +161,7 @@ export function DashboardProvider({
   initialTheme,
   initialLinks,
   initialCollections,
+  initialMediaItems = [],
   initialTier = "FREE",
   isAdmin = false,
   userEmail,
@@ -164,6 +173,7 @@ export function DashboardProvider({
   initialTheme: ThemeData | null;
   initialLinks: LinkItem[];
   initialCollections: CollectionItem[];
+  initialMediaItems?: MediaGalleryItem[];
   initialTier?: "FREE" | "PRO";
   isAdmin?: boolean;
   userEmail?: string;
@@ -174,6 +184,7 @@ export function DashboardProvider({
   const [theme, setTheme] = useState<ThemeData | null>(initialTheme);
   const [links, setLinks] = useState<LinkItem[]>(initialLinks);
   const [collections, setCollections] = useState<CollectionItem[]>(initialCollections);
+  const [mediaItems, setMediaItems] = useState<MediaGalleryItem[]>(initialMediaItems);
   const [subscriptionTier, setSubscriptionTier] = useState<"FREE" | "PRO">(initialTier);
   const [isMobilePreviewOpen, setIsMobilePreviewOpenState] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpenState] = useState(false);
@@ -228,6 +239,9 @@ export function DashboardProvider({
         setTheme(data.theme);
         setLinks(data.links || []);
         setCollections(data.collections || []);
+        if (Array.isArray(data.mediaItems)) {
+          setMediaItems(data.mediaItems);
+        }
         if (data.subscriptionTier === "PRO" || data.subscriptionTier === "FREE") {
           setSubscriptionTier(data.subscriptionTier);
         }
@@ -244,6 +258,7 @@ export function DashboardProvider({
         theme,
         links,
         collections,
+        mediaItems,
         subscriptionTier,
         isAdmin: isAdminUser,
         userEmail: userEmailVal,
@@ -257,6 +272,7 @@ export function DashboardProvider({
         updateTheme,
         setLinks,
         setCollections,
+        setMediaItems,
         refreshData,
         refreshDashboardData: refreshData,
       }}
