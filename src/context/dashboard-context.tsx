@@ -29,6 +29,8 @@ export interface ProfileData {
   mediaGalleryLayout?: string | null;
   mediaGalleryRadius?: string | null;
   mediaGalleryAspect?: string | null;
+  mediaGalleryAutoplay?: boolean;
+  mediaGalleryInterval?: number;
   activeStoriesCount?: number;
   hasActiveStories?: boolean;
   allStoriesViewed?: boolean;

@@ -1,4 +1,4 @@
-export type MediaGalleryLayoutId = "bento" | "grid" | "carousel" | "spotlight";
+export type MediaGalleryLayoutId = "carousel" | "coverflow" | "bento" | "grid" | "spotlight";
 export type MediaGalleryAspectId = "square" | "portrait" | "landscape";
 export type MediaItemType = "image" | "video";
 
@@ -8,6 +8,8 @@ export interface MediaGallerySettings {
   mediaGalleryLayout: MediaGalleryLayoutId;
   mediaGalleryRadius: string;
   mediaGalleryAspect: MediaGalleryAspectId;
+  mediaGalleryAutoplay: boolean;
+  mediaGalleryInterval: number;
 }
 
 export interface MediaGalleryItem {
@@ -27,11 +29,29 @@ export const MEDIA_LAYOUT_OPTIONS: Array<{
   id: MediaGalleryLayoutId;
   label: string;
   desc: string;
+  isCarousel?: boolean;
 }> = [
+  {
+    id: "carousel",
+    label: "Slayder Karusel",
+    desc: "Silliq svayp, nuqta indikator va avto-aylanish",
+    isCarousel: true,
+  },
+  {
+    id: "coverflow",
+    label: "3D Karta Karusel",
+    desc: "Markaziy karta oldinda, yon kartalar 3D ko'rinishda",
+    isCarousel: true,
+  },
   { id: "bento", label: "Bento Mozaika", desc: "1 katta hero + 2 ustunli zamonaviy bloklar" },
   { id: "grid", label: "2-Ustunli Grid", desc: "Teng o'lchamli toza rasm/video panjarasi" },
-  { id: "carousel", label: "Slayder Karusel", desc: "Yon tomonga suriladigan hikoya uslubi" },
   { id: "spotlight", label: "Katta Feed", desc: "To'liq kenglikdagi kinematografik kartalar" },
+];
+
+export const MEDIA_INTERVAL_OPTIONS: Array<{ value: number; label: string }> = [
+  { value: 3, label: "3s (Tez)" },
+  { value: 5, label: "5s (Ideal)" },
+  { value: 8, label: "8s (Sekin)" },
 ];
 
 export const MEDIA_RADIUS_OPTIONS: Array<{ value: string; label: string; px: number }> = [
@@ -55,12 +75,14 @@ export const MEDIA_ASPECT_OPTIONS: Array<{
 export const DEFAULT_MEDIA_SETTINGS: MediaGallerySettings = {
   mediaGalleryEnabled: true,
   mediaGalleryTitle: "Media",
-  mediaGalleryLayout: "bento",
+  mediaGalleryLayout: "carousel",
   mediaGalleryRadius: "24px",
   mediaGalleryAspect: "square",
+  mediaGalleryAutoplay: true,
+  mediaGalleryInterval: 5,
 };
 
-const VALID_LAYOUTS = new Set<string>(["bento", "grid", "carousel", "spotlight"]);
+const VALID_LAYOUTS = new Set<string>(["carousel", "coverflow", "bento", "grid", "spotlight"]);
 const VALID_ASPECTS = new Set<string>(["square", "portrait", "landscape"]);
 
 export function sanitizeMediaLayout(val?: string | null): MediaGalleryLayoutId {
@@ -81,6 +103,12 @@ export function sanitizeMediaRadius(val?: string | null): string {
     return `${px}px`;
   }
   return "24px";
+}
+
+export function sanitizeMediaInterval(val?: unknown): number {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return 5;
+  return Math.max(2, Math.min(15, Math.round(n)));
 }
 
 export function detectMediaType(url: string, explicit?: string | null): MediaItemType {

@@ -96,6 +96,8 @@ interface PhoneMockupProps {
     layout?: string | null;
     radius?: string | null;
     aspect?: string | null;
+    autoplay?: boolean | null;
+    intervalSec?: number | null;
   };
   interactive?: boolean;
 }
@@ -883,6 +885,8 @@ export function PhoneMockup({
                   layout={mediaGallery?.layout}
                   radius={mediaGallery?.radius}
                   aspect={mediaGallery?.aspect}
+                  autoplay={mediaGallery?.autoplay}
+                  intervalSec={mediaGallery?.intervalSec}
                   textColor={theme.textColor || "#ffffff"}
                   surfaceColor="rgba(255,255,255,0.1)"
                   borderColor="rgba(255,255,255,0.16)"

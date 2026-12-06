@@ -151,9 +151,11 @@ model Profile {
   // Photo & Video Media Gallery
   mediaGalleryEnabled      Boolean   @default(true)
   mediaGalleryTitle        String?   @default("Media")
-  mediaGalleryLayout       String    @default("bento")   // bento | grid | carousel | spotlight
+  mediaGalleryLayout       String    @default("bento")   // bento | grid | carousel | coverflow | spotlight
   mediaGalleryRadius       String    @default("24px")    // 12px | 20px | 24px | 32px | 40px
   mediaGalleryAspect       String    @default("square")  // square | portrait | landscape
+  mediaGalleryAutoplay     Boolean   @default(true)
+  mediaGalleryInterval     Int       @default(5)         // seconds: 3 | 5 | 8
   mediaItems               MediaItem[]
 
   @@index([username])

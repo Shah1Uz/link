@@ -1311,6 +1311,8 @@ export function PublicProfileView({
                   layout={profile.mediaGalleryLayout}
                   radius={profile.mediaGalleryRadius}
                   aspect={profile.mediaGalleryAspect}
+                  autoplay={profile.mediaGalleryAutoplay}
+                  intervalSec={profile.mediaGalleryInterval}
                   textColor={themeText}
                   surfaceColor={ts.surface}
                   borderColor={ts.border}

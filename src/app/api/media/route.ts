@@ -5,6 +5,7 @@ import {
   detectMediaType,
   isValidMediaSourceUrl,
   sanitizeMediaAspect,
+  sanitizeMediaInterval,
   sanitizeMediaLayout,
   sanitizeMediaRadius,
   sanitizeOptionalLinkUrl,
@@ -36,6 +37,8 @@ export async function GET(req: NextRequest) {
           mediaGalleryLayout: true,
           mediaGalleryRadius: true,
           mediaGalleryAspect: true,
+          mediaGalleryAutoplay: true,
+          mediaGalleryInterval: true,
           mediaItems: {
             where: { isEnabled: true },
             orderBy: [{ position: "asc" }, { createdAt: "desc" }],
@@ -52,6 +55,8 @@ export async function GET(req: NextRequest) {
           mediaGalleryLayout: sanitizeMediaLayout(profile.mediaGalleryLayout),
           mediaGalleryRadius: sanitizeMediaRadius(profile.mediaGalleryRadius),
           mediaGalleryAspect: sanitizeMediaAspect(profile.mediaGalleryAspect),
+          mediaGalleryAutoplay: profile.mediaGalleryAutoplay !== false,
+          mediaGalleryInterval: sanitizeMediaInterval(profile.mediaGalleryInterval),
         },
         items: profile.mediaItems,
       });
@@ -77,6 +82,8 @@ export async function GET(req: NextRequest) {
         mediaGalleryLayout: true,
         mediaGalleryRadius: true,
         mediaGalleryAspect: true,
+        mediaGalleryAutoplay: true,
+        mediaGalleryInterval: true,
         mediaItems: {
           orderBy: [{ position: "asc" }, { createdAt: "desc" }],
         },
@@ -94,6 +101,8 @@ export async function GET(req: NextRequest) {
         mediaGalleryLayout: sanitizeMediaLayout(full.mediaGalleryLayout),
         mediaGalleryRadius: sanitizeMediaRadius(full.mediaGalleryRadius),
         mediaGalleryAspect: sanitizeMediaAspect(full.mediaGalleryAspect),
+        mediaGalleryAutoplay: full.mediaGalleryAutoplay !== false,
+        mediaGalleryInterval: sanitizeMediaInterval(full.mediaGalleryInterval),
       },
       items: full.mediaItems,
     });
@@ -287,6 +296,12 @@ export async function PUT(req: NextRequest) {
     if (typeof body.mediaGalleryAspect === "string") {
       data.mediaGalleryAspect = sanitizeMediaAspect(body.mediaGalleryAspect);
     }
+    if (typeof body.mediaGalleryAutoplay === "boolean") {
+      data.mediaGalleryAutoplay = body.mediaGalleryAutoplay;
+    }
+    if (body.mediaGalleryInterval !== undefined) {
+      data.mediaGalleryInterval = sanitizeMediaInterval(body.mediaGalleryInterval);
+    }
 
     const updated = await prisma.profile.update({
       where: { id: profile.id },
@@ -297,6 +312,8 @@ export async function PUT(req: NextRequest) {
         mediaGalleryLayout: true,
         mediaGalleryRadius: true,
         mediaGalleryAspect: true,
+        mediaGalleryAutoplay: true,
+        mediaGalleryInterval: true,
       },
     });
 
@@ -308,6 +325,8 @@ export async function PUT(req: NextRequest) {
         mediaGalleryLayout: sanitizeMediaLayout(updated.mediaGalleryLayout),
         mediaGalleryRadius: sanitizeMediaRadius(updated.mediaGalleryRadius),
         mediaGalleryAspect: sanitizeMediaAspect(updated.mediaGalleryAspect),
+        mediaGalleryAutoplay: updated.mediaGalleryAutoplay !== false,
+        mediaGalleryInterval: sanitizeMediaInterval(updated.mediaGalleryInterval),
       },
     });
   } catch (error: any) {

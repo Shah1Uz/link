@@ -34,6 +34,7 @@ import { PublicMediaGallery } from "@/components/profile/public-media-gallery";
 import {
   DEFAULT_MEDIA_SETTINGS,
   MEDIA_ASPECT_OPTIONS,
+  MEDIA_INTERVAL_OPTIONS,
   MEDIA_LAYOUT_OPTIONS,
   MEDIA_RADIUS_OPTIONS,
   detectMediaType,
@@ -457,7 +458,7 @@ export default function DashboardMediaPage() {
                   </div>
 
                   {/* Layout Picker */}
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {MEDIA_LAYOUT_OPTIONS.map((opt) => {
                       const active = settings.mediaGalleryLayout === opt.id;
                       return (
@@ -474,7 +475,14 @@ export default function DashboardMediaPage() {
                               : "border-border/80 bg-surface/40 hover:border-foreground/30"
                           )}
                         >
-                          <span className="text-xs font-extrabold text-foreground">{opt.label}</span>
+                          <div className="flex w-full items-center justify-between gap-1">
+                            <span className="text-xs font-extrabold text-foreground">{opt.label}</span>
+                            {opt.isCarousel && (
+                              <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
+                                Karusel
+                              </span>
+                            )}
+                          </div>
                           <span className="text-[10px] leading-snug text-text-secondary">
                             {opt.desc}
                           </span>
@@ -482,6 +490,57 @@ export default function DashboardMediaPage() {
                       );
                     })}
                   </div>
+
+                  {/* Carousel-Specific Controls (Autoplay & Speed) */}
+                  {(settings.mediaGalleryLayout === "carousel" ||
+                    settings.mediaGalleryLayout === "coverflow") && (
+                    <div className="space-y-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="text-xs font-extrabold text-foreground">
+                            Karusel avto-aylanishi
+                          </p>
+                          <p className="text-[11px] text-text-secondary">
+                            Rasm va videolar belgilangan soniyada o&apos;zi silliq almashib turadi (sichqoncha yoki barmoq tegsa to&apos;xtaydi).
+                          </p>
+                        </div>
+                        <Switch
+                          checked={settings.mediaGalleryAutoplay}
+                          onCheckedChange={(checked) =>
+                            saveSettings({ mediaGalleryAutoplay: checked }, true)
+                          }
+                        />
+                      </div>
+
+                      {settings.mediaGalleryAutoplay && (
+                        <div className="flex flex-wrap items-center gap-2 border-t border-emerald-500/15 pt-3">
+                          <span className="text-[11px] font-bold text-text-secondary">
+                            Slayd tezligi:
+                          </span>
+                          {MEDIA_INTERVAL_OPTIONS.map((opt) => {
+                            const active = settings.mediaGalleryInterval === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() =>
+                                  saveSettings({ mediaGalleryInterval: opt.value }, true)
+                                }
+                                className={cn(
+                                  "rounded-full border px-3 py-1 text-[11px] font-bold transition-all",
+                                  active
+                                    ? "border-emerald-500 bg-emerald-500 text-zinc-950"
+                                    : "border-border bg-card text-text-secondary hover:text-foreground"
+                                )}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Border Radius Slider + Presets */}
                   <div className="space-y-2.5 rounded-2xl border border-border/80 bg-surface/35 p-4">
@@ -757,6 +816,8 @@ export default function DashboardMediaPage() {
                       layout={settings.mediaGalleryLayout}
                       radius={settings.mediaGalleryRadius}
                       aspect={settings.mediaGalleryAspect}
+                      autoplay={settings.mediaGalleryAutoplay}
+                      intervalSec={settings.mediaGalleryInterval}
                       textColor="#ffffff"
                       surfaceColor="rgba(255,255,255,0.1)"
                       borderColor="rgba(255,255,255,0.16)"

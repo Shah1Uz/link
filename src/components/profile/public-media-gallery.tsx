@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowUpRight,
@@ -9,6 +9,8 @@ import {
   Film,
   Images,
   Maximize2,
+  Pause,
+  Play,
   Volume2,
   VolumeX,
   X,
@@ -16,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   sanitizeMediaAspect,
+  sanitizeMediaInterval,
   sanitizeMediaLayout,
   sanitizeMediaRadius,
   type MediaGalleryAspectId,
@@ -29,6 +32,8 @@ interface PublicMediaGalleryProps {
   layout?: string | null;
   radius?: string | null;
   aspect?: string | null;
+  autoplay?: boolean | null;
+  intervalSec?: number | null;
   textColor?: string;
   surfaceColor?: string;
   borderColor?: string;
@@ -51,6 +56,8 @@ export function PublicMediaGallery({
   layout = "bento",
   radius = "24px",
   aspect = "square",
+  autoplay = true,
+  intervalSec = 5,
   textColor = "#ffffff",
   surfaceColor = "rgba(255,255,255,0.08)",
   borderColor = "rgba(255,255,255,0.14)",
@@ -62,11 +69,82 @@ export function PublicMediaGallery({
   const resolvedLayout: MediaGalleryLayoutId = sanitizeMediaLayout(layout);
   const resolvedRadius = sanitizeMediaRadius(radius);
   const resolvedAspect: MediaGalleryAspectId = sanitizeMediaAspect(aspect);
+  const resolvedAutoplay = autoplay !== false;
+  const resolvedIntervalMs = sanitizeMediaInterval(intervalSec) * 1000;
+  const isCarouselMode = resolvedLayout === "carousel" || resolvedLayout === "coverflow";
 
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isHovering, setIsHovering] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [unmutedId, setUnmutedId] = useState<string | null>(null);
-  const carouselRef = useRef<HTMLDivElement | null>(null);
 
+  const touchStartXRef = useRef<number | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
+  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+
+  // Keep activeSlide in bounds when items change
+  useEffect(() => {
+    if (visibleItems.length > 0 && activeSlide >= visibleItems.length) {
+      setActiveSlide(0);
+    }
+  }, [visibleItems.length, activeSlide]);
+
+  const goToSlide = useCallback(
+    (nextIndex: number) => {
+      if (visibleItems.length === 0) return;
+      const wrapped = ((nextIndex % visibleItems.length) + visibleItems.length) % visibleItems.length;
+      setActiveSlide(wrapped);
+    },
+    [visibleItems.length]
+  );
+
+  // Auto-advance carousel smoothly when enabled & not interacting
+  useEffect(() => {
+    if (
+      !isCarouselMode ||
+      !resolvedAutoplay ||
+      isPaused ||
+      isHovering ||
+      lightboxIdx !== null ||
+      unmutedId !== null ||
+      visibleItems.length <= 1
+    ) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % visibleItems.length);
+    }, resolvedIntervalMs);
+
+    return () => window.clearInterval(timer);
+  }, [
+    isCarouselMode,
+    resolvedAutoplay,
+    resolvedIntervalMs,
+    isPaused,
+    isHovering,
+    lightboxIdx,
+    unmutedId,
+    visibleItems.length,
+  ]);
+
+  // Smart video play/pause inside carousels so only the active slide plays
+  useEffect(() => {
+    if (!isCarouselMode) return;
+    visibleItems.forEach((item, idx) => {
+      if (item.type !== "video") return;
+      const vid = videoRefs.current[item.id];
+      if (!vid) return;
+      if (idx === activeSlide && lightboxIdx === null) {
+        vid.play().catch(() => {});
+      } else {
+        vid.pause();
+      }
+    });
+  }, [isCarouselMode, activeSlide, lightboxIdx, visibleItems]);
+
+  // Lightbox keyboard navigation
   useEffect(() => {
     if (lightboxIdx === null || typeof window === "undefined") return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -88,19 +166,37 @@ export function PublicMediaGallery({
 
   if (visibleItems.length === 0) return null;
 
-  const scrollCarousel = (dir: -1 | 1) => {
-    const el = carouselRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir * Math.max(220, el.clientWidth * 0.78), behavior: "smooth" });
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+    touchStartYRef.current = e.touches[0]?.clientY ?? null;
   };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null || touchStartYRef.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+    const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
+    const dx = endX - touchStartXRef.current;
+    const dy = endY - touchStartYRef.current;
+    touchStartXRef.current = null;
+    touchStartYRef.current = null;
+
+    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) goToSlide(activeSlide + 1);
+      else goToSlide(activeSlide - 1);
+    }
+  };
+
+  const effectiveRadius = compact ? `min(${resolvedRadius}, 22px)` : resolvedRadius;
 
   const renderTile = (
     item: MediaGalleryItem,
     index: number,
-    tileClassName: string
+    tileClassName: string,
+    customOnClick?: () => void
   ) => {
     const isVideo = item.type === "video";
     const isMuted = unmutedId !== item.id;
+    const shouldAutoPlay = !isCarouselMode || index === activeSlide;
 
     return (
       <div
@@ -108,11 +204,19 @@ export function PublicMediaGallery({
         role="button"
         tabIndex={0}
         onClick={() => {
+          if (customOnClick) {
+            customOnClick();
+            return;
+          }
           if (!inPreview || !compact) setLightboxIdx(index);
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
+            if (customOnClick) {
+              customOnClick();
+              return;
+            }
             if (!inPreview || !compact) setLightboxIdx(index);
           }
         }}
@@ -122,27 +226,31 @@ export function PublicMediaGallery({
           tileClassName
         )}
         style={{
-          borderRadius: compact ? `min(${resolvedRadius}, 22px)` : resolvedRadius,
+          borderRadius: effectiveRadius,
           border: `1px solid ${borderColor}`,
         }}
       >
         {isVideo ? (
           <video
+            ref={(el) => {
+              videoRefs.current[item.id] = el;
+            }}
             src={item.url}
             poster={item.posterUrl || undefined}
-            autoPlay
+            autoPlay={shouldAutoPlay}
             loop
             muted={isMuted}
             playsInline
             preload="metadata"
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />
         ) : (
           <img
             src={item.url}
             alt={item.caption || "Media"}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+            draggable={false}
+            className="h-full w-full select-none object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
           />
         )}
 
@@ -150,20 +258,18 @@ export function PublicMediaGallery({
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/15"
-          style={{
-            borderRadius: compact ? `min(${resolvedRadius}, 22px)` : resolvedRadius,
-          }}
+          style={{ borderRadius: effectiveRadius }}
         />
 
-        {/* Top controls bar (Video badge / Mute / Expand) */}
+        {/* Top controls bar (Video badge / Mute / Link / Expand) */}
         <div
           className={cn(
-            "absolute inset-x-0 top-0 flex items-center justify-between gap-1.5",
+            "absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-1.5",
             compact ? "p-2" : "p-3"
           )}
         >
           {isVideo ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md ring-1 ring-white/15">
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-md ring-1 ring-white/15">
               <Film className="h-2.5 w-2.5 text-emerald-300" />
               {!compact && <span>VIDEO</span>}
             </span>
@@ -180,7 +286,7 @@ export function PublicMediaGallery({
                   setUnmutedId((prev) => (prev === item.id ? null : item.id));
                 }}
                 aria-label={isMuted ? "Ovozni yoqish" : "Ovozni o'chirish"}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md ring-1 ring-white/15 transition-colors hover:bg-black/75"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md ring-1 ring-white/15 transition-colors hover:bg-black/80"
               >
                 {isMuted ? (
                   <VolumeX className="h-3.5 w-3.5" />
@@ -203,7 +309,7 @@ export function PublicMediaGallery({
               </a>
             )}
 
-            {!compact && (
+            {!compact && !customOnClick && (
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-white opacity-0 backdrop-blur-md ring-1 ring-white/15 transition-opacity duration-200 group-hover:opacity-100">
                 <Maximize2 className="h-3 w-3" />
               </span>
@@ -215,8 +321,8 @@ export function PublicMediaGallery({
         {(item.caption || (compact && item.linkUrl)) && (
           <div
             className={cn(
-              "pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent",
-              compact ? "px-2.5 pb-2 pt-6" : "px-3.5 pb-3 pt-9"
+              "pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 via-black/35 to-transparent",
+              compact ? "px-2.5 pb-2 pt-6" : "px-4 pb-3.5 pt-10"
             )}
           >
             {item.caption && (
@@ -236,6 +342,8 @@ export function PublicMediaGallery({
   };
 
   const activeLightboxItem = lightboxIdx !== null ? visibleItems[lightboxIdx] : null;
+  const prevIdx = (activeSlide - 1 + visibleItems.length) % visibleItems.length;
+  const nextIdx = (activeSlide + 1) % visibleItems.length;
 
   return (
     <div className={cn("w-full", compact ? "space-y-2" : "space-y-3", className)}>
@@ -256,45 +364,73 @@ export function PublicMediaGallery({
               "truncate font-bold uppercase tracking-[0.16em]",
               compact ? "text-[9.5px]" : "text-[11px]"
             )}
-            style={{ color: textColor, opacity: 0.84 }}
+            style={{ color: textColor, opacity: 0.86 }}
           >
             {(title || "Media").trim() || "Media"}
           </span>
           <span
-            className="rounded-full px-1.5 py-0.5 text-[9.5px] font-bold"
-            style={{ backgroundColor: surfaceColor, color: textColor, opacity: 0.78 }}
+            className="rounded-full px-1.5 py-0.5 font-mono text-[9.5px] font-bold tabular-nums"
+            style={{ backgroundColor: surfaceColor, color: textColor, opacity: 0.82 }}
           >
-            {visibleItems.length}
+            {isCarouselMode && visibleItems.length > 1
+              ? `${activeSlide + 1}/${visibleItems.length}`
+              : visibleItems.length}
           </span>
         </div>
 
-        {resolvedLayout === "carousel" && visibleItems.length > 1 && !compact && (
+        {/* Carousel Autoplay Play/Pause + Compact Arrows */}
+        {isCarouselMode && visibleItems.length > 1 && (
           <div className="flex items-center gap-1.5">
+            {resolvedAutoplay && !compact && (
+              <button
+                type="button"
+                onClick={() => setIsPaused((p) => !p)}
+                aria-label={isPaused ? "Avto-aylanishni yoqish" : "To'xtatib turish"}
+                className="flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-md transition-transform active:scale-95"
+                style={{
+                  backgroundColor: surfaceColor,
+                  border: `1px solid ${borderColor}`,
+                  color: textColor,
+                }}
+              >
+                {isPaused ? (
+                  <Play className="h-3 w-3 fill-current" />
+                ) : (
+                  <Pause className="h-3 w-3 fill-current" />
+                )}
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => scrollCarousel(-1)}
-              aria-label="Oldingi"
-              className="flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-md transition-transform active:scale-95"
+              onClick={() => goToSlide(activeSlide - 1)}
+              aria-label="Oldingi slayd"
+              className={cn(
+                "flex items-center justify-center rounded-full backdrop-blur-md transition-transform active:scale-95",
+                compact ? "h-6 w-6" : "h-7 w-7"
+              )}
               style={{
                 backgroundColor: surfaceColor,
                 border: `1px solid ${borderColor}`,
                 color: textColor,
               }}
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <ChevronLeft className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
             </button>
             <button
               type="button"
-              onClick={() => scrollCarousel(1)}
-              aria-label="Keyingi"
-              className="flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-md transition-transform active:scale-95"
+              onClick={() => goToSlide(activeSlide + 1)}
+              aria-label="Keyingi slayd"
+              className={cn(
+                "flex items-center justify-center rounded-full backdrop-blur-md transition-transform active:scale-95",
+                compact ? "h-6 w-6" : "h-7 w-7"
+              )}
               style={{
                 backgroundColor: surfaceColor,
                 border: `1px solid ${borderColor}`,
                 color: textColor,
               }}
             >
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
             </button>
           </div>
         )}
@@ -302,27 +438,198 @@ export function PublicMediaGallery({
 
       {/* Layout Renderer */}
       {resolvedLayout === "carousel" ? (
+        /* FLAGSHIP SWIPEABLE PHOTO & VIDEO SLIDER CAROUSEL */
         <div
-          ref={carouselRef}
-          className={cn(
-            "flex snap-x snap-mandatory overflow-x-auto pb-1 scrollbar-none",
-            compact ? "gap-2" : "gap-3"
-          )}
+          className="space-y-2.5"
+          onMouseEnter={() => setIsHovering(true)}
+          onMouseLeave={() => setIsHovering(false)}
         >
-          {visibleItems.map((item, idx) =>
-            renderTile(
-              item,
-              idx,
-              cn(
-                "shrink-0 snap-center",
-                visibleItems.length === 1
-                  ? "w-full"
-                  : compact
-                    ? "w-[80%]"
-                    : "w-[82%] sm:w-[76%]",
-                getAspectClass(resolvedAspect, item.aspectRatio)
-              )
-            )
+          <div
+            className="relative overflow-hidden"
+            style={{ borderRadius: effectiveRadius }}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
+            {/* Track */}
+            <div
+              className="flex transition-transform duration-500 ease-out"
+              style={{ transform: `translateX(-${activeSlide * 100}%)` }}
+            >
+              {visibleItems.map((item, idx) => (
+                <div key={item.id} className="w-full shrink-0">
+                  {renderTile(
+                    item,
+                    idx,
+                    cn("w-full", getAspectClass(resolvedAspect, item.aspectRatio))
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Floating Frosted Glass Arrows on Carousel Edges */}
+            {visibleItems.length > 1 && !compact && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToSlide(activeSlide - 1);
+                  }}
+                  aria-label="Oldingi"
+                  className="absolute left-2.5 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/45 text-white shadow-lg backdrop-blur-md ring-1 ring-white/20 transition-all hover:bg-black/70 active:scale-95"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToSlide(activeSlide + 1);
+                  }}
+                  aria-label="Keyingi"
+                  className="absolute right-2.5 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/45 text-white shadow-lg backdrop-blur-md ring-1 ring-white/20 transition-all hover:bg-black/70 active:scale-95"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Clickable Pill Indicators */}
+          {visibleItems.length > 1 && (
+            <div className="flex items-center justify-center gap-1.5 pt-0.5">
+              {visibleItems.map((item, idx) => {
+                const isActive = idx === activeSlide;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => goToSlide(idx)}
+                    aria-label={`${idx + 1}-slayd`}
+                    aria-current={isActive ? "true" : undefined}
+                    className={cn(
+                      "h-1.5 cursor-pointer rounded-full transition-all duration-300",
+                      isActive ? (compact ? "w-5" : "w-7") : "w-1.5 opacity-40 hover:opacity-75"
+                    )}
+                    style={{ backgroundColor: textColor }}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : resolvedLayout === "coverflow" ? (
+        /* 3D PERSPECTIVE STACKED CARD CAROUSEL */
+        <div
+          className="space-y-3"
+          onMouseEnter={() => setIsHovering(true)}
+          onMouseLeave={() => setIsHovering(false)}
+        >
+          <div
+            className={cn(
+              "relative flex w-full items-center justify-center overflow-hidden",
+              compact ? "py-1.5" : "py-2.5"
+            )}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
+            {/* Invisible height spacer matching center card */}
+            <div
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none invisible",
+                visibleItems.length === 1 ? "w-full" : compact ? "w-[76%]" : "w-[78%] sm:w-[74%]",
+                getAspectClass(resolvedAspect, visibleItems[activeSlide]?.aspectRatio)
+              )}
+            />
+
+            {visibleItems.map((item, idx) => {
+              const isCenter = idx === activeSlide;
+              const isPrev = visibleItems.length > 1 && idx === prevIdx;
+              const isNext = visibleItems.length > 2 && idx === nextIdx;
+              const isTwoItemSide = visibleItems.length === 2 && !isCenter;
+
+              if (!isCenter && !isPrev && !isNext && !isTwoItemSide) return null;
+
+              const positionClass = isCenter
+                ? "z-20 translate-x-0 scale-100 rotate-0 opacity-100"
+                : isPrev && !isTwoItemSide
+                  ? "z-10 -translate-x-[58%] scale-[0.84] -rotate-3 opacity-60 hover:opacity-80"
+                  : "z-10 translate-x-[58%] scale-[0.84] rotate-3 opacity-60 hover:opacity-80";
+
+              return (
+                <div
+                  key={item.id}
+                  className={cn(
+                    "absolute top-1/2 -translate-y-1/2 transition-all duration-500 ease-out",
+                    visibleItems.length === 1
+                      ? "w-full"
+                      : compact
+                        ? "w-[76%]"
+                        : "w-[78%] sm:w-[74%]",
+                    positionClass
+                  )}
+                >
+                  {renderTile(
+                    item,
+                    idx,
+                    cn("w-full", getAspectClass(resolvedAspect, item.aspectRatio)),
+                    isCenter ? undefined : () => goToSlide(idx)
+                  )}
+                </div>
+              );
+            })}
+
+            {/* Floating Arrows on Coverflow Edges */}
+            {visibleItems.length > 1 && !compact && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToSlide(activeSlide - 1);
+                  }}
+                  aria-label="Oldingi"
+                  className="absolute left-1.5 top-1/2 z-30 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white shadow-lg backdrop-blur-md ring-1 ring-white/20 transition-all hover:bg-black/75 active:scale-95"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToSlide(activeSlide + 1);
+                  }}
+                  aria-label="Keyingi"
+                  className="absolute right-1.5 top-1/2 z-30 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white shadow-lg backdrop-blur-md ring-1 ring-white/20 transition-all hover:bg-black/75 active:scale-95"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Clickable Pill Indicators */}
+          {visibleItems.length > 1 && (
+            <div className="flex items-center justify-center gap-1.5">
+              {visibleItems.map((item, idx) => {
+                const isActive = idx === activeSlide;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => goToSlide(idx)}
+                    aria-label={`${idx + 1}-karta`}
+                    aria-current={isActive ? "true" : undefined}
+                    className={cn(
+                      "h-1.5 cursor-pointer rounded-full transition-all duration-300",
+                      isActive ? (compact ? "w-5" : "w-7") : "w-1.5 opacity-40 hover:opacity-75"
+                    )}
+                    style={{ backgroundColor: textColor }}
+                  />
+                );
+              })}
+            </div>
           )}
         </div>
       ) : resolvedLayout === "spotlight" ? (
@@ -359,13 +666,15 @@ export function PublicMediaGallery({
               item,
               idx,
               cn(
-                isSoloLast ? "col-span-2 aspect-[16/10]" : getAspectClass(resolvedAspect, item.aspectRatio)
+                isSoloLast
+                  ? "col-span-2 aspect-[16/10]"
+                  : getAspectClass(resolvedAspect, item.aspectRatio)
               )
             );
           })}
         </div>
       ) : (
-        /* BENTO MOSAIC (Default signature look) */
+        /* BENTO MOSAIC */
         <div className={cn("grid grid-cols-2", compact ? "gap-2" : "gap-3")}>
           {visibleItems.map((item, idx) => {
             const isHero = idx === 0;

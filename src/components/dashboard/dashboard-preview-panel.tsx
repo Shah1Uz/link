@@ -36,6 +36,8 @@ export function DashboardPreviewPanel() {
     layout: profile?.mediaGalleryLayout || "bento",
     radius: profile?.mediaGalleryRadius || "24px",
     aspect: profile?.mediaGalleryAspect || "square",
+    autoplay: profile?.mediaGalleryAutoplay !== false,
+    intervalSec: profile?.mediaGalleryInterval ?? 5,
   };
 
   const activeTheme = theme
