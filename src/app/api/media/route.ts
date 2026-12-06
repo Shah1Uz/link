@@ -9,6 +9,7 @@ import {
   sanitizeMediaLayout,
   sanitizeMediaRadius,
   sanitizeOptionalLinkUrl,
+  serializePublicMediaItem,
 } from "@/lib/media-gallery";
 
 export const dynamic = "force-dynamic";
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest) {
           mediaGalleryAutoplay: profile.mediaGalleryAutoplay !== false,
           mediaGalleryInterval: sanitizeMediaInterval(profile.mediaGalleryInterval),
         },
-        items: profile.mediaItems,
+        items: profile.mediaItems.map(serializePublicMediaItem),
       });
     }
 
@@ -104,7 +105,7 @@ export async function GET(req: NextRequest) {
         mediaGalleryAutoplay: full.mediaGalleryAutoplay !== false,
         mediaGalleryInterval: sanitizeMediaInterval(full.mediaGalleryInterval),
       },
-      items: full.mediaItems,
+      items: full.mediaItems.map(serializePublicMediaItem),
     });
   } catch (error: any) {
     console.error("GET /api/media error:", error);
@@ -190,7 +191,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    return NextResponse.json({ item }, { status: 201 });
+    return NextResponse.json({ item: serializePublicMediaItem(item) }, { status: 201 });
   } catch (error: any) {
     console.error("POST /api/media error:", error);
     return NextResponse.json(
@@ -243,7 +244,7 @@ export async function PUT(req: NextRequest) {
         where: { profileId: profile.id },
         orderBy: [{ position: "asc" }, { createdAt: "desc" }],
       });
-      return NextResponse.json({ success: true, items });
+      return NextResponse.json({ success: true, items: items.map(serializePublicMediaItem) });
     }
 
     if (action === "update_item") {
@@ -276,7 +277,7 @@ export async function PUT(req: NextRequest) {
         where: { id: existing.id },
         data: updateData,
       });
-      return NextResponse.json({ success: true, item });
+      return NextResponse.json({ success: true, item: serializePublicMediaItem(item) });
     }
 
     // Default: update gallery display settings

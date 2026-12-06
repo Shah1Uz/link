@@ -73,8 +73,126 @@ const DEMO_PREVIEW_ITEMS: MediaGalleryItem[] = [
   },
 ];
 
+async function compressImageForGallery(file: File): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  const lower = file.name.toLowerCase();
+  // Keep animated GIFs and vector SVGs untouched
+  if (file.type === "image/gif" || file.type === "image/svg+xml" || /\.(gif|svg)$/.test(lower)) {
+    return null;
+  }
+
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new window.Image();
+    img.onload = () => {
+      try {
+        const maxDim = 1440;
+        let { naturalWidth: w, naturalHeight: h } = img;
+        if (!w || !h) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(null);
+          return;
+        }
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(null);
+          return;
+        }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, w, h);
+
+        let dataUrl = canvas.toDataURL("image/webp", 0.82);
+        if (!dataUrl.startsWith("data:image/webp")) {
+          dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+        }
+        URL.revokeObjectURL(objectUrl);
+        resolve(dataUrl);
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        resolve(null);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(null);
+    };
+    img.src = objectUrl;
+  });
+}
+
+async function captureVideoPoster(file: File): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    let settled = false;
+    const finish = (val: string | null) => {
+      if (settled) return;
+      settled = true;
+      URL.revokeObjectURL(objectUrl);
+      resolve(val);
+    };
+
+    const timer = window.setTimeout(() => finish(null), 3500);
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+
+    video.onloadeddata = () => {
+      try {
+        video.currentTime = Math.min(0.15, (video.duration || 1) * 0.05);
+      } catch {
+        window.clearTimeout(timer);
+        finish(null);
+      }
+    };
+
+    video.onseeked = () => {
+      try {
+        const vw = video.videoWidth || 640;
+        const vh = video.videoHeight || 640;
+        const maxDim = 720;
+        const ratio = Math.min(1, maxDim / Math.max(vw, vh));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(vw * ratio));
+        canvas.height = Math.max(1, Math.round(vh * ratio));
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          let poster = canvas.toDataURL("image/webp", 0.76);
+          if (!poster.startsWith("data:image/webp")) {
+            poster = canvas.toDataURL("image/jpeg", 0.78);
+          }
+          window.clearTimeout(timer);
+          finish(poster);
+          return;
+        }
+      } catch {}
+      window.clearTimeout(timer);
+      finish(null);
+    };
+
+    video.onerror = () => {
+      window.clearTimeout(timer);
+      finish(null);
+    };
+    video.src = objectUrl;
+  });
+}
+
 export default function DashboardMediaPage() {
-  const { profile, updateProfile, refreshData } = useDashboard();
+  const { profile, updateProfile, setMediaItems } = useDashboard();
 
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
@@ -107,10 +225,11 @@ export default function DashboardMediaPage() {
         broadcastRealtimeUpdate({ type: "PROFILE_UPDATED", profile: nextSettings });
       }
       if (nextItems) {
+        setMediaItems(nextItems);
         broadcastRealtimeUpdate({ type: "MEDIA_UPDATED", mediaItems: nextItems });
       }
     },
-    [updateProfile]
+    [updateProfile, setMediaItems]
   );
 
   const loadMedia = useCallback(async () => {
@@ -146,7 +265,6 @@ export default function DashboardMediaPage() {
       if (!res.ok) throw new Error(data.error || "Saqlashda xatolik");
       if (data.settings) setSettings(data.settings);
       syncRealtime(data.settings || merged);
-      refreshData?.();
       if (!silent) toast.success("Galereya dizayni saqlandi!");
     } catch (err: any) {
       toast.error(err.message || "Xatolik yuz berdi");
@@ -160,53 +278,78 @@ export default function DashboardMediaPage() {
     if (files.length === 0) return;
 
     setUploadingFile(true);
-    let addedCount = 0;
-    let latestItems = [...items];
+    const captionForSingle = files.length === 1 ? captionInput.trim() || null : null;
+    const linkForSingle = files.length === 1 ? linkInput.trim() || null : null;
 
     try {
-      for (const file of files) {
-        const isVideo = file.type.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(file.name);
-        const isImage = file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|svg)$/i.test(file.name);
-        if (!isVideo && !isImage) {
-          toast.error(`${file.name}: faqat rasm (JPG/PNG/WEBP/GIF) yoki video (MP4/WEBM) ruxsat etilgan`);
-          continue;
-        }
+      const uploadedItems = await Promise.all(
+        files.map(async (file): Promise<MediaGalleryItem | null> => {
+          const isVideo =
+            file.type.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(file.name);
+          const isImage =
+            file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|svg)$/i.test(file.name);
+          if (!isVideo && !isImage) {
+            toast.error(
+              `${file.name}: faqat rasm (JPG/PNG/WEBP/GIF) yoki video (MP4/WEBM) ruxsat etilgan`
+            );
+            return null;
+          }
 
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("purpose", "media_gallery");
+          let finalUrl: string | null = null;
+          let posterUrl: string | null = null;
 
-        const uploadRes = await fetch("/api/upload", {
-          method: "POST",
-          body: formData,
-        });
-        const uploadJson = await uploadRes.json();
-        if (!uploadRes.ok || !uploadJson.url) {
-          toast.error(uploadJson.error || `${file.name} yuklanmadi`);
-          continue;
-        }
+          if (isImage) {
+            // Fast path: compress photo client-side to ~150KB WebP and save in 1 single request
+            const compressed = await compressImageForGallery(file);
+            if (compressed && compressed.length < 2_500_000) {
+              finalUrl = compressed;
+            }
+          } else if (isVideo) {
+            // Capture crisp lightweight first-frame poster while uploading video
+            posterUrl = await captureVideoPoster(file);
+          }
 
-        const createRes = await fetch("/api/media", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type: isVideo ? "video" : "image",
-            url: uploadJson.url,
-            caption: files.length === 1 ? captionInput.trim() || null : null,
-            linkUrl: files.length === 1 ? linkInput.trim() || null : null,
-          }),
-        });
-        const createJson = await createRes.json();
-        if (!createRes.ok || !createJson.item) {
-          toast.error(createJson.error || "Mediani saqlab bo'lmadi");
-          continue;
-        }
+          if (!finalUrl) {
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("purpose", "media_gallery");
 
-        latestItems = [...latestItems, createJson.item];
-        addedCount += 1;
-      }
+            const uploadRes = await fetch("/api/upload", {
+              method: "POST",
+              body: formData,
+            });
+            const uploadJson = await uploadRes.json();
+            if (!uploadRes.ok || !uploadJson.url) {
+              toast.error(uploadJson.error || `${file.name} yuklanmadi`);
+              return null;
+            }
+            finalUrl = uploadJson.url;
+          }
 
-      if (addedCount > 0) {
+          const createRes = await fetch("/api/media", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: isVideo ? "video" : "image",
+              url: finalUrl,
+              posterUrl,
+              caption: captionForSingle,
+              linkUrl: linkForSingle,
+            }),
+          });
+          const createJson = await createRes.json();
+          if (!createRes.ok || !createJson.item) {
+            toast.error(createJson.error || "Mediani saqlab bo'lmadi");
+            return null;
+          }
+
+          return createJson.item as MediaGalleryItem;
+        })
+      );
+
+      const created = uploadedItems.filter((it): it is MediaGalleryItem => Boolean(it));
+      if (created.length > 0) {
+        const latestItems = [...items, ...created];
         setItems(latestItems);
         if (!settings.mediaGalleryEnabled) {
           setSettings((prev) => ({ ...prev, mediaGalleryEnabled: true }));
@@ -214,11 +357,10 @@ export default function DashboardMediaPage() {
         setCaptionInput("");
         setLinkInput("");
         syncRealtime({ mediaGalleryEnabled: true }, latestItems);
-        refreshData?.();
         toast.success(
-          addedCount === 1
-            ? "Media muvaffaqiyatli qo'shildi!"
-            : `${addedCount} ta media muvaffaqiyatli qo'shildi!`
+          created.length === 1
+            ? "Media tezda optimallashtirilib qo'shildi!"
+            : `${created.length} ta media muvaffaqiyatli qo'shildi!`
         );
       }
     } catch (err: any) {
@@ -259,7 +401,6 @@ export default function DashboardMediaPage() {
       setCaptionInput("");
       setLinkInput("");
       syncRealtime({ mediaGalleryEnabled: true }, nextItems);
-      refreshData?.();
       toast.success("Media galereyaga qo'shildi!");
     } catch (err: any) {
       toast.error(err.message || "Xatolik");
@@ -282,7 +423,6 @@ export default function DashboardMediaPage() {
       });
       if (!res.ok) throw new Error("Saqlanmadi");
       syncRealtime(undefined, optimistic);
-      refreshData?.();
     } catch {
       setItems(items);
       toast.error("Holatni o'zgartirib bo'lmadi");
@@ -308,7 +448,6 @@ export default function DashboardMediaPage() {
       });
       if (!res.ok) throw new Error("Tartib saqlanmadi");
       syncRealtime(undefined, reordered);
-      refreshData?.();
     } catch {
       setItems(items);
       toast.error("Tartibni saqlab bo'lmadi");
@@ -325,7 +464,6 @@ export default function DashboardMediaPage() {
       });
       if (!res.ok) throw new Error("O'chirilmadi");
       syncRealtime(undefined, next);
-      refreshData?.();
       toast.success("Media o'chirildi");
     } catch {
       setItems(prev);
@@ -354,7 +492,6 @@ export default function DashboardMediaPage() {
       setItems(next);
       setEditingItem(null);
       syncRealtime(undefined, next);
-      refreshData?.();
       toast.success("Media ma'lumotlari yangilandi!");
     } catch (err: any) {
       toast.error(err.message || "Xatolik");

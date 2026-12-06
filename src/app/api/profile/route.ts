@@ -5,6 +5,7 @@ import { profileUpdateSchema } from "@/lib/validations";
 import { isPremiumTier, isVideoMediaUrl, sanitizePublicLinks } from "@/lib/utils";
 import { checkUsernameMarketplaceStatus } from "@/lib/premium-usernames";
 import { getProfileStoryStateForViewer } from "@/lib/stories";
+import { serializePublicMediaItem } from "@/lib/media-gallery";
 
 export async function GET(req: NextRequest) {
   try {
@@ -178,7 +179,7 @@ export async function GET(req: NextRequest) {
       theme,
       links: profile?.links || [],
       collections: profile?.collections || [],
-      mediaItems: profile?.mediaItems || [],
+      mediaItems: (profile?.mediaItems || []).map(serializePublicMediaItem),
       subscriptionTier: !searchUsername ? profile?.user?.subscriptionTier || "FREE" : undefined,
     });
   } catch (error) {

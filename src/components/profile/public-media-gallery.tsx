@@ -78,6 +78,7 @@ export function PublicMediaGallery({
   const [isHovering, setIsHovering] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [unmutedId, setUnmutedId] = useState<string | null>(null);
+  const [loadedIds, setLoadedIds] = useState<Record<string, boolean>>({});
 
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
@@ -144,6 +145,16 @@ export function PublicMediaGallery({
     });
   }, [isCarouselMode, activeSlide, lightboxIdx, visibleItems]);
 
+  // Preload next carousel image so swiping feels instantaneous
+  useEffect(() => {
+    if (!isCarouselMode || visibleItems.length <= 1 || typeof window === "undefined") return;
+    const nextItem = visibleItems[(activeSlide + 1) % visibleItems.length];
+    if (nextItem && nextItem.type === "image" && nextItem.url) {
+      const preloadImg = new window.Image();
+      preloadImg.src = nextItem.url;
+    }
+  }, [isCarouselMode, activeSlide, visibleItems]);
+
   // Lightbox keyboard navigation
   useEffect(() => {
     if (lightboxIdx === null || typeof window === "undefined") return;
@@ -197,6 +208,8 @@ export function PublicMediaGallery({
     const isVideo = item.type === "video";
     const isMuted = unmutedId !== item.id;
     const shouldAutoPlay = !isCarouselMode || index === activeSlide;
+    const isPriority = index === 0 || (isCarouselMode && index === activeSlide);
+    const isLoaded = Boolean(loadedIds[item.id]);
 
     return (
       <div
@@ -230,6 +243,14 @@ export function PublicMediaGallery({
           border: `1px solid ${borderColor}`,
         }}
       >
+        {/* Subtle shimmer while image/video buffers */}
+        {!isLoaded && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 animate-pulse bg-white/10"
+          />
+        )}
+
         {isVideo ? (
           <video
             ref={(el) => {
@@ -241,15 +262,21 @@ export function PublicMediaGallery({
             loop
             muted={isMuted}
             playsInline
-            preload="metadata"
+            preload={shouldAutoPlay ? "auto" : "metadata"}
+            onLoadedData={() => setLoadedIds((prev) => ({ ...prev, [item.id]: true }))}
+            onError={() => setLoadedIds((prev) => ({ ...prev, [item.id]: true }))}
             className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />
         ) : (
           <img
             src={item.url}
             alt={item.caption || "Media"}
-            loading="lazy"
+            loading={isPriority ? "eager" : "lazy"}
+            decoding="async"
+            fetchPriority={isPriority ? "high" : "auto"}
             draggable={false}
+            onLoad={() => setLoadedIds((prev) => ({ ...prev, [item.id]: true }))}
+            onError={() => setLoadedIds((prev) => ({ ...prev, [item.id]: true }))}
             className="h-full w-full select-none object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
           />
         )}

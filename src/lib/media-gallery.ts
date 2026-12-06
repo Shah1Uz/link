@@ -152,3 +152,43 @@ export function sanitizeOptionalLinkUrl(raw?: string | null): string | null {
     return null;
   }
 }
+
+/**
+ * Replaces heavy inline `data:` URLs with lightweight cacheable streaming URLs
+ * (`/api/media/:id/file`) so SSR HTML and JSON payloads stay tiny and browsers cache media.
+ */
+export function serializePublicMediaItem<
+  T extends {
+    id: string;
+    url: string;
+    posterUrl?: string | null;
+    updatedAt?: Date | string | null;
+  },
+>(item: T): T {
+  const version = item.updatedAt
+    ? typeof item.updatedAt === "string"
+      ? new Date(item.updatedAt).getTime()
+      : item.updatedAt.getTime()
+    : 1;
+  const vQuery = Number.isFinite(version) ? `?v=${version}` : "";
+
+  const nextUrl =
+    typeof item.url === "string" && item.url.startsWith("data:")
+      ? `/api/media/${encodeURIComponent(item.id)}/file${vQuery}`
+      : item.url;
+
+  const nextPosterUrl =
+    typeof item.posterUrl === "string" && item.posterUrl.startsWith("data:")
+      ? `/api/media/${encodeURIComponent(item.id)}/file${vQuery ? `${vQuery}&kind=poster` : "?kind=poster"}`
+      : item.posterUrl;
+
+  if (nextUrl === item.url && nextPosterUrl === item.posterUrl) {
+    return item;
+  }
+
+  return {
+    ...item,
+    url: nextUrl,
+    posterUrl: nextPosterUrl,
+  };
+}

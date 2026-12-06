@@ -15,6 +15,7 @@ import {
 } from "@/lib/premium-usernames";
 import { finalizeExpiredAuctions } from "@/lib/username-handles";
 import { getLiveExchangeMarket } from "@/lib/username-exchange";
+import { serializePublicMediaItem } from "@/lib/media-gallery";
 import {
   extractSocialSameAs,
   getSiteBaseUrl,
@@ -442,7 +443,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         links={safeLinks}
         collections={profile.collections}
         products={profile.products}
-        mediaItems={profile.mediaItems || []}
+        mediaItems={(profile.mediaItems || []).map(serializePublicMediaItem)}
         usdUzsRate={liveMarket?.usdUzsRate}
       />
     </>

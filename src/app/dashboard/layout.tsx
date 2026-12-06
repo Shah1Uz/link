@@ -9,6 +9,7 @@ import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
 import { ClerkProfileAutoSync } from "@/components/auth/clerk-auto-sync";
 import { DashboardTourWrapper } from "@/components/dashboard/dashboard-tour-wrapper";
 import { ImpersonationBanner } from "@/components/dashboard/impersonation-banner";
+import { serializePublicMediaItem } from "@/lib/media-gallery";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +76,7 @@ export default async function DashboardLayout({
       initialTheme={profile?.theme as any}
       initialLinks={(profile?.links as any) || []}
       initialCollections={(profile?.collections as any) || []}
-      initialMediaItems={(profile?.mediaItems as any) || []}
+      initialMediaItems={((profile?.mediaItems as any) || []).map(serializePublicMediaItem)}
       initialTier={user.subscriptionTier as "FREE" | "PRO"}
       isAdmin={isAdmin}
       userEmail={user.email}
