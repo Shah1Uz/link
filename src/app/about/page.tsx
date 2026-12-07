@@ -12,24 +12,25 @@ import {
   Heart,
   Gauge,
 } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 
 const stats = [
   {
     icon: Users,
     value: "250k+",
     label: "Active Creators Worldwide",
+    badgeBg: "bg-[#254f1a] text-[#d2e823]",
   },
   {
     icon: Award,
     value: "99.99%",
     label: "Global Profile Uptime",
+    badgeBg: "bg-[#502274] text-[#e9c0e9]",
   },
   {
     icon: Shield,
     value: "100M+",
     label: "Monthly Page Hits Tracked",
+    badgeBg: "bg-[#2665d6] text-white",
   },
 ];
 
@@ -39,112 +40,105 @@ const values = [
     title: "Speed is a feature",
     description:
       "Server components, edge caching, and zero-bloat pages keep every profile under a second — on any network.",
+    badgeBg: "bg-[#254f1a] text-[#d2e823]",
   },
   {
     icon: Shield,
     title: "Privacy by default",
     description:
       "Aggregate analytics only. No cookie walls, no data resale, no tracking pixels sold to the highest bidder.",
+    badgeBg: "bg-[#502274] text-[#e9c0e9]",
   },
   {
     icon: Heart,
     title: "Design that converts",
     description:
       "Typography, motion, and spacing tuned for mobile attention spans — because a bio link is a first impression.",
+    badgeBg: "bg-[#780016] text-[#e9c0e9]",
   },
 ];
 
 export default function AboutPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <MarketingNavbar />
+    <div className="flex min-h-screen flex-col bg-[#780016]">
+      <MarketingNavbar floating />
       <main className="flex-1">
-        {/* Hero */}
-        <section className="relative isolate overflow-hidden border-b border-zinc-200/70 pb-16 pt-16 sm:pb-20 sm:pt-24 dark:border-white/[0.06]">
-          <div aria-hidden="true" className="aurora" />
-          <div aria-hidden="true" className="aurora-tight" />
-          <div
-            aria-hidden="true"
-            className="grid-pattern pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] opacity-50 dark:opacity-30"
-          />
-
-          <div className="container mx-auto px-4 sm:px-6">
+        {/* Hero (#780016 Rich Burgundy + #e9c0e9 Lavender) */}
+        <section className="relative isolate overflow-hidden bg-[#780016] pb-20 pt-28 text-white sm:pb-24 sm:pt-32 lg:pt-36">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
             <div className="mx-auto max-w-3xl text-center">
-              <span className="eyebrow animate-fade-up">
-                <Sparkles className="h-3 w-3" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e9c0e9]/15 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#e9c0e9]">
+                <Sparkles className="h-3.5 w-3.5" />
                 Our Mission
               </span>
-              <h1 className="mt-5 animate-fade-up text-balance text-4xl font-extrabold leading-[1.08] tracking-[-0.04em] text-foreground [animation-delay:80ms] sm:text-5xl lg:text-6xl">
+              <h1 className="mt-5 font-heading text-[2.5rem] font-black leading-[0.98] tracking-[-0.045em] text-[#e9c0e9] sm:text-6xl lg:text-[4.25rem]">
                 Empowering creators to{" "}
-                <span className="text-gradient-ink">own their audience.</span>
+                <span className="text-white">own their audience.</span>
               </h1>
-              <p className="mx-auto mt-5 max-w-2xl animate-fade-up text-base leading-relaxed text-text-secondary [animation-delay:160ms] sm:text-lg">
+              <p className="mx-auto mt-5 max-w-2xl text-[15px] font-medium leading-relaxed text-white/90 sm:text-lg">
                 BioSpace was born out of frustration with clunky, rigid Link-in-Bio
                 tools. We set out to build a platform that feels like high-end bespoke
                 software: fast, gorgeous, and uncompromising on performance.
               </p>
-              <div className="mt-8 flex animate-fade-up flex-col items-center justify-center gap-3 [animation-delay:240ms] sm:flex-row">
-                <Link href="/sign-up">
-                  <Button size="lg" className="group w-full rounded-2xl px-7 sm:w-auto">
-                    Start building for free
-                    <ArrowRight className="ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                  </Button>
+              <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <Link href="/sign-up" className="w-full sm:w-auto">
+                  <span className="group inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#d2e823] px-8 text-[15px] font-black text-[#1e2330] shadow-lg transition-all hover:brightness-95 active:scale-[0.98] sm:w-auto">
+                    <span>Start building for free</span>
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                  </span>
                 </Link>
-                <Link href="/features">
-                  <Button size="lg" variant="outline" className="w-full rounded-2xl px-7 sm:w-auto">
+                <Link href="/features" className="w-full sm:w-auto">
+                  <span className="inline-flex h-14 w-full items-center justify-center rounded-full border-2 border-[#e9c0e9]/40 px-8 text-[15px] font-extrabold text-[#e9c0e9] transition-colors hover:bg-white/10 sm:w-auto">
                     Explore the product
-                  </Button>
+                  </span>
                 </Link>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Stats */}
-        <section className="relative border-b border-zinc-200/70 bg-surface/40 py-16 dark:border-white/[0.06] dark:bg-white/[0.012] sm:py-20">
-          <div className="container mx-auto px-4 sm:px-6">
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {/* Stats Band (#e9c0e9 Soft Lavender) */}
+        <section className="bg-[#e9c0e9] py-20 text-[#1e2330] sm:py-24">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
               {stats.map((stat) => {
                 const Icon = stat.icon;
                 return (
-                  <Card key={stat.label} className="card-lift group relative overflow-hidden p-7 text-center">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full bg-emerald-500/10 blur-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                    />
-                    <span className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 text-white shadow-glow-sm ring-1 ring-inset ring-white/20">
-                      <Icon className="h-6 w-6" />
+                  <div
+                    key={stat.label}
+                    className="rounded-[2rem] bg-white p-8 text-center shadow-[0_20px_50px_-20px_rgba(80,34,116,0.28)] transition-transform duration-300 hover:-translate-y-1"
+                  >
+                    <span
+                      className={`mx-auto mb-5 inline-flex h-13 w-13 items-center justify-center rounded-2xl shadow-xs ${stat.badgeBg}`}
+                    >
+                      <Icon className="h-6 w-6" strokeWidth={2.2} />
                     </span>
-                    <div className="font-heading text-4xl font-extrabold tracking-[-0.04em] text-gradient-ink">
+                    <div className="font-heading text-4xl font-black tracking-[-0.04em] text-[#502274] sm:text-5xl">
                       {stat.value}
                     </div>
-                    <div className="mt-1.5 text-xs font-medium uppercase tracking-[0.14em] text-text-secondary">
+                    <div className="mt-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#535862]">
                       {stat.label}
                     </div>
-                  </Card>
+                  </div>
                 );
               })}
             </div>
           </div>
         </section>
 
-        {/* Story */}
-        <section className="section-pad relative isolate overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[380px] w-[50rem] max-w-[95vw] -translate-x-1/2 rounded-full bg-gradient-to-b from-emerald-500/[0.06] to-transparent blur-3xl"
-          />
-          <div className="container mx-auto px-4 sm:px-6">
+        {/* Story & Values (#f3f3f1 Neutral Editorial) */}
+        <section className="bg-[#f3f3f1] py-20 text-[#1e2330] dark:bg-[#0d1018] dark:text-zinc-100 sm:py-28">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
             <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:gap-16">
               <div>
-                <span className="eyebrow">
-                  <Gauge className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#254f1a]/10 px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#254f1a] dark:bg-[#d2e823]/15 dark:text-[#d2e823]">
+                  <Gauge className="h-3.5 w-3.5" />
                   The Story
                 </span>
-                <h2 className="mt-5 font-heading text-3xl font-extrabold tracking-[-0.03em] text-foreground sm:text-4xl">
-                  Why <span className="text-gradient-ink">BioSpace?</span>
+                <h2 className="mt-4 font-heading text-3xl font-black leading-[1.03] tracking-[-0.04em] text-[#1e2330] dark:text-white sm:text-5xl">
+                  Why BioSpace?
                 </h2>
-                <div className="mt-6 space-y-5 text-[15px] leading-relaxed text-text-secondary">
+                <div className="mt-6 space-y-5 text-[15px] font-medium leading-relaxed text-[#535862] dark:text-zinc-400 sm:text-base">
                   <p>
                     In modern social media, your link in bio is your digital
                     storefront. Whether you are a musician dropping a new album, a
@@ -159,13 +153,13 @@ export default function AboutPage() {
                     visitor data.
                   </p>
                 </div>
-                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <div className="mt-8 flex flex-wrap items-center gap-2.5">
                   {["Design-led", "Privacy-first", "Creator-owned"].map((item) => (
                     <span
                       key={item}
-                      className="inline-flex items-center gap-2 text-xs font-semibold text-text-secondary"
+                      className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-[#1e2330] shadow-xs dark:bg-zinc-900 dark:text-white"
                     >
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      <span className="h-2 w-2 rounded-full bg-[#254f1a] dark:bg-[#d2e823]" />
                       {item}
                     </span>
                   ))}
@@ -178,16 +172,18 @@ export default function AboutPage() {
                   return (
                     <div
                       key={value.title}
-                      className="panel card-lift group flex gap-4 p-5 sm:p-6"
+                      className="group flex gap-4 rounded-[2rem] border border-black/[0.06] bg-white p-6 shadow-soft transition-transform duration-300 hover:-translate-y-0.5 dark:border-white/[0.08] dark:bg-zinc-900 sm:p-7"
                     >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.08] text-emerald-600 transition-transform duration-300 ease-out-expo group-hover:scale-105 dark:text-emerald-300">
-                        <Icon className="h-5 w-5" />
+                      <span
+                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-xs transition-transform duration-300 group-hover:scale-105 ${value.badgeBg}`}
+                      >
+                        <Icon className="h-5 w-5" strokeWidth={2.3} />
                       </span>
                       <div>
-                        <h3 className="font-heading text-base font-bold tracking-[-0.01em] text-foreground">
+                        <h3 className="font-heading text-lg font-black tracking-[-0.02em] text-[#1e2330] dark:text-white">
                           {value.title}
                         </h3>
-                        <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">
+                        <p className="mt-1.5 text-sm font-medium leading-relaxed text-[#535862] dark:text-zinc-400">
                           {value.description}
                         </p>
                       </div>
@@ -199,38 +195,33 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* Closing CTA */}
-        <section className="relative isolate overflow-hidden px-4 pb-24 sm:px-6 sm:pb-32">
-          <div className="container mx-auto">
-            <div className="border-gradient glint relative isolate overflow-hidden rounded-[2rem] bg-card p-8 text-center shadow-lift sm:p-12">
-              <div aria-hidden="true" className="aurora" />
-              <div className="relative mx-auto max-w-xl">
-                <h2 className="text-balance font-heading text-3xl font-extrabold tracking-[-0.03em] text-foreground">
-                  Build a home for everything you create.
-                </h2>
-                <p className="mx-auto mt-3 text-[15px] leading-relaxed text-text-secondary">
-                  Join a community of 250,000+ creators who treat their bio link like
-                  a piece of their brand.
-                </p>
-                <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                  <Link href="/sign-up">
-                    <Button size="lg" className="group w-full rounded-2xl px-7 sm:w-auto">
-                      Claim your link
-                      <ArrowRight className="ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                    </Button>
-                  </Link>
-                  <Link href="/pricing">
-                    <Button size="lg" variant="outline" className="w-full rounded-2xl px-6 sm:w-auto">
-                      View pricing
-                    </Button>
-                  </Link>
-                </div>
-              </div>
+        {/* Closing Plum CTA */}
+        <section className="bg-[#502274] pb-14 pt-20 text-center text-[#e9c0e9] sm:pb-16 sm:pt-28">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6">
+            <h2 className="font-heading text-4xl font-black leading-[1.01] tracking-[-0.045em] text-[#e9c0e9] sm:text-6xl">
+              Build a home for everything you create.
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-[15px] font-medium text-white/85 sm:text-lg">
+              Join a community of 250,000+ creators who treat their bio link like
+              a piece of their brand.
+            </p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link href="/sign-up" className="w-full sm:w-auto">
+                <span className="group inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#d2e823] px-8 text-[15px] font-black text-[#1e2330] shadow-lg transition-all hover:brightness-95 active:scale-[0.98] sm:w-auto">
+                  <span>Claim your link</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+              <Link href="/pricing" className="w-full sm:w-auto">
+                <span className="inline-flex h-14 w-full items-center justify-center rounded-full border-2 border-[#e9c0e9]/40 px-7 text-[15px] font-extrabold text-[#e9c0e9] transition-colors hover:bg-white/10 sm:w-auto">
+                  View pricing
+                </span>
+              </Link>
             </div>
           </div>
         </section>
       </main>
-      <MarketingFooter />
+      <MarketingFooter variant="linktree" />
     </div>
   );
 }

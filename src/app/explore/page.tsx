@@ -4,8 +4,6 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { MarketingNavbar } from "@/components/layout/marketing-navbar";
 import { MarketingFooter } from "@/components/layout/marketing-footer";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { isPremiumTier } from "@/lib/utils";
 import { isReservedUsername } from "@/lib/validations";
 import { getSiteBaseUrl, serializeJsonLd } from "@/lib/seo";
@@ -14,6 +12,7 @@ import {
   Compass,
   Search,
   ArrowUpRight,
+  ArrowRight,
   Link2,
   ShoppingBag,
   Sparkles,
@@ -116,89 +115,89 @@ export default async function ExploreCreatorsPage({ searchParams }: ExplorePageP
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-[#254f1a]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(directoryJsonLd) }}
       />
-      <MarketingNavbar />
+      <MarketingNavbar floating />
 
       <main className="flex-1">
-        <section className="relative isolate overflow-hidden pb-10 pt-14 sm:pb-12 sm:pt-20">
-          <div aria-hidden="true" className="aurora" />
-          <div
-            aria-hidden="true"
-            className="grid-pattern pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px] opacity-50 dark:opacity-30"
-          />
-
-          <div className="container mx-auto px-4 sm:px-6">
+        {/* Hero (#254f1a Forest Green + #d2e823 Chartreuse) */}
+        <section className="relative isolate overflow-hidden bg-[#254f1a] pb-16 pt-28 text-white sm:pb-20 sm:pt-32 lg:pt-36">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
             <div className="mx-auto max-w-2xl text-center">
-              <span className="eyebrow">
-                <Compass className="h-3 w-3" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d2e823]/15 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#d2e823]">
+                <Compass className="h-3.5 w-3.5" />
                 Creator Directory
               </span>
-              <h1 className="mt-4 text-balance text-3xl font-extrabold tracking-[-0.04em] text-foreground sm:text-5xl">
+              <h1 className="mt-5 font-heading text-[2.4rem] font-black leading-[0.98] tracking-[-0.045em] text-[#d2e823] sm:text-6xl">
                 Explore creators on{" "}
-                <span className="text-gradient-ink">BioSpace</span>
+                <span className="text-white">BioSpace</span>
               </h1>
-              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-text-secondary sm:text-base">
+              <p className="mx-auto mt-4 max-w-xl text-[15px] font-medium leading-relaxed text-white/90 sm:text-lg">
                 Browse public bio pages, digital shops, and creator hubs indexed for search discovery.
               </p>
 
+              {/* Signature Homepage Search Input + Lavender Pill Button */}
               <form
                 action="/explore"
                 method="GET"
-                className="mx-auto mt-7 flex max-w-lg items-center gap-2 rounded-2xl border border-zinc-200/80 bg-card/85 p-1.5 shadow-soft backdrop-blur-xl dark:border-white/[0.08]"
+                className="mx-auto mt-8 flex max-w-xl flex-col gap-3 sm:flex-row sm:items-center"
               >
-                <div className="flex min-w-0 flex-1 items-center gap-2 px-2.5">
-                  <Search className="h-4 w-4 shrink-0 text-text-secondary" />
+                <div className="flex h-14 min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-white px-4 text-[#1e2330] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.35)] ring-2 ring-transparent focus-within:ring-[#d2e823]">
+                  <Search className="h-4 w-4 shrink-0 text-[#6b7280]" />
                   <input
                     type="search"
                     name="q"
                     defaultValue={query}
                     placeholder="Search name, @username, or bio..."
                     aria-label="Search creators"
-                    className="w-full bg-transparent py-2 text-sm text-foreground placeholder:text-text-secondary/70 focus:outline-none"
+                    className="w-full min-w-0 bg-transparent py-2 text-[15px] font-bold text-[#1e2330] placeholder:font-medium placeholder:text-zinc-400 focus:outline-none"
                   />
                 </div>
-                <Button type="submit" size="sm" className="shrink-0 rounded-xl px-4 font-bold">
+                <button
+                  type="submit"
+                  className="inline-flex h-14 shrink-0 items-center justify-center rounded-full bg-[#e9c0e9] px-7 text-[15px] font-black text-[#1e2330] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.35)] transition-all hover:bg-[#dfb0df] active:scale-[0.98]"
+                >
                   Search
-                </Button>
+                </button>
               </form>
             </div>
           </div>
         </section>
 
-        <section className="pb-20 sm:pb-24">
-          <div className="container mx-auto px-4 sm:px-6">
+        {/* Directory Grid (#f3f3f1 Neutral Editorial) */}
+        <section className="bg-[#f3f3f1] py-16 text-[#1e2330] dark:bg-[#0d1018] dark:text-zinc-100 sm:py-24">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
             {profiles.length === 0 ? (
-              <div className="panel mx-auto max-w-lg p-8 text-center">
-                <p className="font-heading text-base font-bold text-foreground">
+              <div className="mx-auto max-w-lg rounded-[2rem] border border-black/[0.06] bg-white p-10 text-center shadow-soft dark:border-white/10 dark:bg-zinc-900">
+                <p className="font-heading text-xl font-black text-[#1e2330] dark:text-white">
                   No matching creators found
                 </p>
-                <p className="mt-1.5 text-sm text-text-secondary">
+                <p className="mt-2 text-sm font-medium text-[#535862] dark:text-zinc-400">
                   {query
                     ? `No public profiles matched "${query}".`
                     : "No public creator profiles are listed yet."}
                 </p>
-                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
                   {query && (
                     <Link href="/explore">
-                      <Button variant="outline" size="sm" className="rounded-xl">
+                      <span className="inline-flex h-11 items-center rounded-full bg-[#eff0ec] px-6 text-xs font-extrabold text-[#1e2330] dark:bg-white/10 dark:text-white">
                         Clear search
-                      </Button>
+                      </span>
                     </Link>
                   )}
                   <Link href="/sign-up">
-                    <Button size="sm" className="gap-1.5 rounded-xl">
+                    <span className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[#254f1a] px-6 text-xs font-black text-[#d2e823]">
                       <Sparkles className="h-3.5 w-3.5" />
                       Create your page
-                    </Button>
+                    </span>
                   </Link>
                 </div>
               </div>
             ) : (
-              <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {profiles.map((creator) => {
                   const display = creator.displayName || `@${creator.username}`;
                   const isVip = Boolean(creator.vipBadge);
@@ -214,12 +213,12 @@ export default async function ExploreCreatorsPage({ searchParams }: ExplorePageP
                     <Link
                       key={creator.id}
                       href={`/${creator.username}`}
-                      className="panel card-lift group flex flex-col justify-between p-5 transition-colors hover:border-emerald-500/35"
+                      className="group flex flex-col justify-between rounded-[2rem] border border-black/[0.06] bg-white p-6 text-[#1e2330] shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-[#254f1a]/30 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-white dark:hover:border-[#d2e823]/40"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-3">
-                          <div className="flex min-w-0 items-center gap-3">
-                            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-br from-emerald-500/15 to-cyan-500/15 text-sm font-extrabold text-foreground">
+                          <div className="flex min-w-0 items-center gap-3.5">
+                            <span className="flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#254f1a] text-sm font-black text-[#d2e823]">
                               {creator.avatarUrl ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img
@@ -233,7 +232,7 @@ export default async function ExploreCreatorsPage({ searchParams }: ExplorePageP
                             </span>
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
-                                <h2 className="truncate font-heading text-sm font-bold text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
+                                <h2 className="truncate font-heading text-base font-black text-[#1e2330] group-hover:text-[#254f1a] dark:text-white dark:group-hover:text-[#d2e823]">
                                   {display}
                                 </h2>
                                 {(isVip || isVerified) && (
@@ -243,37 +242,39 @@ export default async function ExploreCreatorsPage({ searchParams }: ExplorePageP
                                   />
                                 )}
                               </div>
-                              <p className="truncate font-mono text-xs text-text-secondary">
+                              <p className="truncate font-mono text-xs font-semibold text-[#535862] dark:text-zinc-400">
                                 @{creator.username}
                               </p>
                             </div>
                           </div>
 
-                          <ArrowUpRight className="h-4 w-4 shrink-0 text-text-secondary transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-emerald-500" />
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#eff0ec] text-[#1e2330] transition-all duration-200 group-hover:bg-[#254f1a] group-hover:text-[#d2e823] dark:bg-white/10 dark:text-white dark:group-hover:bg-[#d2e823] dark:group-hover:text-[#1e2330]">
+                            <ArrowUpRight className="h-4 w-4" />
+                          </span>
                         </div>
 
-                        <p className="mt-3 line-clamp-2 min-h-[2.5rem] text-xs leading-relaxed text-text-secondary">
+                        <p className="mt-3.5 line-clamp-2 min-h-[2.5rem] text-xs font-medium leading-relaxed text-[#535862] dark:text-zinc-400">
                           {creator.bio?.trim() ||
                             `Visit ${display} on BioSpace for official links and updates.`}
                         </p>
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/60 pt-3 text-[11px] text-text-secondary">
+                      <div className="mt-5 flex items-center justify-between gap-2 border-t border-black/[0.06] pt-3.5 text-[11px] font-bold text-[#535862] dark:border-white/[0.08] dark:text-zinc-400">
                         <div className="flex items-center gap-3">
                           <span className="inline-flex items-center gap-1">
-                            <Link2 className="h-3 w-3 text-emerald-500" />
+                            <Link2 className="h-3.5 w-3.5 text-[#254f1a] dark:text-[#d2e823]" />
                             {creator._count.links} links
                           </span>
                           {creator._count.products > 0 && (
                             <span className="inline-flex items-center gap-1">
-                              <ShoppingBag className="h-3 w-3 text-cyan-500" />
+                              <ShoppingBag className="h-3.5 w-3.5 text-[#502274] dark:text-[#e9c0e9]" />
                               {creator._count.products} items
                             </span>
                           )}
                         </div>
-                        <Badge variant="outline" className="text-[9px] uppercase">
-                          {creator.category || "CREATOR"}
-                        </Badge>
+                        <span className="rounded-full bg-[#eff0ec] px-2.5 py-0.5 text-[10px] font-extrabold text-[#1e2330] dark:bg-white/10 dark:text-zinc-200">
+                          {creator.category}
+                        </span>
                       </div>
                     </Link>
                   );
@@ -282,9 +283,29 @@ export default async function ExploreCreatorsPage({ searchParams }: ExplorePageP
             )}
           </div>
         </section>
+
+        {/* Closing Plum CTA */}
+        <section className="bg-[#502274] pb-14 pt-20 text-center text-[#e9c0e9] sm:pb-16 sm:pt-24">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6">
+            <h2 className="font-heading text-4xl font-black leading-[1.01] tracking-[-0.045em] text-[#e9c0e9] sm:text-5xl">
+              Want to be featured here?
+            </h2>
+            <p className="mx-auto mt-3 max-w-lg text-[15px] font-medium text-white/85 sm:text-lg">
+              Publish your BioSpace page in under a minute and join thousands of creators.
+            </p>
+            <div className="mt-7 flex justify-center">
+              <Link href="/sign-up">
+                <span className="group inline-flex h-14 items-center gap-2 rounded-full bg-[#d2e823] px-8 text-[15px] font-black text-[#1e2330] shadow-lg transition-all hover:brightness-95 active:scale-[0.98]">
+                  <span>Create your free BioSpace</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            </div>
+          </div>
+        </section>
       </main>
 
-      <MarketingFooter />
+      <MarketingFooter variant="linktree" />
     </div>
   );
 }

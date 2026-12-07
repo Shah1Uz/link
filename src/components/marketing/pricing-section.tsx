@@ -2,9 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Sparkles, ShieldCheck, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { ArrowRight, Check, Sparkles, ShieldCheck, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   calculateProPricing,
@@ -50,41 +48,33 @@ export function PricingSection({ showHeading = true }: PricingSectionProps) {
   return (
     <section
       id="pricing"
-      className="section-pad relative isolate overflow-hidden border-t border-zinc-200/70 bg-surface/40 dark:border-white/[0.06] dark:bg-white/[0.012]"
+      className="relative overflow-hidden bg-[#f3f3f1] py-20 text-[#1e2330] dark:bg-[#0d1018] dark:text-zinc-100 sm:py-24"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[420px] w-[54rem] max-w-[95vw] -translate-x-1/2 rounded-full bg-gradient-to-b from-emerald-500/[0.08] via-teal-500/[0.03] to-transparent blur-3xl"
-      />
-
-      <div className="container mx-auto px-4 sm:px-6">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
         <div className={cn("mx-auto max-w-2xl text-center", showHeading ? "mb-12" : "mb-10")}>
           {showHeading && (
             <>
-              <span className="eyebrow">
-                <Sparkles className="h-3 w-3" />
-                Fair & Transparent Pricing
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#254f1a]/10 px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#254f1a] dark:bg-[#d2e823]/15 dark:text-[#d2e823]">
+                <Sparkles className="h-3.5 w-3.5" />
+                Fair &amp; Transparent Pricing
               </span>
-              <h2 className="mt-5 text-balance text-3xl font-extrabold tracking-[-0.03em] text-foreground sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">
-                Plans for creators of{" "}
-                <span className="text-gradient-ink">every stage</span>
+              <h2 className="mt-4 font-heading text-3xl font-black tracking-[-0.04em] text-[#1e2330] dark:text-white sm:text-5xl">
+                Plans for creators of every stage
               </h2>
-              <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-text-secondary sm:text-base">
+              <p className="mx-auto mt-3 max-w-xl text-[15px] font-medium leading-relaxed text-[#535862] dark:text-zinc-400 sm:text-lg">
                 Start completely free, and unlock powerful pro analytics and branding
                 removal when your audience takes off.
               </p>
             </>
           )}
 
-          {/* Billing Switch */}
-          <div className={cn("flex justify-center", showHeading ? "mt-8" : "")}>
-            <div className="inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-zinc-200/80 bg-white/70 p-1.5 pl-4 pr-2.5 shadow-xs backdrop-blur-sm dark:border-white/[0.08] dark:bg-white/[0.04]">
+          {/* Signature Homepage Billing Toggle */}
+          <div className={cn("flex justify-center", showHeading ? "mt-7" : "")}>
+            <div className="inline-flex flex-wrap items-center justify-center gap-3 rounded-full border border-black/[0.08] bg-white p-1.5 pl-4 pr-3 shadow-xs dark:border-white/10 dark:bg-zinc-900">
               <span
                 className={cn(
-                  "text-sm transition-colors duration-200",
-                  !isYearly
-                    ? "font-bold text-foreground"
-                    : "font-medium text-text-secondary"
+                  "text-xs font-extrabold transition-colors",
+                  !isYearly ? "text-[#1e2330] dark:text-white" : "text-[#535862] dark:text-zinc-400"
                 )}
               >
                 Monthly
@@ -95,154 +85,129 @@ export function PricingSection({ showHeading = true }: PricingSectionProps) {
                 role="switch"
                 aria-checked={isYearly}
                 aria-label="Toggle annual billing"
-                className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-zinc-300 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-zinc-700"
+                className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-[#254f1a] p-0.5 transition-colors"
               >
                 <span
                   className={cn(
-                    "inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
-                    isYearly ? "translate-x-5 bg-emerald-500" : "translate-x-0"
+                    "inline-block h-5 w-5 rounded-full bg-[#d2e823] shadow transition-transform duration-200",
+                    isYearly ? "translate-x-5" : "translate-x-0"
                   )}
                 />
               </button>
               <span
                 className={cn(
-                  "flex items-center gap-2 text-sm transition-colors duration-200",
-                  isYearly
-                    ? "font-bold text-foreground"
-                    : "font-medium text-text-secondary"
+                  "text-xs font-extrabold transition-colors",
+                  isYearly ? "text-[#1e2330] dark:text-white" : "text-[#535862] dark:text-zinc-400"
                 )}
               >
                 Annual
               </span>
-              <Badge variant="success" className="px-2 py-0.5 text-[10px] font-bold">
+              <span className="rounded-full bg-[#d2e823] px-2.5 py-0.5 text-[10px] font-black text-[#1e2330]">
                 {pricing.discountPercent > 0
                   ? `-${pricing.discountPercent}% Sale`
-                  : `Save ${pricing.yearly.annualSavingsPercent}%`}
-              </Badge>
+                  : `-${pricing.yearly.annualSavingsPercent}%`}
+              </span>
             </div>
           </div>
         </div>
 
         <div className="mx-auto grid max-w-4xl grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:gap-8">
-          {/* FREE PLAN */}
-          <div className="panel card-lift relative flex flex-col justify-between overflow-hidden p-7 sm:p-8">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-zinc-400/30 to-transparent"
-            />
+          {/* Starter Free Card */}
+          <div className="flex flex-col justify-between rounded-[2rem] border border-black/[0.07] bg-white p-8 text-[#1e2330] shadow-soft dark:border-white/10 dark:bg-zinc-900 dark:text-white">
             <div>
-              <div className="mb-4 flex items-center justify-between">
-                <h3 className="font-heading text-xl font-bold tracking-[-0.02em] text-foreground">
-                  Starter Free
-                </h3>
-                <Badge variant="outline">Forever Free</Badge>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-heading text-2xl font-black">Starter Free</h3>
+                <span className="rounded-full bg-[#eff0ec] px-3 py-1 text-[11px] font-extrabold text-[#1e2330] dark:bg-white/10 dark:text-zinc-200">
+                  Forever Free
+                </span>
               </div>
-              <p className="mb-6 text-sm leading-relaxed text-text-secondary">
+              <p className="mt-2.5 text-sm font-medium text-[#535862] dark:text-zinc-400">
                 Everything you need to launch a beautiful public profile and share links.
               </p>
-              <div className="mb-6 flex items-baseline gap-2">
-                <span className="font-heading text-5xl font-extrabold tracking-[-0.04em] text-foreground">
-                  $0
+              <div className="mt-6 flex items-baseline gap-2">
+                <span className="font-heading text-5xl font-black tracking-tight">$0</span>
+                <span className="text-sm font-semibold text-[#535862] dark:text-zinc-400">
+                  / forever
                 </span>
-                <span className="pb-1 text-sm text-text-secondary">/ forever</span>
               </div>
 
-              <ul className="mb-8 space-y-3 text-sm text-text-secondary">
-                <li className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-                    <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
-                  </span>
-                  <span>1 Custom Public Profile (`biospace.site/username`)</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-                    <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
-                  </span>
-                  <span>Up to 10 Active Links</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-                    <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
-                  </span>
-                  <span>Access to 10 Standard Templates</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-                    <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
-                  </span>
-                  <span>Standard QR Code Generator</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-                    <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
-                  </span>
-                  <span>7-Day Basic Analytics</span>
-                </li>
-                <li className="flex items-start gap-2.5 text-text-secondary/60">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-zinc-500/10">
-                    <X className="h-2.5 w-2.5" />
-                  </span>
-                  <span className="line-through">BioSpace Branding Removal</span>
-                </li>
-                <li className="flex items-start gap-2.5 text-text-secondary/60">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-zinc-500/10">
-                    <X className="h-2.5 w-2.5" />
-                  </span>
-                  <span className="line-through">Scheduled & Expiring Links</span>
-                </li>
+              <ul className="mt-7 space-y-3 text-sm font-semibold">
+                {[
+                  "1 Custom Public Profile (biospace.site/username)",
+                  "Up to 10 Active Links",
+                  "Access to 10 Standard Templates",
+                  "Standard QR Code Generator",
+                  "7-Day Basic Analytics",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#254f1a]/10 text-[#254f1a] dark:bg-[#d2e823]/20 dark:text-[#d2e823]">
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+                {["BioSpace Branding Removal", "Scheduled & Expiring Links"].map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-start gap-2.5 text-[#535862]/60 dark:text-zinc-500"
+                  >
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
+                      <X className="h-3 w-3" />
+                    </span>
+                    <span className="line-through">{item}</span>
+                  </li>
+                ))}
               </ul>
             </div>
 
-            <Link href="/sign-up" className="w-full">
-              <Button variant="outline" className="h-12 w-full rounded-xl text-sm font-semibold">
+            <Link href="/sign-up" className="mt-8 block">
+              <span className="flex h-13 w-full items-center justify-center rounded-full bg-[#eff0ec] text-sm font-black text-[#1e2330] transition-colors hover:bg-[#e3e5de] dark:bg-white/10 dark:text-white dark:hover:bg-white/15">
                 Get Started Free
-              </Button>
+              </span>
             </Link>
           </div>
 
-          {/* PRO PLAN — featured with gradient border */}
-          <div className="relative flex flex-col">
-            <div className="border-gradient card-lift glint relative flex h-full flex-col justify-between overflow-hidden rounded-3xl bg-card p-7 shadow-lift sm:p-8">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-emerald-500/[0.08] via-transparent to-transparent dark:from-emerald-400/[0.06]"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-emerald-500/15 blur-3xl"
-            />
+          {/* Creator PRO Card (Iconic Forest Green + Chartreuse Lime) */}
+          <div className="relative flex flex-col justify-between rounded-[2rem] bg-[#254f1a] p-8 text-white shadow-[0_24px_60px_-20px_rgba(37,79,26,0.45)]">
+            <div className="absolute -top-3.5 left-1/2 z-20 -translate-x-1/2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#d2e823] px-3.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#1e2330] shadow-md">
+                <Sparkles className="h-3 w-3" />
+                <span>Recommended</span>
+              </span>
+            </div>
 
-            <div className="relative">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <h3 className="font-heading text-xl font-bold tracking-[-0.02em] text-foreground">
-                  Creator PRO
-                </h3>
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-heading text-2xl font-black text-[#d2e823]">Creator PRO</h3>
                 {hasPromoDiscount && (
-                  <Badge variant="success" className="text-[10px] font-extrabold">
-                    -{activePlan.discountPercent}%{activePlan.discountLabel ? ` · ${activePlan.discountLabel}` : ""}
-                  </Badge>
+                  <span className="rounded-full bg-[#d2e823] px-3 py-1 text-[11px] font-black text-[#1e2330]">
+                    -{activePlan.discountPercent}%
+                    {activePlan.discountLabel ? ` · ${activePlan.discountLabel}` : ""}
+                  </span>
                 )}
               </div>
-              <p className="mb-6 text-sm leading-relaxed text-text-secondary">
+              <p className="mt-2.5 text-sm font-medium text-white/85">
                 Advanced customization, deep analytics, and zero BioSpace branding.
               </p>
-              <div className="mb-1 flex flex-wrap items-end gap-2">
+
+              <div className="mt-6 flex flex-wrap items-baseline gap-2">
                 <span
                   key={`${isYearly ? "yearly" : "monthly"}-${activePlan.monthlyEquivalentUzs}`}
-                  className="animate-in fade-in zoom-in-95 font-heading text-3xl font-extrabold tracking-[-0.04em] text-foreground sm:text-4xl"
+                  className="font-heading text-4xl font-black tracking-tight text-white tabular-nums"
                 >
                   {formatUzs(activePlan.monthlyEquivalentUzs)}
                 </span>
-                {crossedOutAmountUzs !== null && crossedOutAmountUzs > activePlan.monthlyEquivalentUzs && (
-                  <span className="pb-1 text-sm font-semibold text-text-secondary/50 line-through">
-                    {formatUzs(crossedOutAmountUzs)}
-                  </span>
-                )}
-                <span className="pb-1 text-xs text-text-secondary sm:text-sm">
+                {crossedOutAmountUzs !== null &&
+                  crossedOutAmountUzs > activePlan.monthlyEquivalentUzs && (
+                    <span className="text-sm font-bold text-white/50 line-through">
+                      {formatUzs(crossedOutAmountUzs)}
+                    </span>
+                  )}
+                <span className="text-xs font-semibold text-white/80">
                   / month {isYearly && `(billed ${formatUzs(activePlan.amountUzs)}/yr)`}
                 </span>
               </div>
-              <p className="mb-6 min-h-4 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+              <p className="mt-1.5 text-xs font-bold text-[#d2e823]">
                 {hasPromoDiscount
                   ? `${activePlan.usdDisplay} · Save ${formatUzs(activePlan.savingsUzs)} (-${activePlan.discountPercent}%)`
                   : isYearly
@@ -250,16 +215,9 @@ export function PricingSection({ showHeading = true }: PricingSectionProps) {
                     : `${activePlan.usdDisplay} · Switch to annual and save ${pricing.yearly.annualSavingsPercent}%`}
               </p>
 
-              <ul className="mb-8 space-y-3 text-sm text-text-secondary">
-                <li className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-                    <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
-                  </span>
-                  <span className="font-semibold text-foreground">
-                    Unlimited Active Links & Collections
-                  </span>
-                </li>
+              <ul className="mt-7 space-y-3 text-sm font-semibold text-white/95">
                 {[
+                  "Unlimited Active Links & Collections",
                   "Remove BioSpace Branding",
                   "All 20+ Premium & Pro Templates",
                   "Full 90-Day Advanced Analytics (Referrers, Geo, Devices)",
@@ -268,8 +226,8 @@ export function PricingSection({ showHeading = true }: PricingSectionProps) {
                   "Verified Creator Badge Support",
                 ].map((feature) => (
                   <li key={feature} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
-                      <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#d2e823] text-[#1e2330]">
+                      <Check className="h-3 w-3" strokeWidth={3.2} />
                     </span>
                     <span>{feature}</span>
                   </li>
@@ -277,34 +235,23 @@ export function PricingSection({ showHeading = true }: PricingSectionProps) {
               </ul>
             </div>
 
-            <div className="relative">
-              <Link href="/sign-up?plan=pro" className="w-full">
-                <Button className="group h-12 w-full rounded-xl text-sm font-bold">
-                  Upgrade to PRO
-                </Button>
+            <div className="mt-8">
+              <Link href="/sign-up?plan=pro" className="block">
+                <span className="group flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[#d2e823] text-sm font-black text-[#1e2330] transition-transform hover:brightness-95 active:scale-[0.98]">
+                  <span>Upgrade to PRO</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </span>
               </Link>
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] font-medium text-text-secondary">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-white/75">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#d2e823]" />
                 Cancel anytime · 14-day money-back guarantee
               </p>
-            </div>
-            </div>
-
-            <div className="absolute -top-3.5 left-1/2 z-20 -translate-x-1/2">
-              <Badge
-                variant="pro"
-                className="flex items-center gap-1 px-3 py-1 font-semibold shadow-sm"
-              >
-                <Sparkles className="h-3 w-3" />
-                <span>RECOMMENDED</span>
-              </Badge>
             </div>
           </div>
         </div>
 
-        <p className="mx-auto mt-10 max-w-xl text-center text-xs text-text-secondary">
-          Prices in USD. Every plan includes unlimited profile views, SSL hosting, and
-          community support.
+        <p className="mx-auto mt-10 max-w-xl text-center text-xs font-medium text-[#535862] dark:text-zinc-400">
+          Every plan includes unlimited profile views, SSL hosting, and community support.
         </p>
       </div>
     </section>

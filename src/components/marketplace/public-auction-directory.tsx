@@ -389,54 +389,48 @@ export function PublicAuctionDirectory({
   };
 
   return (
-    <div className="space-y-8 pb-20">
-      {/* Hero + Live Username Search/Checker */}
-      <section className="relative isolate overflow-hidden pb-6 pt-12 sm:pt-16">
-        <div aria-hidden="true" className="aurora" />
-        <div
-          aria-hidden="true"
-          className="grid-pattern pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px] opacity-50 dark:opacity-30"
-        />
-
-        <div className="container mx-auto px-4 sm:px-6">
+    <div className="pb-20">
+      {/* Hero + Live Username Search/Checker (#254f1a Forest Green — matches Homepage) */}
+      <section className="relative isolate overflow-hidden bg-[#254f1a] pb-14 pt-28 text-white sm:pb-16 sm:pt-32 lg:pt-36">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
-            <span className="eyebrow">
-              <Crown className="h-3 w-3 text-amber-500" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d2e823]/15 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#d2e823]">
+              <Crown className="h-3.5 w-3.5" />
               BioSpace Username Marketplace &amp; P2P Auksion
             </span>
-            <h1 className="mt-4 text-balance text-3xl font-extrabold tracking-[-0.04em] text-foreground sm:text-5xl">
+            <h1 className="mt-5 font-heading text-[2.4rem] font-black leading-[0.98] tracking-[-0.045em] text-[#d2e823] sm:text-6xl">
               Pulli va Auksion{" "}
-              <span className="text-gradient-ink">Usernamelar</span>
+              <span className="text-white">Usernamelar</span>
             </h1>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-text-secondary sm:text-base">
+            <p className="mx-auto mt-4 max-w-xl text-[15px] font-medium leading-relaxed text-white/90 sm:text-lg">
               Qisqa 2–3 harfli (@uz, @ai), takroriy (@777, @aaa), brend nomlar va foydalanuvchilar
               tomonidan auksionga qo&apos;yilgan barcha noyob manzillar bitta bozorda.
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link href={currentUserId ? "/dashboard/usernames" : "/sign-in?redirect_url=/dashboard/usernames"}>
-                <Button size="sm" variant="outline" className="gap-1.5 rounded-xl font-bold">
-                  <Gavel className="h-3.5 w-3.5 text-amber-500" />
+                <span className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#e9c0e9] px-6 text-xs font-black text-[#1e2330] shadow-md transition-all hover:bg-[#dfb0df] active:scale-[0.98] sm:text-sm">
+                  <Gavel className="h-4 w-4 text-[#502274]" />
                   <span>O&apos;z username&apos;imni auksionga qo&apos;yish</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
               </Link>
               {!currentUserId && (
                 <Link href="/sign-in?redirect_url=/auction">
-                  <Button size="sm" className="gap-1.5 rounded-xl font-bold">
-                    <LogIn className="h-3.5 w-3.5" />
+                  <span className="inline-flex h-12 items-center gap-1.5 rounded-full bg-[#d2e823] px-6 text-xs font-black text-[#1e2330] shadow-md transition-all hover:brightness-95 active:scale-[0.98] sm:text-sm">
+                    <LogIn className="h-4 w-4" />
                     <span>Kirish</span>
-                  </Button>
+                  </span>
                 </Link>
               )}
             </div>
           </div>
 
-          {/* Search & Instant Rarity Checker */}
-          <Card className="mx-auto mt-7 max-w-3xl border-emerald-500/25 bg-card/85 p-4 shadow-soft backdrop-blur-xl sm:p-5">
-            <div className="flex items-center rounded-2xl border border-border/90 bg-background/85 px-3.5 shadow-xs focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/10">
-              <Search className="mr-2 h-4 w-4 shrink-0 text-text-secondary" />
-              <span className="select-none text-xs font-semibold text-text-secondary sm:text-sm">
+          {/* Search & Instant Rarity Checker (Signature White Input Bar) */}
+          <div className="mx-auto mt-8 max-w-3xl rounded-[1.75rem] bg-white p-3.5 text-[#1e2330] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)] sm:p-4">
+            <div className="flex items-center rounded-2xl border border-black/10 bg-[#f3f3f1] px-4 focus-within:border-[#254f1a] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#d2e823]">
+              <Search className="mr-2 h-4 w-4 shrink-0 text-[#535862]" />
+              <span className="select-none text-xs font-bold text-[#6b7280] sm:text-sm">
                 biospace.site/
               </span>
               <input
@@ -447,18 +441,18 @@ export function PublicAuctionDirectory({
                 }
                 placeholder="uz, ai, 777, vip, sardor..."
                 aria-label="Pulli username qidirish"
-                className="h-12 w-full bg-transparent px-1 font-mono text-sm font-bold text-foreground placeholder:font-sans placeholder:font-medium placeholder:text-text-secondary/50 focus:outline-none sm:text-base"
+                className="h-12 w-full bg-transparent px-1 font-mono text-sm font-bold text-[#1e2330] placeholder:font-sans placeholder:font-medium placeholder:text-zinc-400 focus:outline-none sm:text-base"
               />
               {isCheckingCustom && (
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-500" />
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#254f1a]" />
               )}
             </div>
 
             {query.trim().length >= 2 && customCheck && (
-              <div className="mt-3.5 flex flex-col gap-3 rounded-2xl border border-border/80 bg-background/90 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-3.5 flex flex-col gap-3 rounded-2xl border border-black/[0.08] bg-[#f3f3f1] p-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-base font-extrabold text-foreground">
+                    <span className="font-mono text-base font-extrabold text-[#1e2330]">
                       @{query.trim().toLowerCase()}
                     </span>
                     {customCheck.isPremium && customCheck.tier && (
@@ -480,7 +474,7 @@ export function PublicAuctionDirectory({
                       <ChangeBadge pct={customCheck.change24hPct} compact />
                     )}
                   </div>
-                  <p className="text-xs text-text-secondary">{customCheck.message}</p>
+                  <p className="text-xs font-medium text-[#535862]">{customCheck.message}</p>
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -491,7 +485,7 @@ export function PublicAuctionDirectory({
                         const found = auctions.find((a) => a.id === customCheck.auctionId);
                         if (found) openAuctionModal(found);
                       }}
-                      className="min-h-[40px] gap-1.5 rounded-xl bg-amber-500 px-4 text-xs font-bold text-zinc-950 hover:bg-amber-400"
+                      className="min-h-[40px] gap-1.5 rounded-full bg-amber-400 px-5 text-xs font-black text-[#1e2330] hover:bg-amber-300"
                     >
                       <Gavel className="h-3.5 w-3.5" />
                       <span>Auksionga kirish</span>
@@ -513,7 +507,7 @@ export function PublicAuctionDirectory({
                           notes: customCheck.message,
                         })
                       }
-                      className="min-h-[40px] gap-1.5 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
+                      className="min-h-[40px] gap-1.5 rounded-full bg-[#254f1a] px-5 text-xs font-black text-[#d2e823] hover:bg-[#1d3e14]"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       <span>
@@ -528,12 +522,12 @@ export function PublicAuctionDirectory({
                           : `/sign-up?username=${encodeURIComponent(query.trim().toLowerCase())}`
                       }
                     >
-                      <Button size="sm" variant="outline" className="min-h-[40px] rounded-xl text-xs font-bold">
+                      <Button size="sm" variant="outline" className="min-h-[40px] rounded-full border-black/20 text-xs font-black text-[#1e2330]">
                         Bepul olish ($0)
                       </Button>
                     </Link>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-500">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/25 bg-rose-500/10 px-3.5 py-1.5 text-xs font-bold text-rose-600">
                       <AlertCircle className="h-3.5 w-3.5" />
                       <span>Band</span>
                     </span>
@@ -541,12 +535,12 @@ export function PublicAuctionDirectory({
                 </div>
               </div>
             )}
-          </Card>
+          </div>
         </div>
       </section>
 
       {/* Main Content Tabs & Grids */}
-      <section className="container mx-auto max-w-6xl space-y-6 px-4 sm:px-6">
+      <section className="mx-auto max-w-[1280px] space-y-6 px-4 pt-10 sm:px-6">
         <LiveMarketTickerBar
           market={market}
           listings={listings}
@@ -563,10 +557,10 @@ export function PublicAuctionDirectory({
               type="button"
               onClick={() => setTab("all")}
               className={cn(
-                "min-h-[40px] rounded-xl border px-4 text-xs font-bold transition-all",
+                "min-h-[42px] rounded-full border px-5 text-xs font-extrabold transition-all",
                 tab === "all"
-                  ? "border-foreground bg-foreground text-background shadow-xs"
-                  : "border-border bg-card text-text-secondary hover:text-foreground"
+                  ? "border-[#1e2330] bg-[#1e2330] text-white shadow-xs dark:border-[#d2e823] dark:bg-[#d2e823] dark:text-[#1e2330]"
+                  : "border-black/[0.08] bg-white text-[#535862] hover:text-[#1e2330] dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-300"
               )}
             >
               Hammasi ({filteredAuctions.length + filteredListings.length})
@@ -575,10 +569,10 @@ export function PublicAuctionDirectory({
               type="button"
               onClick={() => setTab("auctions")}
               className={cn(
-                "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-4 text-xs font-bold transition-all",
+                "inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-5 text-xs font-extrabold transition-all",
                 tab === "auctions"
-                  ? "border-amber-500 bg-amber-500 text-zinc-950 shadow-xs"
-                  : "border-border bg-card text-text-secondary hover:text-foreground"
+                  ? "border-[#502274] bg-[#502274] text-[#e9c0e9] shadow-xs"
+                  : "border-black/[0.08] bg-white text-[#535862] hover:text-[#1e2330] dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-300"
               )}
             >
               <Gavel className="h-3.5 w-3.5" />
@@ -588,10 +582,10 @@ export function PublicAuctionDirectory({
               type="button"
               onClick={() => setTab("store")}
               className={cn(
-                "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-4 text-xs font-bold transition-all",
+                "inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-5 text-xs font-extrabold transition-all",
                 tab === "store"
-                  ? "border-emerald-500 bg-emerald-500 text-zinc-950 shadow-xs"
-                  : "border-border bg-card text-text-secondary hover:text-foreground"
+                  ? "border-[#254f1a] bg-[#254f1a] text-[#d2e823] shadow-xs"
+                  : "border-black/[0.08] bg-white text-[#535862] hover:text-[#1e2330] dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-300"
               )}
             >
               <Crown className="h-3.5 w-3.5" />

@@ -153,13 +153,13 @@ export default async function PublicAuctionPage() {
   const clickCfg = getClickConfig();
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-[#254f1a]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(auctionJsonLd) }}
       />
-      <MarketingNavbar />
-      <main className="flex-1">
+      <MarketingNavbar floating />
+      <main className="flex-1 bg-[#f3f3f1] dark:bg-[#0d1018]">
         <PublicAuctionDirectory
           initialListings={initialListings}
           initialAuctions={initialAuctions}
@@ -180,7 +180,9 @@ export default async function PublicAuctionPage() {
           initialStripeConfigured={isStripeConfigured()}
         />
       </main>
-      <MarketingFooter />
+      <div className="bg-[#502274] pt-10">
+        <MarketingFooter variant="linktree" />
+      </div>
     </div>
   );
 }

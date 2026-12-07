@@ -11,7 +11,6 @@ import {
   ArrowRight,
   ArrowUpRight,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 const quickLinks = [
   {
@@ -19,71 +18,71 @@ const quickLinks = [
     icon: MessageSquare,
     title: "Contact support",
     description: "Reach a human — we usually reply within a few hours.",
+    iconBg: "bg-[#254f1a] text-[#d2e823]",
   },
   {
     href: "/pricing",
     icon: CreditCard,
     title: "Pricing & billing",
     description: "Compare plans, billing cycles, and what is included.",
+    iconBg: "bg-[#502274] text-[#e9c0e9]",
   },
   {
     href: "/templates",
     icon: LayoutTemplate,
     title: "Templates gallery",
     description: "Preview every layout and find the one that fits your brand.",
+    iconBg: "bg-[#2665d6] text-white",
   },
 ];
 
 export default function FAQPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <MarketingNavbar />
+    <div className="flex min-h-screen flex-col bg-[#2665d6]">
+      <MarketingNavbar floating />
       <main className="flex-1">
-        {/* Hero */}
-        <section className="relative isolate overflow-hidden border-b border-zinc-200/70 pb-14 pt-16 dark:border-white/[0.06] sm:pb-16 sm:pt-24">
-          <div aria-hidden="true" className="aurora" />
-          <div aria-hidden="true" className="aurora-tight" />
-          <div
-            aria-hidden="true"
-            className="grid-pattern pointer-events-none absolute inset-x-0 top-0 -z-10 h-[400px] opacity-50 dark:opacity-30"
-          />
-
-          <div className="container mx-auto px-4 sm:px-6">
+        {/* Hero (#2665d6 Cobalt Blue + #d2e823 Chartreuse accents) */}
+        <section className="relative isolate overflow-hidden bg-[#2665d6] pb-20 pt-28 text-white sm:pb-24 sm:pt-32 lg:pt-36">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
             <div className="mx-auto max-w-3xl text-center">
-              <span className="eyebrow animate-fade-up">
-                <Sparkles className="h-3 w-3" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#d2e823]">
+                <Sparkles className="h-3.5 w-3.5" />
                 Support Center
               </span>
-              <h1 className="mt-5 animate-fade-up text-balance text-4xl font-extrabold leading-[1.08] tracking-[-0.04em] text-foreground [animation-delay:80ms] sm:text-5xl lg:text-6xl">
+              <h1 className="mt-5 font-heading text-[2.5rem] font-black leading-[0.98] tracking-[-0.045em] text-white sm:text-6xl lg:text-[4.25rem]">
                 How can we{" "}
-                <span className="text-gradient-ink">help you today?</span>
+                <span className="text-[#d2e823]">help you today?</span>
               </h1>
-              <p className="mx-auto mt-5 max-w-xl animate-fade-up text-base leading-relaxed text-text-secondary [animation-delay:160ms] sm:text-lg">
+              <p className="mx-auto mt-5 max-w-xl text-[15px] font-medium leading-relaxed text-white/90 sm:text-lg">
                 Answers about plans, templates, analytics, and everything in between.
                 If you cannot find what you need, our team is one message away.
               </p>
             </div>
 
             {/* Quick help cards */}
-            <div className="mx-auto mt-12 grid max-w-4xl animate-fade-up grid-cols-1 gap-4 [animation-delay:240ms] md:grid-cols-3">
+            <div className="mx-auto mt-12 grid max-w-5xl grid-cols-1 gap-5 md:grid-cols-3">
               {quickLinks.map((link) => {
                 const Icon = link.icon;
                 return (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="panel card-lift group relative flex flex-col p-5 sm:p-6"
+                    className="group relative flex flex-col rounded-[2rem] bg-white p-7 text-[#1e2330] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.3)] transition-transform duration-300 hover:-translate-y-1"
                   >
                     <div className="flex items-start justify-between">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/15 bg-emerald-500/[0.08] text-emerald-600 transition-transform duration-300 ease-out-expo group-hover:scale-105 dark:text-emerald-300">
-                        <Icon className="h-5 w-5" />
+                      <span
+                        className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-xs transition-transform duration-300 group-hover:scale-105 ${link.iconBg}`}
+                      >
+                        <Icon className="h-5 w-5" strokeWidth={2.3} />
                       </span>
-                      <ArrowUpRight className="h-4 w-4 text-text-secondary/50 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-emerald-600 dark:group-hover:text-emerald-300" />
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff0ec] text-[#1e2330] transition-colors group-hover:bg-[#1e2330] group-hover:text-white">
+                        <ArrowUpRight className="h-4 w-4" />
+                      </span>
                     </div>
-                    <h2 className="mt-4 font-heading text-base font-bold text-foreground">
+                    <h2 className="mt-5 font-heading text-lg font-black text-[#1e2330]">
                       {link.title}
                     </h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">
+                    <p className="mt-1.5 text-sm font-medium leading-relaxed text-[#535862]">
                       {link.description}
                     </p>
                   </Link>
@@ -95,38 +94,33 @@ export default function FAQPage() {
 
         <TestimonialsAndFAQ />
 
-        {/* Closing CTA */}
-        <section className="relative isolate overflow-hidden px-4 pb-24 sm:px-6 sm:pb-32">
-          <div className="container mx-auto">
-            <div className="border-gradient glint relative isolate overflow-hidden rounded-[2rem] bg-card p-8 text-center shadow-lift sm:p-12">
-              <div aria-hidden="true" className="aurora" />
-              <div className="relative mx-auto max-w-xl">
-                <h2 className="text-balance font-heading text-3xl font-extrabold tracking-[-0.03em] text-foreground">
-                  Ready when you are.
-                </h2>
-                <p className="mx-auto mt-3 text-[15px] leading-relaxed text-text-secondary">
-                  Claim your link, pick a template, and publish a profile that feels
-                  unmistakably yours.
-                </p>
-                <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                  <Link href="/sign-up" className="w-full sm:w-auto">
-                    <Button size="lg" className="group w-full rounded-2xl px-7">
-                      Get started free
-                      <ArrowRight className="ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                    </Button>
-                  </Link>
-                  <Link href="/contact" className="w-full sm:w-auto">
-                    <Button size="lg" variant="outline" className="w-full rounded-2xl px-6">
-                      Contact support
-                    </Button>
-                  </Link>
-                </div>
-              </div>
+        {/* Closing Plum CTA */}
+        <section className="bg-[#502274] pb-14 pt-20 text-center text-[#e9c0e9] sm:pb-16 sm:pt-28">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6">
+            <h2 className="font-heading text-4xl font-black leading-[1.01] tracking-[-0.045em] text-[#e9c0e9] sm:text-6xl">
+              Ready when you are.
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-[15px] font-medium text-white/85 sm:text-lg">
+              Claim your link, pick a template, and publish a profile that feels
+              unmistakably yours.
+            </p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link href="/sign-up" className="w-full sm:w-auto">
+                <span className="group inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#d2e823] px-8 text-[15px] font-black text-[#1e2330] shadow-lg transition-all hover:brightness-95 active:scale-[0.98] sm:w-auto">
+                  <span>Get started free</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+              <Link href="/contact" className="w-full sm:w-auto">
+                <span className="inline-flex h-14 w-full items-center justify-center rounded-full border-2 border-[#e9c0e9]/40 px-7 text-[15px] font-extrabold text-[#e9c0e9] transition-colors hover:bg-white/10 sm:w-auto">
+                  Contact support
+                </span>
+              </Link>
             </div>
           </div>
         </section>
       </main>
-      <MarketingFooter />
+      <MarketingFooter variant="linktree" />
     </div>
   );
 }

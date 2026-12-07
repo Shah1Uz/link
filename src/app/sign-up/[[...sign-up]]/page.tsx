@@ -1,7 +1,6 @@
 import React from "react";
 import Link from "next/link";
 import { SignUp } from "@clerk/nextjs";
-import { dark } from "@clerk/themes";
 import {
   Sparkles,
   ShieldCheck,
@@ -22,7 +21,7 @@ const valueBullets = [
   {
     icon: Palette,
     title: "Design that converts",
-    copy: "Curated Aurora themes, custom colors and layouts вЂ” no code required.",
+    copy: "Curated designer themes, custom colors and layouts — no code required.",
   },
   {
     icon: BarChart3,
@@ -39,74 +38,54 @@ const stats = [
 
 export default function SignUpPage() {
   return (
-    <main className="dark relative isolate min-h-[100dvh] overflow-hidden bg-background text-foreground">
-      {/* Ambient aurora backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 isolate overflow-hidden"
-      >
-        <div className="aurora" />
-        <div className="grid-pattern absolute inset-0 opacity-50 dark:opacity-30" />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/20 to-background" />
-      </div>
-
-      <div className="relative grid min-h-[100dvh] grid-cols-1 lg:grid-cols-[1.05fr_0.95fr]">
-        {/* Brand panel */}
-        <section className="relative isolate hidden flex-col justify-between overflow-hidden border-r border-white/[0.06] px-10 py-8 lg:flex xl:px-14 xl:py-12">
-          <div className="aurora" />
-          <div
-            aria-hidden="true"
-            className="grid-pattern absolute inset-0 opacity-40 dark:opacity-25"
-          />
-
-          <div className="relative flex items-center justify-between">
+    <main className="relative isolate min-h-[100dvh] bg-[#f3f3f1] text-[#1e2330] dark:bg-[#0d1018] dark:text-white">
+      <div className="grid min-h-[100dvh] grid-cols-1 lg:grid-cols-[1.05fr_0.95fr]">
+        {/* Left Brand Panel (#502274 Deep Plum + #e9c0e9 Lavender + #d2e823 Chartreuse) */}
+        <section className="relative hidden flex-col justify-between overflow-hidden bg-[#502274] px-10 py-8 text-white lg:flex xl:px-14 xl:py-12">
+          <div className="flex items-center justify-between">
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5 font-bold tracking-tight text-white"
+              className="group inline-flex items-center gap-2.5"
             >
-              <span className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950 shadow-glow">
-                <Sparkles className="h-5 w-5" />
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-2xl bg-gradient-to-b from-white/35 to-transparent"
-                />
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#d2e823] text-[#1e2330] shadow-xs transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-6">
+                <Sparkles className="h-5 w-5" strokeWidth={2.4} />
               </span>
-              <span className="font-heading text-xl font-extrabold tracking-[-0.03em]">
-                Bio<span className="text-gradient">Space</span>
+              <span className="font-heading text-xl font-black tracking-[-0.035em] text-white">
+                BioSpace
               </span>
             </Link>
 
-            <span className="eyebrow border-white/10 bg-white/[0.04] text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d2e823]/15 px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#d2e823]">
               <Lock className="h-3 w-3" />
               Free to start
             </span>
           </div>
 
-          <div className="relative flex max-w-lg flex-1 flex-col justify-center py-8">
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-emerald-300/90">
+          <div className="flex max-w-lg flex-1 flex-col justify-center py-8">
+            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#d2e823]">
               Join BioSpace
             </p>
-            <h1 className="mt-4 font-heading text-3xl font-extrabold leading-[1.06] tracking-[-0.045em] text-white xl:text-[2.75rem]">
+            <h1 className="mt-4 font-heading text-4xl font-black leading-[1.01] tracking-[-0.045em] text-[#e9c0e9] xl:text-[3.25rem]">
               Claim your corner
               <br />
-              <span className="text-gradient">of the internet.</span>
+              <span className="text-white">of the internet.</span>
             </h1>
-            <p className="mt-4 max-w-md text-[14px] leading-relaxed text-zinc-400">
+            <p className="mt-4 max-w-md text-[15px] font-medium leading-relaxed text-white/85">
               Create your BioSpace account in seconds. Pick a handle, choose a
-              theme, and share everything you make from one premium link.
+              theme, and share everything you make from one bold link.
             </p>
 
-            <ul className="mt-7 space-y-3.5">
+            <ul className="mt-8 space-y-4">
               {valueBullets.map((bullet) => {
                 const Icon = bullet.icon;
                 return (
                   <li key={bullet.title} className="flex items-start gap-3.5">
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-300 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]">
-                      <Icon className="h-4 w-4" />
+                    <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#e9c0e9] text-[#502274]">
+                      <Icon className="h-4 w-4" strokeWidth={2.4} />
                     </span>
                     <div>
-                      <p className="text-sm font-bold text-white">{bullet.title}</p>
-                      <p className="mt-0.5 text-[12.5px] leading-relaxed text-zinc-400">
+                      <p className="text-sm font-extrabold text-white">{bullet.title}</p>
+                      <p className="mt-0.5 text-[13px] font-medium leading-relaxed text-white/75">
                         {bullet.copy}
                       </p>
                     </div>
@@ -116,72 +95,62 @@ export default function SignUpPage() {
             </ul>
           </div>
 
-          <div className="relative">
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-white/[0.08] pt-5">
+          <div>
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-white/15 pt-5">
               {stats.map((stat) => (
                 <div key={stat.label}>
-                  <p className="font-heading text-xl font-extrabold tracking-[-0.03em] text-white">
+                  <p className="font-heading text-2xl font-black tracking-[-0.03em] text-[#d2e823]">
                     {stat.value}
                   </p>
-                  <p className="mt-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+                  <p className="mt-0.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/70">
                     {stat.label}
                   </p>
                 </div>
               ))}
             </div>
-            <p className="mt-6 text-[11px] text-zinc-500">
+            <p className="mt-6 text-[11px] font-medium text-white/60">
               &copy; {new Date().getFullYear()} BioSpace. Built for creators,
               artists and brands.
             </p>
           </div>
         </section>
 
-        {/* Auth panel */}
+        {/* Right Auth Panel (#f3f3f1 Neutral Editorial) */}
         <section className="relative flex flex-col items-center justify-center px-4 py-10 sm:px-8 lg:px-10 lg:py-14">
           <Link
             href="/"
-            className="mb-8 inline-flex items-center gap-2.5 font-bold tracking-tight text-white lg:hidden"
+            className="mb-8 inline-flex items-center gap-2.5 lg:hidden"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950 shadow-glow">
-              <Sparkles className="h-5 w-5" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#254f1a] text-[#d2e823] dark:bg-[#d2e823] dark:text-[#1e2330]">
+              <Sparkles className="h-5 w-5" strokeWidth={2.4} />
             </span>
-            <span className="font-heading text-xl font-extrabold tracking-[-0.03em]">
-              Bio<span className="text-gradient">Space</span>
+            <span className="font-heading text-xl font-black tracking-[-0.035em] text-[#1e2330] dark:text-white">
+              BioSpace
             </span>
           </Link>
 
           <div className="w-full max-w-md">
             <div className="mb-5 flex items-center justify-between gap-3 px-1">
               <div>
-                <h2 className="font-heading text-lg font-extrabold tracking-[-0.02em] text-white">
+                <h2 className="font-heading text-xl font-black tracking-[-0.025em] text-[#1e2330] dark:text-white">
                   Create your BioSpace
                 </h2>
-                <p className="mt-0.5 text-xs text-zinc-400">
+                <p className="mt-0.5 text-xs font-medium text-[#535862] dark:text-zinc-400">
                   Your profile goes live in under a minute
                 </p>
               </div>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-300">
+              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#502274] text-[#e9c0e9]">
                 <ShieldCheck className="h-4 w-4" />
               </span>
             </div>
 
-            {/* Clerk card bezel */}
-            <div className="relative rounded-[2rem] border border-white/[0.08] bg-white/[0.02] p-1.5 shadow-[0_40px_120px_-50px_rgba(16,185,129,0.45)] backdrop-blur-sm">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent"
-              />
+            {/* Clerk card container */}
+            <div className="flex justify-center rounded-[2rem] border border-black/[0.06] bg-white p-2 shadow-soft dark:border-white/[0.08] dark:bg-zinc-900">
               <SignUp
                 appearance={{
-                  baseTheme: dark,
                   variables: {
-                    colorPrimary: "#10b981", // emerald-500
-                    colorText: "#ffffff",
-                    colorTextSecondary: "#a1a1aa", // zinc-400
-                    colorBackground: "#18181b", // zinc-900
-                    colorInputBackground: "#27272a", // zinc-800
-                    colorInputText: "#ffffff",
-                    borderRadius: "0.875rem",
+                    colorPrimary: "#254f1a",
+                    borderRadius: "1rem",
                   },
                 }}
                 routing="path"
@@ -191,28 +160,26 @@ export default function SignUpPage() {
               />
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-zinc-500">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] font-semibold text-[#535862] dark:text-zinc-400">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 font-semibold text-zinc-400 transition-colors hover:text-white"
+                className="inline-flex items-center gap-1.5 font-bold text-[#1e2330] transition-colors hover:text-[#254f1a] dark:text-white dark:hover:text-[#d2e823]"
               >
                 <ArrowLeft className="h-3 w-3" />
                 Back to home
               </Link>
-              <span aria-hidden="true" className="text-zinc-700">
-                В·
-              </span>
-              <Link href="/privacy" className="transition-colors hover:text-zinc-300">
+              <span aria-hidden="true">·</span>
+              <Link href="/privacy" className="transition-colors hover:text-[#1e2330] dark:hover:text-white">
                 Privacy
               </Link>
-              <Link href="/terms" className="transition-colors hover:text-zinc-300">
+              <Link href="/terms" className="transition-colors hover:text-[#1e2330] dark:hover:text-white">
                 Terms
               </Link>
             </div>
 
             <Link
               href="/sign-in"
-              className="mt-4 flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-400 transition-colors hover:text-emerald-300"
+              className="mt-4 flex items-center justify-center gap-1.5 text-xs font-extrabold text-[#502274] transition-colors hover:underline dark:text-[#e9c0e9]"
             >
               <span>Already have an account? Sign in</span>
               <ArrowRight className="h-3.5 w-3.5" />
