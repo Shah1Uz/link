@@ -108,11 +108,11 @@ export function isDashboardNavActive(pathname: string, item: DashboardNavItem) {
 }
 
 const BADGE_STYLES = {
-  NEW: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  PRO: "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  AI: "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300",
-  SHOP: "border-cyan-500/25 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
-  RARE: "border-amber-400/35 bg-gradient-to-r from-amber-500/15 to-yellow-500/10 text-amber-700 dark:text-amber-300",
+  NEW: "border-[#254f1a]/20 bg-[#d2e823]/30 text-[#254f1a] dark:border-[#d2e823]/30 dark:bg-[#d2e823]/20 dark:text-[#d2e823]",
+  PRO: "border-[#502274]/20 bg-[#e9c0e9]/60 text-[#502274] dark:border-[#e9c0e9]/25 dark:bg-[#502274]/60 dark:text-[#e9c0e9]",
+  AI: "border-[#502274]/25 bg-[#502274] text-[#e9c0e9]",
+  SHOP: "border-[#2665d6]/25 bg-[#2665d6]/12 text-[#2665d6] dark:bg-[#2665d6]/25 dark:text-sky-300",
+  RARE: "border-amber-400/40 bg-amber-300/30 text-amber-900 dark:bg-amber-400/20 dark:text-amber-200",
 } as const;
 
 export function DashboardNavList({
@@ -172,24 +172,18 @@ export function DashboardNavList({
                 onClick={onNavigate}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "group relative flex items-center gap-2.5 rounded-xl px-2.5 py-[7px] text-[13px] font-semibold transition-all duration-200 ease-out-soft active:scale-[0.99]",
+                  "group relative flex items-center gap-2.5 rounded-full px-3 py-2 text-[13px] font-bold transition-all duration-150 active:scale-[0.99]",
                   isActive
-                    ? "bg-gradient-to-r from-emerald-500/[0.14] via-emerald-500/[0.05] to-transparent text-emerald-800 dark:text-emerald-200"
-                    : "text-text-secondary hover:bg-foreground/[0.04] hover:text-foreground dark:hover:bg-white/[0.05]"
+                    ? "bg-[#254f1a] text-[#d2e823] shadow-xs dark:bg-[#d2e823] dark:text-[#1e2330]"
+                    : "text-[#535862] hover:bg-[#eff0ec] hover:text-[#1e2330] dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
                 )}
               >
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-gradient-to-b from-emerald-400 to-teal-500 shadow-glow-sm"
-                  />
-                )}
                 <span
                   className={cn(
-                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors",
+                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors",
                     isActive
-                      ? "border-emerald-500/30 bg-emerald-500/[0.14] text-emerald-600 dark:text-emerald-300"
-                      : "border-border/70 bg-surface/60 text-text-secondary group-hover:border-border group-hover:text-foreground dark:bg-white/[0.03]"
+                      ? "bg-white/15 text-[#d2e823] dark:bg-[#1e2330]/15 dark:text-[#1e2330]"
+                      : "bg-[#eff0ec] text-[#1e2330] group-hover:bg-white dark:bg-white/[0.06] dark:text-zinc-300"
                   )}
                 >
                   <Icon className="h-[14px] w-[14px]" strokeWidth={2.25} />
@@ -198,9 +192,11 @@ export function DashboardNavList({
                 {item.badge && (
                   <span
                     className={cn(
-                      "ml-auto shrink-0 rounded-full border px-1.5 py-[1px] text-[9px] font-extrabold tracking-wide",
-                      BADGE_STYLES[item.badge as keyof typeof BADGE_STYLES] ||
-                        BADGE_STYLES.NEW
+                      "ml-auto shrink-0 rounded-full border px-2 py-[1px] text-[9px] font-black tracking-wide",
+                      isActive
+                        ? "border-transparent bg-[#d2e823] text-[#1e2330] dark:bg-[#1e2330] dark:text-[#d2e823]"
+                        : BADGE_STYLES[item.badge as keyof typeof BADGE_STYLES] ||
+                            BADGE_STYLES.NEW
                     )}
                   >
                     {item.badge}
@@ -281,20 +277,20 @@ export function DashboardSidebar() {
   };
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-[16.5rem] shrink-0 flex-col border-r border-border/70 bg-background/70 backdrop-blur-xl lg:flex">
-      {/* Brand */}
-      <div className="flex h-14 shrink-0 items-center justify-between px-4">
-        <Link href="/dashboard" className="flex items-center gap-2.5">
-          <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.45),0_10px_22px_-10px_rgba(16,185,129,0.8)]">
-            <Sparkles className="h-4 w-4" strokeWidth={2.5} />
+    <aside className="sticky top-0 hidden h-screen w-[16.75rem] shrink-0 flex-col border-r border-black/[0.07] bg-white dark:border-white/[0.08] dark:bg-[#111319] lg:flex">
+      {/* Brand — matches Homepage Navbar */}
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-black/[0.06] px-4 dark:border-white/[0.07]">
+        <Link href="/dashboard" className="group flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#254f1a] text-[#d2e823] shadow-xs transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-6 dark:bg-[#d2e823] dark:text-[#1e2330]">
+            <Sparkles className="h-4 w-4" strokeWidth={2.4} />
           </span>
-          <span className="font-heading text-[15px] font-extrabold tracking-[-0.03em] text-foreground">
-            Bio<span className="text-gradient-ink">Space</span>
+          <span className="font-heading text-[1.1rem] font-black tracking-[-0.035em] text-[#1e2330] dark:text-white">
+            BioSpace
           </span>
         </Link>
         <Badge
-          variant={subscriptionTier === "PRO" ? "pro" : "outline"}
-          className="text-[9px] font-extrabold uppercase tracking-wider"
+          variant={subscriptionTier === "PRO" ? "pro" : "secondary"}
+          className="text-[9px] font-black uppercase tracking-wider"
         >
           {subscriptionTier}
         </Badge>
@@ -302,32 +298,36 @@ export function DashboardSidebar() {
 
       {/* Scrollable body */}
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-3 py-4 scrollbar-none">
-        {/* Public URL */}
-        <div className="panel glint p-3">
+        {/* Public URL — Signature Forest Green Card */}
+        <div className="rounded-[1.5rem] bg-[#254f1a] p-3.5 text-white shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-text-secondary">
+            <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#d2e823]">
               Live link
             </span>
             <a
               href={`/${username}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 transition-colors hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300"
+              className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-extrabold text-white transition-colors hover:bg-white/25"
             >
               <span>Open</span>
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLink className="h-2.5 w-2.5" />
             </a>
           </div>
           <div className="mt-2 flex items-center justify-between gap-1.5">
-            <span className="truncate font-mono text-xs font-bold text-foreground">
+            <span className="truncate font-mono text-xs font-extrabold text-white">
               /{username}
             </span>
-            <CopyButton text={publicUrl} size="sm" className="h-6 px-1.5 text-[10px]" />
+            <CopyButton
+              text={publicUrl}
+              size="sm"
+              className="h-6 rounded-full border-transparent bg-[#d2e823] px-2 text-[10px] font-black text-[#1e2330] hover:bg-[#c5db1e]"
+            />
           </div>
-          <div className="mt-2 flex items-center gap-1.5 text-[10px] font-medium text-text-secondary">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <div className="mt-2.5 flex items-center gap-1.5 text-[10.5px] font-semibold text-white/80">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#d2e823]/70" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#d2e823]" />
             </span>
             <span>{profile?.isPublished === false ? "Profile hidden" : "Published & live"}</span>
           </div>
@@ -337,30 +337,30 @@ export function DashboardSidebar() {
       </div>
 
       {/* Bottom: plan + admin */}
-      <div className="shrink-0 space-y-2 border-t border-border/70 bg-background/60 p-3 backdrop-blur-xl">
+      <div className="shrink-0 space-y-2 border-t border-black/[0.06] bg-white p-3 dark:border-white/[0.08] dark:bg-[#111319]">
         {subscriptionTier !== "PRO" ? (
           <Link href="/dashboard/upgrade" className="group block">
-            <div className="glint relative overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.14] via-teal-500/[0.06] to-transparent p-3.5 transition-all duration-300 ease-out-soft hover:border-emerald-500/45">
+            <div className="rounded-[1.5rem] bg-[#502274] p-3.5 text-white shadow-sm transition-transform duration-200 hover:-translate-y-0.5">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#d2e823]">
                   <Zap className="h-3.5 w-3.5 fill-current" />
                   <span>{t.sidebar.upgradePro}</span>
                 </span>
-                <ChevronRight className="h-3.5 w-3.5 text-emerald-600 transition-transform duration-300 group-hover:translate-x-0.5 dark:text-emerald-400" />
+                <ChevronRight className="h-3.5 w-3.5 text-[#e9c0e9] transition-transform duration-200 group-hover:translate-x-0.5" />
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-text-secondary">
+              <p className="mt-1 text-[11px] font-medium leading-relaxed text-white/85">
                 {t.sidebar.upgradeSub}
               </p>
             </div>
           </Link>
         ) : (
-          <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-2.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 text-emerald-950">
-              <Zap className="h-3 w-3 fill-current" />
+          <div className="flex items-center gap-2.5 rounded-[1.25rem] bg-[#254f1a] px-3.5 py-2.5 text-white">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#d2e823] text-[#1e2330]">
+              <Zap className="h-3.5 w-3.5 fill-current" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[11px] font-bold text-foreground">{t.sidebar.creatorPro}</p>
-              <p className="text-[10px] text-text-secondary">{t.sidebar.allUnlocked}</p>
+              <p className="truncate text-[11px] font-black text-[#d2e823]">{t.sidebar.creatorPro}</p>
+              <p className="text-[10px] font-medium text-white/80">{t.sidebar.allUnlocked}</p>
             </div>
           </div>
         )}
@@ -368,13 +368,13 @@ export function DashboardSidebar() {
         <button
           type="button"
           onClick={() => openPlatformTour()}
-          className="flex w-full items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-2 text-[12px] font-semibold text-emerald-700 dark:text-emerald-300 transition-all hover:bg-emerald-500/15 hover:border-emerald-500/40 cursor-pointer shadow-2xs"
+          className="flex w-full items-center justify-between rounded-full bg-[#e9c0e9]/55 px-3.5 py-2 text-[12px] font-extrabold text-[#502274] transition-colors hover:bg-[#e9c0e9]/85 dark:bg-[#502274]/40 dark:text-[#e9c0e9] dark:hover:bg-[#502274]/60 cursor-pointer"
         >
           <div className="flex items-center gap-2">
-            <HelpCircle className="h-4 w-4 text-emerald-500" />
+            <HelpCircle className="h-4 w-4" />
             <span>{t.sidebar.tourBtn}</span>
           </div>
-          <span className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-emerald-600 dark:text-emerald-400">
+          <span className="rounded-full bg-[#502274] px-2 py-0.5 text-[9px] font-black uppercase text-[#e9c0e9]">
             TOUR
           </span>
         </button>
@@ -382,13 +382,13 @@ export function DashboardSidebar() {
         {isUserAdmin && (
           <Link
             href="/admin"
-            className="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-2 text-[12px] font-bold text-emerald-700 dark:text-emerald-300 transition-all hover:bg-emerald-500/15 hover:border-emerald-500/40 shadow-xs"
+            className="flex items-center justify-between rounded-full bg-[#254f1a]/10 px-3.5 py-2 text-[12px] font-extrabold text-[#254f1a] transition-colors hover:bg-[#254f1a]/20 dark:bg-[#d2e823]/15 dark:text-[#d2e823]"
           >
             <div className="flex items-center gap-2 truncate">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
+              <ShieldCheck className="h-4 w-4 shrink-0" />
               <span className="truncate">{t.sidebar.adminPanel}</span>
             </div>
-            <span className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-emerald-600 dark:text-emerald-300">
+            <span className="rounded-full bg-[#254f1a] px-2 py-0.5 text-[9px] font-black uppercase text-[#d2e823] dark:bg-[#d2e823] dark:text-[#1e2330]">
               ADMIN
             </span>
           </Link>
@@ -398,7 +398,7 @@ export function DashboardSidebar() {
           type="button"
           disabled={isSigningOut}
           onClick={handleSignOut}
-          className="flex w-full items-center justify-between rounded-xl border border-border/70 bg-surface/50 px-3 py-2 text-[12px] font-semibold text-rose-600 dark:text-rose-400 transition-all hover:bg-rose-500/10 hover:border-rose-500/30 disabled:opacity-60 cursor-pointer shadow-2xs"
+          className="flex w-full items-center justify-between rounded-full bg-[#eff0ec] px-3.5 py-2 text-[12px] font-bold text-[#780016] transition-colors hover:bg-rose-100 disabled:opacity-60 dark:bg-white/[0.06] dark:text-rose-400 dark:hover:bg-rose-500/15 cursor-pointer"
         >
           <div className="flex items-center gap-2">
             <LogOut className="h-3.5 w-3.5" />

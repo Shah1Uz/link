@@ -3,79 +3,79 @@
 @tailwind utilities;
 
 /* ============================================================
-   BioSpace — "Aurora" design system
-   Tokens are HSL triples consumed as hsl(var(--token)).
-   Light = warm paper, Dark = deep ink. Accent = emerald → cyan → violet.
+   BioSpace — Bold Editorial Design System
+   Warm stone (#f3f3f1), deep ink (#1e2330), forest green (#254f1a),
+   chartreuse lime (#d2e823), deep plum (#502274), lavender (#e9c0e9).
    ============================================================ */
 
 @layer base {
   :root {
     /* Surfaces */
-    --background: 45 30% 98%; /* #FBFAF6 warm paper */
-    --surface: 45 20% 95%; /* #F5F3EE */
-    --surface-foreground: 228 20% 7%;
-    --foreground: 228 20% 7%; /* #0E1015 */
-    --text-primary: 228 20% 7%;
-    --text-secondary: 228 8% 44%;
-    --border: 42 12% 88%;
+    --background: 60 8% 95%; /* #f3f3f1 warm editorial stone */
+    --surface: 75 11% 93%; /* #eff0ec pill surface */
+    --surface-foreground: 223 23% 15%; /* #1e2330 charcoal ink */
+    --foreground: 223 23% 15%; /* #1e2330 */
+    --text-primary: 223 23% 15%;
+    --text-secondary: 220 8% 36%; /* #535862 */
+    --border: 60 6% 87%;
     --card: 0 0% 100%;
-    --card-foreground: 228 20% 7%;
+    --card-foreground: 223 23% 15%;
     --popover: 0 0% 100%;
-    --popover-foreground: 228 20% 7%;
+    --popover-foreground: 223 23% 15%;
 
     /* Accents */
-    --primary: 160 84% 32%; /* emerald */
-    --primary-foreground: 152 100% 96%;
-    --secondary: 45 20% 95%;
-    --secondary-foreground: 228 20% 7%;
-    --muted: 45 20% 95%;
-    --muted-foreground: 228 8% 44%;
-    --accent: 45 20% 95%;
-    --accent-foreground: 228 20% 7%;
+    --primary: 108 50% 21%; /* #254f1a forest green */
+    --primary-foreground: 67 81% 52%; /* #d2e823 chartreuse lime */
+    --secondary: 75 11% 93%;
+    --secondary-foreground: 223 23% 15%;
+    --muted: 75 11% 93%;
+    --muted-foreground: 220 8% 36%;
+    --accent: 300 47% 83%; /* #e9c0e9 soft lavender */
+    --accent-foreground: 274 55% 29%; /* #502274 deep plum */
     --destructive: 350 84% 55%;
     --destructive-foreground: 0 0% 100%;
-    --input: 42 12% 88%;
-    --ring: 160 84% 39%;
+    --input: 60 6% 85%;
+    --ring: 108 50% 21%;
 
-    /* Aurora triad */
-    --brand-2: 189 94% 43%; /* cyan */
-    --brand-3: 258 90% 66%; /* violet */
-    --aurora-opacity: 0.12;
-    --glow: 160 84% 45%;
+    /* Brand triad */
+    --brand-2: 67 81% 52%; /* #d2e823 lime */
+    --brand-3: 274 55% 29%; /* #502274 plum */
+    --aurora-opacity: 0.06;
+    --glow: 108 50% 28%;
 
     --radius: 1rem;
   }
 
   .dark {
-    --background: 230 24% 5%; /* #07080C deep ink */
-    --surface: 228 20% 9%; /* #0F1117 */
+    --background: 224 30% 7%; /* #0d1018 editorial dark */
+    --surface: 225 22% 11%; /* #151923 */
     --surface-foreground: 220 20% 97%;
     --foreground: 220 20% 97%;
     --text-primary: 0 0% 100%;
     --text-secondary: 225 9% 66%;
-    --border: 228 13% 18%; /* #282B35 */
-    --card: 228 22% 7.5%; /* #0D0F15 */
+    --border: 228 13% 18%;
+    --card: 226 22% 10%; /* #141720 */
     --card-foreground: 0 0% 100%;
-    --popover: 228 22% 7.5%;
+    --popover: 226 22% 10%;
     --popover-foreground: 0 0% 100%;
 
-    --primary: 160 84% 45%;
-    --primary-foreground: 165 75% 8%;
-    --secondary: 228 16% 13%;
+    --primary: 67 81% 52%; /* #d2e823 chartreuse lime */
+    --primary-foreground: 223 23% 15%; /* #1e2330 */
+    --secondary: 228 16% 14%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 228 16% 13%;
+    --muted: 228 16% 14%;
     --muted-foreground: 225 9% 62%;
-    --accent: 228 16% 13%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 274 55% 29%;
+    --accent-foreground: 300 47% 83%;
     --destructive: 350 84% 55%;
     --destructive-foreground: 0 0% 100%;
     --input: 228 13% 18%;
-    --ring: 160 84% 45%;
+    --ring: 67 81% 52%;
 
-    --brand-2: 189 94% 55%;
-    --brand-3: 258 90% 72%;
-    --aurora-opacity: 0.22;
-    --glow: 160 84% 50%;
+    --brand-2: 67 81% 52%;
+    --brand-3: 300 47% 83%;
+    --aurora-opacity: 0.1;
+    --glow: 67 81% 52%;
   }
 
   * {
@@ -160,9 +160,9 @@
     @apply border border-white/60 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.05];
   }
 
-  /* Premium card surface with hairline highlight (no heavy backdrop-blur per card for silky scroll) */
+  /* Editorial crisp card surface */
   .panel {
-    @apply rounded-3xl border border-zinc-200/80 bg-white/95 shadow-soft dark:border-white/[0.08] dark:bg-[#0d0f15]/95;
+    @apply rounded-[1.75rem] border border-black/[0.07] bg-white shadow-soft dark:border-white/[0.08] dark:bg-zinc-900;
   }
 
   /* Hoverable card: subtle lift + stronger shadow */
@@ -187,15 +187,15 @@
 
   /* Eyebrow / kicker label */
   .eyebrow {
-    @apply inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/[0.08] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300;
+    @apply inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-[#254f1a]/10 px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-[#254f1a] dark:bg-[#d2e823]/15 dark:text-[#d2e823];
   }
 
-  /* Gradient text */
+  /* Brand highlight text */
   .text-gradient {
-    @apply bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent;
+    @apply text-[#d2e823];
   }
   .text-gradient-ink {
-    @apply bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent dark:from-emerald-400 dark:via-teal-300 dark:to-cyan-400;
+    @apply text-[#254f1a] dark:text-[#d2e823];
   }
 
   /* Section rhythm */

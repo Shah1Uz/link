@@ -17,17 +17,7 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="relative isolate flex min-h-screen bg-background text-foreground">
-      {/* Ambient mission-control backdrop: aurora glow + faint grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 isolate overflow-hidden"
-      >
-        <div className="aurora" />
-        <div className="grid-pattern absolute inset-0 opacity-60 dark:opacity-25" />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/10 to-background/70" />
-      </div>
-
+    <div className="relative isolate flex min-h-screen bg-[#f3f3f1] text-[#1e2330] dark:bg-[#0d1018] dark:text-zinc-100">
       <AdminSidebar
         admin={{
           name: admin.name,

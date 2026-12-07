@@ -384,51 +384,47 @@ export default function UpgradePlanPage() {
             </Button>
           </Card>
 
-          {/* PRO via Click */}
-          <Card className="relative flex flex-col border-emerald-500/40 p-5 shadow-glow sm:p-6">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent"
-            />
+          {/* PRO via Click — Iconic Forest Green + Chartreuse Lime Card */}
+          <div className="relative flex flex-col rounded-[2rem] bg-[#254f1a] p-6 text-white shadow-[0_24px_60px_-20px_rgba(37,79,26,0.45)] sm:p-7">
             <div className="absolute -top-3 right-5">
-              <Badge variant="pro" className="text-[9px] font-extrabold uppercase tracking-wide">
+              <span className="inline-flex items-center rounded-full bg-[#d2e823] px-3 py-1 text-[9.5px] font-black uppercase tracking-wide text-[#1e2330] shadow-sm">
                 Tavsiya etiladi
-              </Badge>
+              </span>
             </div>
 
             <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-1.5 font-heading text-base font-extrabold tracking-[-0.02em] text-foreground">
-                <Sparkles className="h-4 w-4 text-emerald-500" />
+              <h3 className="flex items-center gap-1.5 font-heading text-lg font-black tracking-[-0.02em] text-[#d2e823]">
+                <Sparkles className="h-4 w-4" />
                 Creator PRO
               </h3>
-              <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-extrabold text-cyan-600 dark:text-cyan-300">
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-black text-white">
                 CLICK
               </span>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-text-secondary">
+            <p className="mt-1.5 text-xs font-medium leading-relaxed text-white/85">
               Video fonlar, Link Lock, animatsiyalar va barcha PRO dizayn vositalari.
             </p>
             <div className="mt-5">
               {activePlan.discountPercent > 0 && (
-                <div className="mb-2 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-rose-600 dark:text-rose-300">
+                <div className="mb-2 inline-flex flex-wrap items-center gap-1.5 rounded-full bg-[#d2e823] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#1e2330]">
                   <span>-{activePlan.discountPercent}% SKIDKA</span>
                   {activePlan.discountLabel && <span>· {activePlan.discountLabel}</span>}
                 </div>
               )}
               <div className="flex flex-wrap items-baseline gap-2">
-                <span className="font-heading text-3xl font-extrabold tracking-[-0.04em] text-foreground sm:text-4xl">
+                <span className="font-heading text-3xl font-black tracking-[-0.04em] text-white sm:text-4xl">
                   {formatUzs(activePlan.amountUzs)}
                 </span>
                 {activePlan.discountPercent > 0 && (
-                  <span className="text-base font-bold text-text-secondary/60 line-through">
+                  <span className="text-base font-bold text-white/50 line-through">
                     {formatUzs(activePlan.baseAmountUzs)}
                   </span>
                 )}
-                <span className="text-xs font-medium text-text-secondary">
+                <span className="text-xs font-semibold text-white/80">
                   / {isYearly ? "yil" : "oy"}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] font-medium text-text-secondary">
+              <p className="mt-1 text-[11px] font-bold text-[#d2e823]">
                 {isYearly
                   ? `Oyiga atigi ${formatUzs(activePlan.monthlyEquivalentUzs)} (${activePlan.usdDisplay})`
                   : `${activePlan.usdDisplay} ekvivalent · 30 kunlik obuna`}
@@ -439,25 +435,24 @@ export default function UpgradePlanPage() {
             </div>
 
             <ul className="mt-6 flex-1 space-y-2.5">
-              {PRO_FEATURES.map((feature, index) => (
+              {PRO_FEATURES.map((feature) => (
                 <li
                   key={feature}
-                  className={`flex items-center gap-2 text-xs ${index === 0 ? "font-semibold text-foreground" : "text-text-secondary"
-                    }`}
+                  className="flex items-center gap-2.5 text-xs font-semibold text-white/95"
                 >
-                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                    <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#d2e823] text-[#1e2330]">
+                    <Check className="h-2.5 w-2.5" strokeWidth={3.2} />
                   </span>
                   <span>{feature}</span>
                 </li>
               ))}
             </ul>
 
-            <Button
+            <button
               type="button"
               onClick={handleClickCheckout}
               disabled={isCheckingOut || loadingBilling}
-              className="mt-6 h-11 w-full gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 text-xs font-extrabold text-white shadow-lg transition-transform hover:scale-[1.01] hover:opacity-95"
+              className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#d2e823] px-5 text-xs font-black text-[#1e2330] shadow-md transition-transform hover:brightness-95 active:scale-[0.98] disabled:opacity-60"
             >
               {isCheckingOut ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -469,8 +464,8 @@ export default function UpgradePlanPage() {
                   ? `Click orqali muddatni uzaytirish (${formatUzs(activePlan.amountUzs)})`
                   : `Click orqali to'lash (${formatUzs(activePlan.amountUzs)})`}
               </span>
-            </Button>
-          </Card>
+            </button>
+          </div>
         </div>
 
         {/* Click Trust Strip */}

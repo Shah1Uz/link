@@ -33,31 +33,30 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "group/btn relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap font-semibold tracking-[-0.01em] transition-all duration-200 ease-out-expo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 active:scale-[0.985]";
+      "group/btn relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap font-bold tracking-[-0.01em] transition-all duration-200 ease-out-expo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#254f1a]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] dark:focus-visible:ring-[#d2e823]/50";
 
     const variants = {
-      // Aurora brand gradient with an inner top highlight
       default:
-        "bg-gradient-to-b from-emerald-500 to-emerald-600 text-emerald-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.35),0_10px_24px_-12px_rgba(16,185,129,0.75)] hover:from-emerald-400 hover:to-emerald-600 hover:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.4),0_16px_32px_-14px_rgba(16,185,129,0.85)] dark:text-emerald-950",
+        "bg-[#254f1a] text-[#d2e823] shadow-sm hover:bg-[#1e4015] dark:bg-[#d2e823] dark:text-[#1e2330] dark:hover:bg-[#c5db1e]",
       secondary:
-        "bg-zinc-100 text-zinc-900 shadow-xs hover:bg-zinc-200/90 dark:bg-white/[0.06] dark:text-zinc-100 dark:hover:bg-white/[0.1]",
+        "bg-[#eff0ec] text-[#1e2330] hover:bg-[#e3e5de] dark:bg-white/10 dark:text-zinc-100 dark:hover:bg-white/15",
       outline:
-        "border border-zinc-200/90 bg-white/60 text-zinc-800 shadow-xs backdrop-blur-sm hover:border-zinc-300 hover:bg-white hover:text-zinc-950 dark:border-white/10 dark:bg-white/[0.02] dark:text-zinc-200 dark:hover:border-white/20 dark:hover:bg-white/[0.06] dark:hover:text-white",
+        "border border-black/[0.1] bg-white text-[#1e2330] shadow-xs hover:bg-[#eff0ec] dark:border-white/15 dark:bg-white/[0.04] dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-white/[0.08]",
       ghost:
-        "text-zinc-600 hover:bg-zinc-900/[0.05] hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-white",
-      link: "h-auto p-0 text-emerald-700 underline-offset-4 hover:text-emerald-600 hover:underline dark:text-emerald-400",
+        "text-[#535862] hover:bg-[#eff0ec] hover:text-[#1e2330] dark:text-zinc-300 dark:hover:bg-white/[0.08] dark:hover:text-white",
+      link: "h-auto p-0 text-[#254f1a] underline-offset-4 hover:underline dark:text-[#d2e823]",
       destructive:
-        "bg-gradient-to-b from-rose-500 to-rose-600 text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25),0_10px_24px_-12px_rgba(244,63,94,0.7)] hover:from-rose-400 hover:to-rose-600",
-      neon: "bg-emerald-400 text-emerald-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.5),0_0_0_1px_rgba(16,185,129,0.3),0_0_28px_-4px_rgba(16,185,129,0.65)] hover:bg-emerald-300 hover:shadow-[0_0_36px_-4px_rgba(16,185,129,0.85)]",
+        "bg-[#780016] text-white shadow-sm hover:bg-[#610012] dark:bg-rose-600 dark:hover:bg-rose-500",
+      neon: "bg-[#d2e823] text-[#1e2330] font-black shadow-sm hover:brightness-95",
       glass:
         "border border-white/25 bg-white/10 text-white backdrop-blur-xl hover:border-white/35 hover:bg-white/20",
     };
 
     const sizes = {
-      default: "h-10 rounded-xl px-4 text-sm",
-      sm: "h-8 rounded-lg px-3 text-xs",
-      lg: "h-12 rounded-2xl px-7 text-[15px]",
-      icon: "h-10 w-10 rounded-xl p-0",
+      default: "h-10 rounded-full px-5 text-sm",
+      sm: "h-9 rounded-full px-4 text-xs",
+      lg: "h-12 rounded-full px-7 text-[15px]",
+      icon: "h-10 w-10 rounded-full p-0",
     };
 
     if (asChild && React.isValidElement(children)) {

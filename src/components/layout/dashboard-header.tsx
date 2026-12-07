@@ -255,18 +255,18 @@ export function DashboardHeader({
               onClick={() => setIsMobileNavOpen(false)}
               aria-hidden="true"
             />
-            <div className="absolute inset-y-0 left-0 flex h-[100dvh] w-[19.5rem] max-w-[86vw] flex-col border-r border-border/70 bg-background shadow-lift animate-in slide-in-from-left-6">
-              <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/60 px-4">
+            <div className="absolute inset-y-0 left-0 flex h-[100dvh] w-[19.5rem] max-w-[86vw] flex-col border-r border-black/[0.07] bg-white shadow-lift animate-in slide-in-from-left-6 dark:border-white/[0.08] dark:bg-[#111319]">
+              <div className="flex h-16 shrink-0 items-center justify-between border-b border-black/[0.06] px-4 dark:border-white/[0.08]">
                 <Link
                   href="/dashboard"
                   onClick={() => setIsMobileNavOpen(false)}
                   className="flex items-center gap-2.5"
                 >
-                  <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.45)]">
-                    <Sparkles className="h-4 w-4" strokeWidth={2.5} />
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#254f1a] text-[#d2e823] dark:bg-[#d2e823] dark:text-[#1e2330]">
+                    <Sparkles className="h-4 w-4" strokeWidth={2.4} />
                   </span>
-                  <span className="font-heading text-[15px] font-extrabold tracking-[-0.03em]">
-                    Bio<span className="text-gradient-ink">Space</span>
+                  <span className="font-heading text-[1.1rem] font-black tracking-[-0.035em] text-[#1e2330] dark:text-white">
+                    BioSpace
                   </span>
                 </Link>
                 <div className="flex items-center gap-1.5">
@@ -382,27 +382,23 @@ export function DashboardHeader({
 
       <div className="relative z-30">
         {/* Sticky app bar */}
-        <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-xl">
-          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-1.5 sm:gap-2 px-3 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 border-b border-black/[0.07] bg-white/95 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#111319]/95">
+          <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-1.5 sm:gap-2 px-3 sm:px-6 lg:px-8">
             <button
               type="button"
               onClick={() => setIsMobileNavOpen(true)}
               aria-label="Open navigation"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/60 text-foreground transition-colors hover:bg-surface lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eff0ec] text-[#1e2330] transition-colors hover:bg-[#e3e5de] dark:bg-white/10 dark:text-white lg:hidden"
             >
               <Menu className="h-[18px] w-[18px]" />
             </button>
 
             <Link href="/dashboard" className="flex min-w-0 items-center gap-2 lg:hidden">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950">
-                <Sparkles className="h-3.5 w-3.5" strokeWidth={2.5} />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#254f1a] text-[#d2e823] dark:bg-[#d2e823] dark:text-[#1e2330]">
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={2.4} />
               </span>
-              <span className="truncate font-heading text-[13px] font-extrabold tracking-[-0.03em]">
-                {displayTitle || (
-                  <>
-                    Bio<span className="text-gradient-ink">Space</span>
-                  </>
-                )}
+              <span className="truncate font-heading text-[14px] font-black tracking-[-0.03em] text-[#1e2330] dark:text-white">
+                {displayTitle || "BioSpace"}
               </span>
             </Link>
 
@@ -489,10 +485,10 @@ export function DashboardHeader({
                 variant="outline"
                 size="sm"
                 onClick={() => openPlatformTour()}
-                className="hidden sm:inline-flex gap-1.5 rounded-xl text-xs font-semibold border-emerald-500/30 bg-emerald-500/[0.08] text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15"
+                className="hidden sm:inline-flex gap-1.5 rounded-full border-transparent bg-[#e9c0e9]/55 text-xs font-extrabold text-[#502274] hover:bg-[#e9c0e9]/85 dark:bg-[#502274]/50 dark:text-[#e9c0e9]"
                 title={t.header.tour}
               >
-                <HelpCircle className="h-3.5 w-3.5 text-emerald-500" />
+                <HelpCircle className="h-3.5 w-3.5" />
                 <span className="hidden md:inline">{t.header.tour}</span>
               </Button>
 
@@ -631,26 +627,21 @@ export function DashboardHeader({
           </div>
         </header>
 
-        {/* Page hero */}
-        <div className="relative isolate overflow-hidden border-b border-border/60">
-          <div aria-hidden="true" className="aurora" />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 grid-pattern opacity-[0.55] dark:opacity-40"
-          />
-          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-3 px-3 pb-6 pt-5 sm:px-6 sm:pt-8 sm:pb-7 lg:flex-row lg:items-end lg:justify-between lg:px-8">
+        {/* Page hero — Crisp Editorial Header */}
+        <div className="relative border-b border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-[#111319]">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 pb-6 pt-5 sm:px-6 sm:pb-7 sm:pt-7 lg:flex-row lg:items-end lg:justify-between lg:px-8">
             <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
-              <span className="eyebrow">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#254f1a]/10 px-3 py-1 text-[10.5px] font-black uppercase tracking-[0.14em] text-[#254f1a] dark:bg-[#d2e823]/15 dark:text-[#d2e823]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#254f1a] dark:bg-[#d2e823]" />
                 {section}
               </span>
               {displayTitle && (
-                <h1 className="font-heading text-xl sm:text-[2rem] lg:text-[2.15rem] font-extrabold leading-[1.1] tracking-[-0.035em] text-foreground break-words">
+                <h1 className="font-heading text-2xl font-black leading-[1.06] tracking-[-0.04em] text-[#1e2330] break-words dark:text-white sm:text-[2rem] lg:text-[2.25rem]">
                   {displayTitle}
                 </h1>
               )}
               {displayDescription && (
-                <p className="max-w-2xl text-xs sm:text-sm leading-relaxed text-text-secondary break-words">
+                <p className="max-w-2xl text-xs font-medium leading-relaxed text-[#535862] break-words dark:text-zinc-400 sm:text-sm">
                   {displayDescription}
                 </p>
               )}

@@ -130,24 +130,20 @@ function SidebarPanel({ pathname, admin, onNavigate, onClose }: SidebarPanelProp
   return (
     <>
       {/* Brand block */}
-      <div className="flex h-[4.5rem] shrink-0 items-center justify-between gap-2 border-b border-zinc-200/80 px-4 dark:border-white/[0.08]">
+      <div className="flex h-[4.5rem] shrink-0 items-center justify-between gap-2 border-b border-black/[0.06] px-4 dark:border-white/[0.08]">
         <Link
           href="/admin"
           onClick={onNavigate}
-          className="group flex min-w-0 items-center gap-2.5 rounded-2xl outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+          className="group flex min-w-0 items-center gap-2.5 rounded-full outline-none transition-opacity hover:opacity-90"
         >
-          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950 shadow-glow-sm">
-            <ShieldAlert className="h-[18px] w-[18px]" />
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 rounded-2xl bg-gradient-to-b from-white/35 to-transparent"
-            />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#254f1a] text-[#d2e823] shadow-xs transition-transform duration-300 group-hover:scale-105 dark:bg-[#d2e823] dark:text-[#1e2330]">
+            <ShieldAlert className="h-[18px] w-[18px]" strokeWidth={2.4} />
           </span>
           <span className="min-w-0 leading-tight">
-            <span className="block truncate font-heading text-[15px] font-extrabold tracking-[-0.02em] text-foreground">
-              Bio<span className="text-gradient-ink">Space</span>
+            <span className="block truncate font-heading text-[16px] font-black tracking-[-0.03em] text-[#1e2330] dark:text-white">
+              BioSpace
             </span>
-            <span className="mt-0.5 block text-[9.5px] font-bold uppercase tracking-[0.18em] text-text-secondary">
+            <span className="mt-0.5 block text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[#254f1a] dark:text-[#d2e823]">
               Admin Console
             </span>
           </span>
@@ -158,13 +154,13 @@ function SidebarPanel({ pathname, admin, onNavigate, onClose }: SidebarPanelProp
             type="button"
             onClick={onClose}
             aria-label="Close navigation"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-zinc-900/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:hover:bg-white/[0.06]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#eff0ec] text-[#1e2330] transition-colors hover:bg-[#e3e5de] dark:bg-white/10 dark:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         ) : (
-          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/[0.08] px-2 text-[9px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-glow" />
+          <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-[#254f1a] px-2.5 text-[9px] font-black uppercase tracking-[0.12em] text-[#d2e823]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#d2e823]" />
             Live
           </span>
         )}
@@ -189,32 +185,26 @@ function SidebarPanel({ pathname, admin, onNavigate, onClose }: SidebarPanelProp
                         onClick={onNavigate}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group relative flex items-center gap-2.5 rounded-xl px-2 py-1.5 outline-none transition-all duration-200 ease-out-soft focus-visible:ring-2 focus-visible:ring-emerald-500/40",
+                          "group relative flex items-center gap-2.5 rounded-full px-3 py-2 outline-none transition-all duration-150",
                           active
-                            ? "bg-gradient-to-r from-emerald-500/[0.14] via-teal-500/[0.07] to-transparent text-foreground"
-                            : "text-text-secondary hover:bg-zinc-900/[0.04] hover:text-foreground dark:hover:bg-white/[0.05]"
+                            ? "bg-[#254f1a] text-[#d2e823] shadow-xs dark:bg-[#d2e823] dark:text-[#1e2330]"
+                            : "text-[#535862] hover:bg-[#eff0ec] hover:text-[#1e2330] dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
                         )}
                       >
-                        {active && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-gradient-to-b from-emerald-400 via-teal-400 to-cyan-400 shadow-[0_0_10px_rgba(16,185,129,0.65)]"
-                          />
-                        )}
                         <span
                           className={cn(
-                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors duration-200",
+                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors duration-200",
                             active
-                              ? "border-emerald-500/25 bg-gradient-to-b from-emerald-500/20 to-emerald-500/[0.04] text-emerald-600 dark:text-emerald-300"
-                              : "border-transparent text-text-secondary group-hover:text-foreground"
+                              ? "bg-white/15 text-[#d2e823] dark:bg-[#1e2330]/15 dark:text-[#1e2330]"
+                              : "bg-[#eff0ec] text-[#1e2330] group-hover:bg-white dark:bg-white/[0.06] dark:text-zinc-300"
                           )}
                         >
-                          <Icon className="h-4 w-4" />
+                          <Icon className="h-3.5 w-3.5" />
                         </span>
                         <span
                           className={cn(
                             "min-w-0 flex-1 truncate text-[13px] leading-6",
-                            active ? "font-bold" : "font-medium"
+                            active ? "font-black" : "font-bold"
                           )}
                         >
                           {item.label}
@@ -224,7 +214,7 @@ function SidebarPanel({ pathname, admin, onNavigate, onClose }: SidebarPanelProp
                           className={cn(
                             "h-3.5 w-3.5 shrink-0 transition-all duration-200",
                             active
-                              ? "text-emerald-500/80"
+                              ? "opacity-90"
                               : "opacity-0 -translate-x-1 group-hover:translate-x-0 group-hover:opacity-60"
                           )}
                         />
@@ -239,9 +229,9 @@ function SidebarPanel({ pathname, admin, onNavigate, onClose }: SidebarPanelProp
       </div>
 
       {/* Admin identity card */}
-      <div className="shrink-0 space-y-2 border-t border-zinc-200/80 p-3 dark:border-white/[0.08]">
-        <div className="flex items-center gap-2.5 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-2.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
-          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-500 text-[11px] font-extrabold text-emerald-950 shadow-glow-sm">
+      <div className="shrink-0 space-y-2 border-t border-black/[0.06] p-3 dark:border-white/[0.08]">
+        <div className="flex items-center gap-2.5 rounded-[1.25rem] bg-[#502274] p-2.5 text-white">
+          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#d2e823] text-[11px] font-black text-[#1e2330]">
             {admin?.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={admin.avatarUrl} alt="" className="h-full w-full object-cover" />
@@ -250,16 +240,16 @@ function SidebarPanel({ pathname, admin, onNavigate, onClose }: SidebarPanelProp
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-bold leading-tight text-foreground">
+            <p className="truncate text-xs font-extrabold leading-tight text-white">
               {admin?.name || "Administrator"}
             </p>
-            <p className="mt-0.5 truncate text-[10px] leading-tight text-text-secondary">
+            <p className="mt-0.5 truncate text-[10px] font-medium leading-tight text-[#e9c0e9]">
               {admin?.email || "admin@biospace.app"}
             </p>
           </div>
           <span
             aria-hidden="true"
-            className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 shadow-glow-sm"
+            className="h-2 w-2 shrink-0 rounded-full bg-[#d2e823]"
           />
         </div>
 
@@ -323,7 +313,7 @@ export function AdminSidebar({ admin }: AdminSidebarProps) {
   return (
     <>
       {/* Desktop rail */}
-      <aside className="sticky top-0 hidden h-screen w-[17rem] shrink-0 flex-col border-r border-zinc-200/80 bg-background/80 backdrop-blur-xl dark:border-white/[0.08] dark:bg-background/80 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-[17rem] shrink-0 flex-col border-r border-black/[0.07] bg-white dark:border-white/[0.08] dark:bg-[#111319] lg:flex">
         <SidebarPanel pathname={pathname} admin={admin} />
       </aside>
 
@@ -346,7 +336,7 @@ export function AdminSidebar({ admin }: AdminSidebarProps) {
         <aside
           inert={!mobileOpen}
           className={cn(
-            "fixed inset-y-0 left-0 z-[61] flex w-[17rem] max-w-[85vw] flex-col border-r border-zinc-200/80 bg-background shadow-lift transition-transform duration-300 ease-out-expo dark:border-white/[0.08]",
+            "fixed inset-y-0 left-0 z-[61] flex w-[17rem] max-w-[85vw] flex-col border-r border-black/[0.07] bg-white shadow-lift transition-transform duration-300 ease-out-expo dark:border-white/[0.08] dark:bg-[#111319]",
             mobileOpen ? "translate-x-0" : "-translate-x-full"
           )}
           aria-label="Admin navigation drawer"

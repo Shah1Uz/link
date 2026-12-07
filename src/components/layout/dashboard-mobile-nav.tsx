@@ -74,7 +74,7 @@ export function DashboardMobileNav() {
       aria-label="Mobile studio dock"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 sm:px-4 lg:hidden"
     >
-      <div className="pointer-events-auto mx-auto grid w-full max-w-md grid-cols-5 items-center gap-0.5 rounded-[22px] border border-border/85 bg-background/95 p-1.5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)] backdrop-blur-xl dark:border-white/[0.12] dark:bg-zinc-950/95 dark:shadow-[0_14px_34px_-12px_rgba(0,0,0,0.8)] sm:gap-1">
+      <div className="pointer-events-auto mx-auto grid w-full max-w-md grid-cols-5 items-center gap-0.5 rounded-full border border-black/[0.08] bg-white/95 p-1.5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)] backdrop-blur-xl dark:border-white/[0.12] dark:bg-[#111319]/95 dark:shadow-[0_14px_34px_-12px_rgba(0,0,0,0.8)] sm:gap-1">
         {items.map((item) => {
           const Icon = item.icon;
 
@@ -86,10 +86,10 @@ export function DashboardMobileNav() {
                 onClick={item.onClick}
                 aria-pressed={item.active}
                 className={cn(
-                  "flex min-h-[48px] w-full min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[16px] px-1 py-1.5 text-[10px] font-extrabold leading-tight tracking-tight transition-all active:scale-95",
+                  "flex min-h-[48px] w-full min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-full px-1 py-1.5 text-[10px] font-black leading-tight tracking-tight transition-all active:scale-95",
                   item.active
-                    ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-950"
-                    : "bg-gradient-to-b from-emerald-400 to-emerald-500 text-zinc-950 shadow-[0_6px_16px_-6px_rgba(16,185,129,0.75)] hover:brightness-105"
+                    ? "bg-[#502274] text-[#e9c0e9] shadow-sm"
+                    : "bg-[#254f1a] text-[#d2e823] shadow-sm hover:brightness-105 dark:bg-[#d2e823] dark:text-[#1e2330]"
                 )}
               >
                 <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={2.35} />
@@ -104,8 +104,8 @@ export function DashboardMobileNav() {
                 className={cn(
                   "flex h-6 w-8 shrink-0 items-center justify-center rounded-full transition-colors",
                   item.active
-                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
-                    : "text-text-secondary"
+                    ? "bg-[#254f1a]/12 text-[#254f1a] dark:bg-[#d2e823]/20 dark:text-[#d2e823]"
+                    : "text-[#535862] dark:text-zinc-400"
                 )}
               >
                 <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={item.active ? 2.4 : 2} />
@@ -114,8 +114,8 @@ export function DashboardMobileNav() {
                 className={cn(
                   "w-full truncate px-0.5 text-center text-[10px] leading-tight tracking-tight",
                   item.active
-                    ? "font-bold text-foreground"
-                    : "font-semibold text-text-secondary"
+                    ? "font-extrabold text-[#1e2330] dark:text-white"
+                    : "font-semibold text-[#535862] dark:text-zinc-400"
                 )}
               >
                 {item.label}

@@ -320,45 +320,39 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
-      {/* Ambient background */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="grid-pattern absolute inset-x-0 top-0 h-[620px] opacity-70 dark:opacity-40" />
-        <div className="aurora" />
-      </div>
-
+    <div className="relative min-h-screen overflow-hidden bg-[#f3f3f1] dark:bg-[#0d1018]">
       <div className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
         {/* Top bar */}
-        <header className="flex items-center justify-between gap-4">
+        <header className="flex items-center justify-between gap-4 rounded-full border border-black/[0.07] bg-white px-5 py-3 shadow-xs dark:border-white/[0.08] dark:bg-[#111319]">
           <div className="flex items-center gap-2.5">
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-emerald-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.45),0_12px_26px_-12px_rgba(16,185,129,0.8)]">
-              <Sparkles className="h-4 w-4" strokeWidth={2.5} />
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#254f1a] text-[#d2e823] dark:bg-[#d2e823] dark:text-[#1e2330]">
+              <Sparkles className="h-4 w-4" strokeWidth={2.4} />
             </span>
             <div>
-              <p className="font-heading text-base font-extrabold tracking-[-0.03em] text-foreground">
-                Bio<span className="text-gradient-ink">Space</span>
+              <p className="font-heading text-base font-black tracking-[-0.035em] text-[#1e2330] dark:text-white">
+                BioSpace
               </p>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-text-secondary">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#535862] dark:text-zinc-400">
                 Creator onboarding
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden text-[11px] font-semibold text-text-secondary sm:inline">
+            <span className="hidden text-[11px] font-bold text-[#535862] dark:text-zinc-400 sm:inline">
               Step {Math.min(currentStep, 7)} of 7
             </span>
-            <span className="rounded-full border border-border/70 bg-surface/50 px-3 py-1 text-[11px] font-bold tabular-nums text-foreground">
+            <span className="rounded-full bg-[#254f1a] px-3.5 py-1 text-[11px] font-black tabular-nums text-[#d2e823]">
               {currentStep === 8 ? "100%" : `${progress}%`}
             </span>
           </div>
         </header>
 
-        <div className="mt-6 grid flex-1 items-start gap-6 lg:mt-10 lg:grid-cols-[260px_1fr] lg:gap-10">
+        <div className="mt-6 grid flex-1 items-start gap-6 lg:mt-8 lg:grid-cols-[260px_1fr] lg:gap-10">
           {/* Step rail (desktop) */}
           <aside className="hidden lg:block">
             <div className="panel p-4">
-              <p className="px-1 pb-3 text-[10px] font-bold uppercase tracking-[0.16em] text-text-secondary">
+              <p className="px-2 pb-3 text-[10px] font-black uppercase tracking-[0.16em] text-[#535862] dark:text-zinc-400">
                 Setup progress
               </p>
               <ol className="space-y-1">
@@ -369,18 +363,18 @@ export default function OnboardingPage() {
                     <li
                       key={step.id}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-xl px-2 py-2 transition-colors",
-                        isActive && "bg-emerald-500/[0.08]"
+                        "flex items-center gap-2.5 rounded-full px-2.5 py-2 transition-colors",
+                        isActive && "bg-[#254f1a] text-[#d2e823] dark:bg-[#d2e823] dark:text-[#1e2330]"
                       )}
                     >
                       <span
                         className={cn(
-                          "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[10px] font-extrabold",
+                          "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-black",
                           isDone
-                            ? "border-emerald-500/40 bg-emerald-500 text-white"
+                            ? "bg-[#254f1a] text-[#d2e823]"
                             : isActive
-                            ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                            : "border-border/80 bg-surface/60 text-text-secondary"
+                            ? "bg-[#d2e823] text-[#1e2330] dark:bg-[#1e2330] dark:text-[#d2e823]"
+                            : "bg-[#eff0ec] text-[#535862] dark:bg-white/10 dark:text-zinc-400"
                         )}
                       >
                         {isDone ? <Check className="h-3 w-3" strokeWidth={3} /> : step.id}
@@ -388,13 +382,18 @@ export default function OnboardingPage() {
                       <div className="min-w-0">
                         <p
                           className={cn(
-                            "truncate text-[12px] font-bold",
-                            isActive ? "text-foreground" : "text-text-secondary"
+                            "truncate text-[12px] font-extrabold",
+                            isActive ? "text-current" : "text-[#1e2330] dark:text-zinc-200"
                           )}
                         >
                           {step.label}
                         </p>
-                        <p className="truncate text-[10px] text-text-secondary/80">
+                        <p
+                          className={cn(
+                            "truncate text-[10px]",
+                            isActive ? "opacity-80" : "text-[#535862] dark:text-zinc-400"
+                          )}
+                        >
                           {step.description}
                         </p>
                       </div>
@@ -403,19 +402,19 @@ export default function OnboardingPage() {
                 })}
               </ol>
 
-              <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-foreground/[0.07]">
+              <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.08] dark:bg-white/10">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
+                  className="h-full rounded-full bg-[#254f1a] transition-all duration-500 dark:bg-[#d2e823]"
                   style={{ width: `${progress}%` }}
                 />
               </div>
             </div>
 
-            <div className="mt-4 rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.10] to-transparent p-4">
-              <p className="text-[11px] font-bold text-emerald-800 dark:text-emerald-200">
+            <div className="mt-4 rounded-[1.5rem] bg-[#502274] p-4 text-white shadow-sm">
+              <p className="text-[11px] font-black text-[#d2e823]">
                 Takes about 2 minutes
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-text-secondary">
+              <p className="mt-1 text-[11px] font-medium leading-relaxed text-white/85">
                 Everything here can be changed later from your studio.
               </p>
             </div>
@@ -425,7 +424,7 @@ export default function OnboardingPage() {
           <main className="min-w-0">
             {/* Mobile progress */}
             <div className="mb-5 lg:hidden">
-              <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-text-secondary">
+              <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-[#535862] dark:text-zinc-400">
                 <span>
                   {STEPS[currentStep - 1]?.label || "Done"}
                 </span>
@@ -433,9 +432,9 @@ export default function OnboardingPage() {
                   {Math.min(currentStep, 7)} / 7
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-foreground/[0.07]">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.08] dark:bg-white/10">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
+                  className="h-full rounded-full bg-[#254f1a] transition-all duration-500 dark:bg-[#d2e823]"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -444,21 +443,16 @@ export default function OnboardingPage() {
             <div key={currentStep} className="animate-in fade-in zoom-in-95">
               {/* STEP 1: WELCOME */}
               {currentStep === 1 && (
-                <div className="panel relative overflow-hidden p-6 text-center sm:p-10">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-emerald-500/20 blur-3xl"
-                  />
+                <div className="relative overflow-hidden rounded-[2rem] bg-[#254f1a] p-8 text-center text-white shadow-lg sm:p-12">
                   <div className="relative space-y-6">
-                    <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border border-emerald-500/25 bg-gradient-to-b from-emerald-500/20 to-emerald-500/[0.04] text-emerald-600 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.5)] dark:text-emerald-400">
-                      <Rocket className="h-8 w-8" />
+                    <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-[#d2e823] text-[#1e2330] shadow-md">
+                      <Rocket className="h-8 w-8" strokeWidth={2.3} />
                     </span>
                     <div className="space-y-2.5">
-                      <h1 className="font-heading text-3xl font-extrabold leading-[1.05] tracking-[-0.04em] text-foreground sm:text-4xl">
-                        Welcome to{" "}
-                        <span className="text-gradient-ink">BioSpace</span>
+                      <h1 className="font-heading text-3xl font-black leading-[1.02] tracking-[-0.04em] text-[#d2e823] sm:text-5xl">
+                        Welcome to BioSpace
                       </h1>
-                      <p className="mx-auto max-w-md text-[13px] leading-relaxed text-text-secondary sm:text-sm">
+                      <p className="mx-auto max-w-md text-[14px] font-medium leading-relaxed text-white/90 sm:text-base">
                         Let&apos;s build your custom public profile in less than two minutes. Claim
                         your URL, pick your aesthetic and connect your audience.
                       </p>
@@ -468,19 +462,23 @@ export default function OnboardingPage() {
                       {["Claim your URL", "Choose a theme", "Publish instantly"].map((item) => (
                         <span
                           key={item}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface/50 px-3 py-1.5 text-[11px] font-semibold text-text-secondary"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-[11px] font-extrabold text-white"
                         >
-                          <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#d2e823]" />
                           {item}
                         </span>
                       ))}
                     </div>
 
                     <div className="pt-2">
-                      <Button size="lg" onClick={handleNext} className="rounded-2xl px-8 font-bold">
+                      <button
+                        type="button"
+                        onClick={handleNext}
+                        className="inline-flex h-14 items-center gap-2 rounded-full bg-[#e9c0e9] px-8 text-[15px] font-black text-[#1e2330] shadow-lg transition-all hover:bg-[#dfb0df] active:scale-[0.98]"
+                      >
                         <span>Let&apos;s get started</span>
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </Button>
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
                 </div>

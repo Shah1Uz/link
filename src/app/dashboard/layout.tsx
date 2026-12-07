@@ -85,16 +85,7 @@ export default async function DashboardLayout({
     >
       <ClerkProfileAutoSync />
       <DashboardTourWrapper />
-      <div className="relative flex min-h-screen w-full max-w-full overflow-x-hidden bg-background">
-        {/* Ambient studio backdrop: faint grid + aurora glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-        >
-          <div className="grid-pattern absolute inset-x-0 top-0 h-[560px] opacity-60 dark:opacity-30" />
-          <div className="aurora" />
-        </div>
-
+      <div className="relative flex min-h-screen w-full max-w-full overflow-x-hidden bg-[#f3f3f1] dark:bg-[#0d1018]">
         {/* Left Sidebar */}
         <DashboardSidebar />
 

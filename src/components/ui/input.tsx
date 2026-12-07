@@ -21,7 +21,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <input
             type={type}
             className={cn(
-              "flex h-11 w-full rounded-xl border border-zinc-200/90 bg-white/80 px-3.5 text-sm font-medium text-foreground shadow-xs backdrop-blur-sm transition-all duration-200 placeholder:font-normal placeholder:text-zinc-400 hover:border-zinc-300 focus-visible:border-emerald-500/60 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:hover:border-white/20 dark:focus-visible:border-emerald-400/50 dark:focus-visible:bg-white/[0.05] dark:focus-visible:ring-emerald-400/10",
+              "flex h-11 w-full rounded-xl border border-black/[0.1] bg-[#f3f3f1]/60 px-3.5 text-sm font-semibold text-foreground transition-all duration-200 placeholder:font-medium placeholder:text-zinc-400 hover:border-black/20 focus-visible:border-[#254f1a] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#d2e823]/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:hover:border-white/20 dark:focus-visible:border-[#d2e823] dark:focus-visible:bg-white/[0.06] dark:focus-visible:ring-[#d2e823]/20",
               leftIcon && "pl-10",
               rightIcon && "pr-10",
               error && "border-rose-500/70 focus-visible:border-rose-500 focus-visible:ring-rose-500/15",

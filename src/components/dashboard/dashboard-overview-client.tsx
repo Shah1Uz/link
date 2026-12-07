@@ -55,16 +55,16 @@ function timeAgo(dateInput: Date | string) {
 
 const ACCENTS = {
   emerald: {
-    tile: "border-emerald-500/25 bg-gradient-to-b from-emerald-500/15 to-emerald-500/[0.04] text-emerald-600 dark:text-emerald-400",
+    tile: "border-transparent bg-[#254f1a] text-[#d2e823]",
   },
   cyan: {
-    tile: "border-cyan-500/25 bg-gradient-to-b from-cyan-500/15 to-cyan-500/[0.04] text-cyan-600 dark:text-cyan-400",
+    tile: "border-transparent bg-[#2665d6] text-white",
   },
   violet: {
-    tile: "border-violet-500/25 bg-gradient-to-b from-violet-500/15 to-violet-500/[0.04] text-violet-600 dark:text-violet-400",
+    tile: "border-transparent bg-[#502274] text-[#e9c0e9]",
   },
   amber: {
-    tile: "border-amber-500/25 bg-gradient-to-b from-amber-500/15 to-amber-500/[0.04] text-amber-600 dark:text-amber-400",
+    tile: "border-transparent bg-[#780016] text-[#e9c0e9]",
   },
 } as const;
 
@@ -248,38 +248,31 @@ export function DashboardOverviewClient({
           })}
         </div>
 
-        {/* AI assistant banner */}
-        <div className="relative isolate overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-r from-violet-500/[0.10] via-emerald-500/[0.05] to-cyan-500/[0.08] p-5 shadow-soft sm:p-6">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-[radial-gradient(60%_120%_at_100%_50%,rgba(139,92,246,0.18),transparent_70%)]"
-          />
+        {/* AI assistant banner — Signature Deep Plum Editorial Block */}
+        <div className="relative overflow-hidden rounded-[2rem] bg-[#502274] p-6 text-white shadow-[0_20px_50px_-20px_rgba(80,34,116,0.45)] sm:p-7">
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3.5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.3),0_12px_26px_-12px_rgba(99,102,241,0.8)]">
-                <Sparkles className="h-5 w-5" />
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#e9c0e9] text-[#502274]">
+                <Sparkles className="h-5 w-5" strokeWidth={2.3} />
               </span>
               <div>
-                <h4 className="flex items-center gap-2 font-heading text-sm font-bold text-foreground">
+                <h4 className="flex items-center gap-2 font-heading text-base font-black text-[#e9c0e9]">
                   <span>{t.dashboard.aiAssistant}</span>
-                  <Badge variant="pro" className="text-[9px] font-extrabold uppercase">
+                  <span className="rounded-full bg-[#d2e823] px-2.5 py-0.5 text-[9px] font-black uppercase text-[#1e2330]">
                     New
-                  </Badge>
+                  </span>
                 </h4>
-                <p className="mt-0.5 max-w-xl text-xs leading-relaxed text-text-secondary">
+                <p className="mt-1 max-w-xl text-xs font-medium leading-relaxed text-white/85">
                   {t.dashboard.aiDescription}
                 </p>
               </div>
             </div>
             <Link href="/dashboard/ai" className="shrink-0">
-              <Button
-                size="sm"
-                className="gap-1.5 rounded-xl text-xs font-bold"
-              >
+              <span className="inline-flex h-11 items-center gap-2 rounded-full bg-[#d2e823] px-6 text-xs font-black text-[#1e2330] shadow-sm transition-transform hover:brightness-95 active:scale-[0.98]">
                 <Wand2 className="h-3.5 w-3.5" />
                 <span>{t.dashboard.openAssistant}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
+              </span>
             </Link>
           </div>
         </div>
@@ -292,7 +285,7 @@ export function DashboardOverviewClient({
           <Card className="p-0 lg:col-span-2">
             <div className="flex items-center justify-between border-b border-border/70 px-5 py-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#254f1a] text-[#d2e823]">
                   <TrendingUp className="h-4 w-4" />
                 </span>
                 <div>
@@ -360,7 +353,7 @@ export function DashboardOverviewClient({
                         </p>
                         <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-foreground/[0.07]">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400"
+                            className="h-full rounded-full bg-[#254f1a] dark:bg-[#d2e823]"
                             style={{ width: `${Math.max(4, (link.clicksCount / maxClicks) * 100)}%` }}
                           />
                         </div>
@@ -380,9 +373,9 @@ export function DashboardOverviewClient({
 
           <Card className="flex flex-col p-5">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-500/25 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
-                <Sparkles className="h-4 w-4" />
-              </span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#502274] text-[#e9c0e9]">
+                  <Sparkles className="h-4 w-4" />
+                </span>
               <div>
                 <h3 className="font-heading text-sm font-bold tracking-[-0.02em] text-foreground">
                   {t.dashboard.quickActions}
@@ -429,7 +422,7 @@ export function DashboardOverviewClient({
           <Card className="p-0 lg:col-span-2">
             <div className="flex items-center justify-between border-b border-border/70 px-5 py-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-violet-500/25 bg-violet-500/10 text-violet-600 dark:text-violet-400">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2665d6] text-white">
                   <Activity className="h-4 w-4" />
                 </span>
                 <div>
@@ -508,7 +501,7 @@ export function DashboardOverviewClient({
 
           <Card className="flex flex-col p-5">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#254f1a] text-[#d2e823]">
                 <CheckCircle2 className="h-4 w-4" />
               </span>
               <div>
@@ -523,7 +516,7 @@ export function DashboardOverviewClient({
 
             <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-foreground/[0.07]">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
+                className="h-full rounded-full bg-[#254f1a] transition-all duration-500 dark:bg-[#d2e823]"
                 style={{ width: `${checklistProgress}%` }}
               />
             </div>

@@ -31,12 +31,12 @@ function AdminIdentityChip({
   const roleLabel = (role || "ADMIN").replace(/_/g, " ");
   return (
     <div
-      className="hidden h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-500 p-[1.5px] shadow-glow-sm sm:flex"
+      className="hidden h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#254f1a] p-[2px] shadow-xs sm:flex dark:bg-[#d2e823]"
       title={`${adminName || "Administrator"} · ${roleLabel}`}
       aria-label={`Signed in as ${adminName || "Administrator"} (${roleLabel})`}
       role="img"
     >
-      <div className="flex h-full w-full items-center justify-center rounded-full bg-background text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+      <div className="flex h-full w-full items-center justify-center rounded-full bg-white text-[10px] font-black text-[#254f1a] dark:bg-[#111319] dark:text-[#d2e823]">
         {adminAvatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={adminAvatarUrl} alt="" className="h-full w-full object-cover" />
@@ -63,21 +63,15 @@ export function AdminHeader({
   };
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-zinc-200/80 bg-background/75 backdrop-blur-xl dark:border-white/[0.08] dark:bg-background/70">
-      {/* Hairline aurora accent along the bottom edge */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-emerald-500/35 to-transparent"
-      />
-
+    <header className="sticky top-0 z-30 w-full border-b border-black/[0.07] bg-white/95 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#111319]/95">
       <div className="flex min-h-[4.5rem] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <Button
-            variant="outline"
+            variant="secondary"
             size="icon"
             onClick={openMobileNav}
             aria-label="Open admin navigation"
-            className="h-9 w-9 shrink-0 rounded-xl lg:hidden"
+            className="h-9 w-9 shrink-0 rounded-full lg:hidden"
           >
             <Menu className="h-4 w-4" />
           </Button>
@@ -86,19 +80,19 @@ export function AdminHeader({
             <div className="flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-glow-sm animate-glow"
+                className="h-1.5 w-1.5 rounded-full bg-[#254f1a] dark:bg-[#d2e823]"
               />
-              <p className="truncate text-[9.5px] font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">
+              <p className="truncate text-[9.5px] font-black uppercase tracking-[0.18em] text-[#254f1a] dark:text-[#d2e823]">
                 BioSpace Admin
               </p>
             </div>
             <div className="mt-0.5 flex min-w-0 items-center gap-2">
-              <h1 className="truncate font-heading text-[17px] font-extrabold leading-tight tracking-[-0.03em] text-foreground sm:text-xl">
+              <h1 className="truncate font-heading text-[18px] font-black leading-tight tracking-[-0.03em] text-[#1e2330] dark:text-white sm:text-xl">
                 {title}
               </h1>
               <Badge
-                variant="outline"
-                className="hidden shrink-0 border-emerald-500/30 bg-emerald-500/[0.06] text-[9px] font-bold uppercase tracking-[0.1em] text-emerald-700 dark:text-emerald-300 lg:inline-flex"
+                variant="pro"
+                className="hidden shrink-0 text-[9px] font-black uppercase tracking-[0.1em] lg:inline-flex"
               >
                 Admin
               </Badge>

@@ -88,12 +88,12 @@ export function DashboardPreviewPanel() {
   return (
     <>
       {/* Desktop sticky right column */}
-      <aside className="sticky top-0 hidden h-screen w-[19rem] shrink-0 flex-col items-center border-l border-border/70 bg-background/95 px-4 pb-6 pt-4 lg:flex xl:w-[22rem] xl:px-5 2xl:w-[24rem]">
-        <div className="mb-3 flex w-full items-center justify-between text-[11px] font-semibold">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/[0.08] px-2.5 py-1 text-emerald-700 dark:text-emerald-300">
+      <aside className="sticky top-0 hidden h-screen w-[19rem] shrink-0 flex-col items-center border-l border-black/[0.07] bg-white px-4 pb-6 pt-4 dark:border-white/[0.08] dark:bg-[#111319] lg:flex xl:w-[22rem] xl:px-5 2xl:w-[24rem]">
+        <div className="mb-3 flex w-full items-center justify-between text-[11px] font-bold">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#254f1a] px-3 py-1 text-[#d2e823]">
             <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#d2e823]/70" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#d2e823]" />
             </span>
             {t.preview.title}
           </span>
@@ -101,7 +101,7 @@ export function DashboardPreviewPanel() {
             href={`/${profile?.username || "shahuztech"}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-text-secondary transition-colors hover:text-emerald-600 dark:hover:text-emerald-400"
+            className="inline-flex items-center gap-1 rounded-full bg-[#eff0ec] px-3 py-1 text-[#1e2330] transition-colors hover:bg-[#e3e5de] dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
           >
             <span>{t.preview.open}</span>
             <ExternalLink className="h-3 w-3" />
@@ -141,7 +141,7 @@ export function DashboardPreviewPanel() {
           </div>
         </div>
 
-        <div className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-border/70 bg-surface/50 px-3 py-2 text-[10px] font-medium text-text-secondary">
+        <div className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-full bg-[#eff0ec] px-3.5 py-2 text-[10px] font-bold text-[#535862] dark:bg-white/[0.06] dark:text-zinc-400">
           <Smartphone className="h-3 w-3" />
           <span>{t.preview.desktopNote}</span>
         </div>
