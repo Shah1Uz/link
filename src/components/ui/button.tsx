@@ -37,16 +37,16 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variants = {
       default:
-        "bg-[#254f1a] text-[#d2e823] shadow-sm hover:bg-[#1e4015] dark:bg-[#d2e823] dark:text-[#1e2330] dark:hover:bg-[#c5db1e]",
+        "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
       secondary:
-        "bg-[#eff0ec] text-[#1e2330] hover:bg-[#e3e5de] dark:bg-white/10 dark:text-zinc-100 dark:hover:bg-white/15",
+        "bg-secondary text-secondary-foreground hover:bg-secondary/80",
       outline:
         "border border-black/[0.1] bg-white text-[#1e2330] shadow-xs hover:bg-[#eff0ec] dark:border-white/15 dark:bg-white/[0.04] dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-white/[0.08]",
       ghost:
         "text-[#535862] hover:bg-[#eff0ec] hover:text-[#1e2330] dark:text-zinc-300 dark:hover:bg-white/[0.08] dark:hover:text-white",
-      link: "h-auto p-0 text-[#254f1a] underline-offset-4 hover:underline dark:text-[#d2e823]",
+      link: "h-auto p-0 text-primary underline-offset-4 hover:underline",
       destructive:
-        "bg-[#780016] text-white shadow-sm hover:bg-[#610012] dark:bg-rose-600 dark:hover:bg-rose-500",
+        "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
       neon: "bg-[#d2e823] text-[#1e2330] font-black shadow-sm hover:brightness-95",
       glass:
         "border border-white/25 bg-white/10 text-white backdrop-blur-xl hover:border-white/35 hover:bg-white/20",

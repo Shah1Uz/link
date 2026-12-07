@@ -772,7 +772,7 @@ export default function UsernameStorePage() {
                         setStartPriceUzs("25000");
                         setBuyNowPriceUzs("");
                       }}
-                      className="col-span-2 h-9 gap-1.5 rounded-xl bg-amber-500/15 text-[11px] font-bold text-amber-700 hover:bg-amber-500/25 dark:text-amber-300"
+                      className="col-span-2 h-9 gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/15 text-[11px] font-bold text-amber-800 hover:bg-amber-500/25 dark:text-amber-300"
                     >
                       <Gavel className="h-3.5 w-3.5 shrink-0" />
                       <span>Auksionga qo&apos;yish</span>
