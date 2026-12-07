@@ -14,6 +14,8 @@ import { useI18n } from "@/components/i18n-provider";
 import { Save, User, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { HeaderLayoutCard } from "@/components/dashboard/header-layout-card";
+import { BadgeEmojiPicker } from "@/components/dashboard/badge-emoji-picker";
+import { canUseBadgeEmoji } from "@/lib/badge-emoji";
 import { isPremiumTier } from "@/lib/utils";
 
 const categories = [
@@ -38,8 +40,15 @@ export default function BioEditPage() {
   const [layout, setLayout] = useState(profile?.layout || "classic");
   const [isPublished, setIsPublished] = useState(profile?.isPublished ?? true);
   const [verified, setVerified] = useState(profile?.verified ?? false);
+  const [badgeEmoji, setBadgeEmoji] = useState<string | null>(profile?.badgeEmoji ?? null);
   const [isSaving, setIsSaving] = useState(false);
   const bioAutoSaveTimerRef = React.useRef<NodeJS.Timeout | null>(null);
+
+  const canUseEmojiStatus = canUseBadgeEmoji({
+    subscriptionTier,
+    verified: isPremiumTier(subscriptionTier) ? verified : profile?.verified,
+    vipBadge: profile?.vipBadge,
+  });
 
   const triggerAutoSaveProfile = (data: any, delay = 500) => {
     if (bioAutoSaveTimerRef.current) clearTimeout(bioAutoSaveTimerRef.current);
@@ -69,6 +78,7 @@ export default function BioEditPage() {
           layout,
           isPublished,
           verified: isPremiumTier(subscriptionTier) ? verified : undefined,
+          badgeEmoji: canUseEmojiStatus ? badgeEmoji : undefined,
         }),
       });
 
@@ -83,6 +93,7 @@ export default function BioEditPage() {
         layout,
         isPublished,
         verified: isPremiumTier(subscriptionTier) ? verified : false,
+        badgeEmoji: canUseEmojiStatus ? badgeEmoji : null,
       });
 
       toast.success("Profile updated successfully!");
@@ -294,6 +305,20 @@ export default function BioEditPage() {
                   }}
                 />
               </div>
+
+              <BadgeEmojiPicker
+                displayName={displayName}
+                username={profile?.username || ""}
+                badgeEmoji={badgeEmoji}
+                verified={Boolean(isPremiumTier(subscriptionTier) && verified)}
+                vipBadge={Boolean(profile?.vipBadge)}
+                canUse={canUseEmojiStatus}
+                onChange={(nextEmoji) => {
+                  setBadgeEmoji(nextEmoji);
+                  updateProfile({ badgeEmoji: nextEmoji });
+                  triggerAutoSaveProfile({ badgeEmoji: nextEmoji }, 0);
+                }}
+              />
             </div>
           </Card>
 

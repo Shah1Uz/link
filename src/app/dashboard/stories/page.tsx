@@ -860,6 +860,8 @@ export default function DashboardStoriesPage() {
           displayName: profile?.displayName,
           avatarUrl: profile?.avatarUrl,
           verified: Boolean(profile?.verified),
+          vipBadge: Boolean(profile?.vipBadge),
+          badgeEmoji: profile?.badgeEmoji || null,
         }}
         stories={activeStories}
         isOwner={true}

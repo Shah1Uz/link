@@ -6,6 +6,7 @@ import { isPremiumTier, isVideoMediaUrl, sanitizePublicLinks } from "@/lib/utils
 import { checkUsernameMarketplaceStatus } from "@/lib/premium-usernames";
 import { getProfileStoryStateForViewer } from "@/lib/stories";
 import { serializePublicMediaItem } from "@/lib/media-gallery";
+import { canUseBadgeEmoji, normalizeBadgeEmoji } from "@/lib/badge-emoji";
 
 export async function GET(req: NextRequest) {
   try {
@@ -78,19 +79,32 @@ export async function GET(req: NextRequest) {
 
     if (profile) {
       const storyState = await getProfileStoryStateForViewer(profile.id, viewerUserId);
+      const effectiveVerified = Boolean(
+        profile.verified && isPremiumTier(profile.user?.subscriptionTier)
+      );
+      const effectiveBadgeEmoji = canUseBadgeEmoji({
+        subscriptionTier: profile.user?.subscriptionTier,
+        verified: effectiveVerified,
+        vipBadge: profile.vipBadge,
+      })
+        ? profile.badgeEmoji || null
+        : null;
+
       if (searchUsername) {
         const safeLinks = sanitizePublicLinks(profile.links || []);
         profile = {
           ...profile,
           links: safeLinks,
           ...storyState,
-          verified: Boolean(profile.verified && isPremiumTier(profile.user?.subscriptionTier)),
+          verified: effectiveVerified,
+          badgeEmoji: effectiveBadgeEmoji,
         };
       } else {
         profile = {
           ...profile,
           ...storyState,
-          verified: Boolean(profile.verified && isPremiumTier(profile.user?.subscriptionTier)),
+          verified: effectiveVerified,
+          badgeEmoji: effectiveBadgeEmoji,
         };
       }
     }
@@ -157,6 +171,31 @@ export async function PUT(request: NextRequest) {
 
     if (validated.verified === true && !isPremiumTier(user.subscriptionTier)) {
       return NextResponse.json({ error: "Verified badge is available on the PRO plan" }, { status: 403 });
+    }
+
+    if (validated.badgeEmoji !== undefined) {
+      const normalizedEmoji = normalizeBadgeEmoji(validated.badgeEmoji);
+      if (normalizedEmoji) {
+        const existingProfile = await prisma.profile.findUnique({
+          where: { userId: user.id },
+          select: { verified: true, vipBadge: true },
+        });
+        const eligible = canUseBadgeEmoji({
+          subscriptionTier: user.subscriptionTier,
+          verified: validated.verified ?? existingProfile?.verified,
+          vipBadge: existingProfile?.vipBadge,
+        });
+        if (!eligible) {
+          return NextResponse.json(
+            {
+              error: "Emoji status faqat PRO yoki Verified foydalanuvchilar uchun!",
+              requiresPro: true,
+            },
+            { status: 403 }
+          );
+        }
+      }
+      validated.badgeEmoji = normalizedEmoji;
     }
 
     if (

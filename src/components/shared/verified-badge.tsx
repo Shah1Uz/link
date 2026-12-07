@@ -2,11 +2,14 @@
 
 import React, { useId } from "react";
 import { cn } from "@/lib/utils";
+import { parseBadgeEmoji } from "@/lib/badge-emoji";
+import { TelegramEmojiRenderer } from "@/components/shared/telegram-emoji-renderer";
 
 export type VerifiedBadgeVariant = "blue" | "vip";
 
 interface VerifiedBadgeProps {
   variant?: VerifiedBadgeVariant;
+  emoji?: string | null;
   size?: "xs" | "sm" | "md" | "lg";
   className?: string;
   title?: string;
@@ -17,6 +20,13 @@ const SIZE_MAP = {
   sm: "h-4 w-4",
   md: "h-[19px] w-[19px]",
   lg: "h-[22px] w-[22px]",
+};
+
+const EMOJI_TEXT_SIZE_MAP = {
+  xs: "text-[13px]",
+  sm: "text-[15px]",
+  md: "text-[18px]",
+  lg: "text-[22px]",
 };
 
 /**
@@ -87,10 +97,41 @@ export function VipBadge({
 
 export function VerifiedBadge({
   variant = "blue",
+  emoji,
   size = "md",
   className,
   title,
 }: VerifiedBadgeProps) {
+  const parsedEmoji = parseBadgeEmoji(emoji);
+  if (parsedEmoji?.kind === "telegram") {
+    return (
+      <TelegramEmojiRenderer
+        fileId={parsedEmoji.fileId}
+        format={parsedEmoji.format}
+        title={title || "Telegram Status Emoji"}
+        className={cn(SIZE_MAP[size], className)}
+      />
+    );
+  }
+
+  if (parsedEmoji?.kind === "unicode") {
+    const emojiLabel = title || `Status emoji ${parsedEmoji.emoji}`;
+    return (
+      <span
+        role="img"
+        aria-label={emojiLabel}
+        title={emojiLabel}
+        className={cn(
+          "inline-flex shrink-0 select-none items-center justify-center leading-none transition-transform duration-200 hover:scale-110",
+          EMOJI_TEXT_SIZE_MAP[size],
+          className
+        )}
+      >
+        {parsedEmoji.emoji}
+      </span>
+    );
+  }
+
   if (variant === "vip") {
     return <VipBadge size={size} className={className} title={title || "VIP Verified"} />;
   }

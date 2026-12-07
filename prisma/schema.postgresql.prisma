@@ -88,6 +88,7 @@ model Profile {
   category    String   @default("CREATOR")
   verified               Boolean  @default(false)
   vipBadge               Boolean  @default(false)
+  badgeEmoji             String?
   isPublished            Boolean  @default(true)
   layout                 String   @default("classic")
   customCss              String?

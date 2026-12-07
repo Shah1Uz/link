@@ -1049,9 +1049,10 @@ export function PublicProfileView({
             >
               {displayName}
             </h1>
-            {(profile.vipBadge || profile.verified) && (
+            {(profile.badgeEmoji || profile.vipBadge || profile.verified) && (
               <VerifiedBadge
                 variant={profile.vipBadge ? "vip" : "blue"}
+                emoji={profile.badgeEmoji}
                 size="lg"
                 className="sm:h-6 sm:w-6"
               />
@@ -1364,6 +1365,7 @@ export function PublicProfileView({
                 avatarUrl: profile.avatarUrl,
                 isVerified: profile.verified,
                 isVip: Boolean(profile.vipBadge),
+                badgeEmoji: profile.badgeEmoji || null,
               }}
               theme={theme}
             />
@@ -1585,6 +1587,7 @@ export function PublicProfileView({
           avatarUrl: profile.avatarUrl,
           verified: Boolean(profile.verified),
           vipBadge: Boolean(profile.vipBadge),
+          badgeEmoji: profile.badgeEmoji || null,
         }}
         stories={storiesList}
         isOwner={storiesIsOwner}

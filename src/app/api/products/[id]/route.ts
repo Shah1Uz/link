@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isPremiumTier } from "@/lib/utils";
+import { canUseBadgeEmoji } from "@/lib/badge-emoji";
 
 export async function GET(
   _req: Request,
@@ -18,6 +19,8 @@ export async function GET(
             displayName: true,
             avatarUrl: true,
             verified: true,
+            vipBadge: true,
+            badgeEmoji: true,
             user: {
               select: {
                 subscriptionTier: true,
@@ -43,6 +46,17 @@ export async function GET(
           product.profile.verified &&
             isPremiumTier(product.profile.user?.subscriptionTier)
         ),
+        vipBadge: Boolean(product.profile.vipBadge),
+        badgeEmoji: canUseBadgeEmoji({
+          subscriptionTier: product.profile.user?.subscriptionTier,
+          verified: Boolean(
+            product.profile.verified &&
+              isPremiumTier(product.profile.user?.subscriptionTier)
+          ),
+          vipBadge: product.profile.vipBadge,
+        })
+          ? product.profile.badgeEmoji || null
+          : null,
       },
     };
 

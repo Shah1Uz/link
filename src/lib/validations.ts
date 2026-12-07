@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidSecureUrl } from "./utils";
+import { isSingleValidEmoji } from "./badge-emoji";
 
 export const usernameRegex = /^[a-zA-Z0-9_-]{2,30}$/;
 
@@ -93,6 +94,14 @@ export const profileUpdateSchema = z.object({
   ]).optional(),
   isPublished: z.boolean().optional(),
   verified: z.boolean().optional(),
+  badgeEmoji: z
+    .string()
+    .max(200)
+    .refine((val) => val.trim() === "" || isSingleValidEmoji(val), {
+      message: "Faqat Telegram status emojisi yoki bitta haqiqiy emoji kiritish mumkin",
+    })
+    .nullable()
+    .optional(),
   storeEnabled: z.boolean().optional(),
 });
 

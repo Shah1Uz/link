@@ -33,6 +33,7 @@ interface PhoneMockupProps {
   layout?: string;
   verified?: boolean;
   vipBadge?: boolean;
+  badgeEmoji?: string | null;
   hasActiveStories?: boolean;
   allStoriesViewed?: boolean;
   theme?: {
@@ -120,6 +121,7 @@ export function PhoneMockup({
   layout = "classic",
   verified = true,
   vipBadge = false,
+  badgeEmoji = null,
   hasActiveStories = false,
   allStoriesViewed = false,
   theme = {
@@ -482,8 +484,8 @@ export function PhoneMockup({
                     >
                       {displayName}
                     </h2>
-                    {(vipBadge || verified) && (
-                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} size="md" />
+                    {(badgeEmoji || vipBadge || verified) && (
+                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} emoji={badgeEmoji} size="md" />
                     )}
                   </div>
                   <p
@@ -550,8 +552,8 @@ export function PhoneMockup({
                     >
                       {displayName}
                     </h2>
-                    {(vipBadge || verified) && (
-                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} size="sm" />
+                    {(badgeEmoji || vipBadge || verified) && (
+                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} emoji={badgeEmoji} size="sm" />
                     )}
                   </div>
                   <p
@@ -592,8 +594,8 @@ export function PhoneMockup({
                     >
                       {displayName}
                     </h2>
-                    {(vipBadge || verified) && (
-                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} size="sm" />
+                    {(badgeEmoji || vipBadge || verified) && (
+                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} emoji={badgeEmoji} size="sm" />
                     )}
                   </div>
                   <p
@@ -639,8 +641,8 @@ export function PhoneMockup({
                     >
                       {displayName}
                     </h2>
-                    {(vipBadge || verified) && (
-                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} size="sm" />
+                    {(badgeEmoji || vipBadge || verified) && (
+                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} emoji={badgeEmoji} size="sm" />
                     )}
                   </div>
                   <p
@@ -706,8 +708,8 @@ export function PhoneMockup({
                     >
                       {displayName}
                     </h2>
-                    {(vipBadge || verified) && (
-                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} size="md" />
+                    {(badgeEmoji || vipBadge || verified) && (
+                      <VerifiedBadge variant={vipBadge ? "vip" : "blue"} emoji={badgeEmoji} size="md" />
                     )}
                   </div>
                   <p

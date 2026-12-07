@@ -7,6 +7,7 @@ import { PublicProfileView } from "@/components/profile/public-profile-view";
 import { AuctionUsernameLanding } from "@/components/profile/auction-username-landing";
 import { isReservedUsername } from "@/lib/validations";
 import { isPremiumTier, sanitizePublicLinks } from "@/lib/utils";
+import { canUseBadgeEmoji } from "@/lib/badge-emoji";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { getProfileStoryStateForViewer } from "@/lib/stories";
 import {
@@ -361,14 +362,22 @@ export default async function PublicProfilePage({ params }: PageProps) {
     profile.cardEnabled ? getLiveExchangeMarket().catch(() => null) : Promise.resolve(null),
   ]);
   const storyState = await getProfileStoryStateForViewer(profile.id, viewer?.id);
+  const effectiveVerified = Boolean(
+    profile.verified && isPremiumTier(profile.user?.subscriptionTier)
+  );
   const sanitizedProfile = {
     ...profile,
     links: safeLinks,
     ...storyState,
     secondaryUsernames: secondaryHandles,
-    verified: Boolean(
-      profile.verified && isPremiumTier(profile.user?.subscriptionTier)
-    ),
+    verified: effectiveVerified,
+    badgeEmoji: canUseBadgeEmoji({
+      subscriptionTier: profile.user?.subscriptionTier,
+      verified: effectiveVerified,
+      vipBadge: profile.vipBadge,
+    })
+      ? profile.badgeEmoji || null
+      : null,
   };
 
   const baseUrl = getSiteBaseUrl();

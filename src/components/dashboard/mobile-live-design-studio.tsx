@@ -31,6 +31,7 @@ import { cn, isPremiumTier, getHeroFadeConfig, isVideoMediaUrl, getLinkAnimation
 import { BannerMedia } from "@/components/shared/banner-media";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
+import { canUseBadgeEmoji } from "@/lib/badge-emoji";
 import { VinylDisc } from "@/components/shared/vinyl-disc";
 import { ProfileSticker } from "@/components/profile/profile-sticker";
 import { getStoryRingBackground } from "@/components/profile/story-viewer-modal";
@@ -461,7 +462,7 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(buildPayload(overrideData)),
         });
-      } catch {}
+      } catch { }
     }, delay);
   };
 
@@ -577,12 +578,12 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
   const backgroundStyle: React.CSSProperties = activeVideoUrl
     ? { backgroundColor: "transparent", color: textColor }
     : {
-        background:
-          backgroundType === "gradient" && backgroundGradient
-            ? backgroundGradient
-            : backgroundColor || "#0d1117",
-        color: textColor,
-      };
+      background:
+        backgroundType === "gradient" && backgroundGradient
+          ? backgroundGradient
+          : backgroundColor || "#0d1117",
+      color: textColor,
+    };
 
   const getButtonClass = () => {
     switch (buttonStyle) {
@@ -716,11 +717,11 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
             style={
               layout === "hero"
                 ? {
-                    maskImage:
-                      "linear-gradient(to bottom, transparent 0%, transparent 155px, rgba(0, 0, 0, 0.4) 200px, black 240px, black 100%)",
-                    WebkitMaskImage:
-                      "linear-gradient(to bottom, transparent 0%, transparent 155px, rgba(0, 0, 0, 0.4) 200px, black 240px, black 100%)",
-                  }
+                  maskImage:
+                    "linear-gradient(to bottom, transparent 0%, transparent 155px, rgba(0, 0, 0, 0.4) 200px, black 240px, black 100%)",
+                  WebkitMaskImage:
+                    "linear-gradient(to bottom, transparent 0%, transparent 155px, rgba(0, 0, 0, 0.4) 200px, black 240px, black 100%)",
+                }
                 : undefined
             }
           >
@@ -876,14 +877,14 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
                   style={
                     hasActiveStories
                       ? {
-                          padding: "3px",
-                          backgroundImage: storyRingBg,
-                        }
+                        padding: "3px",
+                        backgroundImage: storyRingBg,
+                      }
                       : {
-                          borderWidth: "4px",
-                          borderStyle: "solid",
-                          borderColor: accentColor || "#10b981",
-                        }
+                        borderWidth: "4px",
+                        borderStyle: "solid",
+                        borderColor: accentColor || "#10b981",
+                      }
                   }
                 >
                   {avatarUrl ? (
@@ -949,14 +950,14 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
               style={
                 hasActiveStories
                   ? {
-                      padding: "3px",
-                      backgroundImage: storyRingBg,
-                    }
+                    padding: "3px",
+                    backgroundImage: storyRingBg,
+                  }
                   : {
-                      borderWidth: "2px",
-                      borderStyle: "solid",
-                      borderColor: accentColor || "#10b981",
-                    }
+                    borderWidth: "2px",
+                    borderStyle: "solid",
+                    borderColor: accentColor || "#10b981",
+                  }
               }
             >
               {avatarUrl ? (
@@ -976,9 +977,25 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
             >
               {displayName}
             </h2>
-            {(profile?.vipBadge || (profile?.verified && isPremiumTier(subscriptionTier))) && (
-              <VerifiedBadge variant={profile?.vipBadge ? "vip" : "blue"} size="sm" />
-            )}
+            {(() => {
+              const effectiveEmoji = canUseBadgeEmoji({
+                subscriptionTier,
+                verified: Boolean(profile?.verified && isPremiumTier(subscriptionTier)),
+                vipBadge: profile?.vipBadge,
+              })
+                ? profile?.badgeEmoji || null
+                : null;
+              if (!effectiveEmoji && !profile?.vipBadge && !(profile?.verified && isPremiumTier(subscriptionTier))) {
+                return null;
+              }
+              return (
+                <VerifiedBadge
+                  variant={profile?.vipBadge ? "vip" : "blue"}
+                  emoji={effectiveEmoji}
+                  size="sm"
+                />
+              );
+            })()}
           </div>
           <p className="text-xs font-semibold opacity-80">@{username}</p>
           {profile?.bio && (
@@ -1012,9 +1029,9 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
             {(enabledLinks.length > 0
               ? enabledLinks
               : [
-                  { id: "sample-1", title: "Mening Telegram kanalim" },
-                  { id: "sample-2", title: "YouTube / Portfolio" },
-                ]
+                { id: "sample-1", title: "Mening Telegram kanalim" },
+                { id: "sample-2", title: "YouTube / Portfolio" },
+              ]
             ).map((link) => (
               <div
                 key={link.id}
@@ -1210,7 +1227,7 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({ layout: l }),
                         });
-                      } catch {}
+                      } catch { }
                     }}
                     avatarUrl={avatarUrl}
                     onAvatarChange={(url) => updateProfile({ avatarUrl: url })}

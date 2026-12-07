@@ -8,6 +8,7 @@ import { isPremiumTier } from "@/lib/utils";
 import { isReservedUsername } from "@/lib/validations";
 import { getSiteBaseUrl, serializeJsonLd } from "@/lib/seo";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
+import { canUseBadgeEmoji } from "@/lib/badge-emoji";
 import {
   Compass,
   Search,
@@ -74,6 +75,7 @@ export default async function ExploreCreatorsPage({ searchParams }: ExplorePageP
         category: true,
         verified: true,
         vipBadge: true,
+        badgeEmoji: true,
         user: {
           select: {
             subscriptionTier: true,
@@ -204,6 +206,13 @@ export default async function ExploreCreatorsPage({ searchParams }: ExplorePageP
                   const isVerified = Boolean(
                     creator.verified && isPremiumTier(creator.user?.subscriptionTier)
                   );
+                  const badgeEmoji = canUseBadgeEmoji({
+                    subscriptionTier: creator.user?.subscriptionTier,
+                    verified: isVerified,
+                    vipBadge: isVip,
+                  })
+                    ? creator.badgeEmoji || null
+                    : null;
                   const initials = display
                     .replace(/^@/, "")
                     .slice(0, 2)
@@ -235,9 +244,10 @@ export default async function ExploreCreatorsPage({ searchParams }: ExplorePageP
                                 <h2 className="truncate font-heading text-base font-black text-[#1e2330] group-hover:text-[#254f1a] dark:text-white dark:group-hover:text-[#d2e823]">
                                   {display}
                                 </h2>
-                                {(isVip || isVerified) && (
+                                {(badgeEmoji || isVip || isVerified) && (
                                   <VerifiedBadge
                                     variant={isVip ? "vip" : "blue"}
+                                    emoji={badgeEmoji}
                                     size="sm"
                                   />
                                 )}

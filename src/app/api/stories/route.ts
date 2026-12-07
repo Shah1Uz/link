@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { prisma } from "@/lib/prisma";
 import { storyCreateSchema } from "@/lib/validations";
-import { formatUrlForHref } from "@/lib/utils";
+import { formatUrlForHref, isPremiumTier } from "@/lib/utils";
+import { canUseBadgeEmoji } from "@/lib/badge-emoji";
 import {
   getFullyRegisteredViewer,
   serializeStoryRecord,
@@ -36,7 +37,9 @@ export async function GET(request: NextRequest) {
           avatarUrl: true,
           verified: true,
           vipBadge: true,
+          badgeEmoji: true,
           isPublished: true,
+          user: { select: { subscriptionTier: true } },
         },
       });
 
@@ -67,8 +70,19 @@ export async function GET(request: NextRequest) {
           username: targetProfile.username,
           displayName: targetProfile.displayName || targetProfile.username,
           avatarUrl: targetProfile.avatarUrl,
-          verified: Boolean(targetProfile.verified),
+          verified: Boolean(
+            targetProfile.verified && isPremiumTier(targetProfile.user?.subscriptionTier)
+          ),
           vipBadge: Boolean(targetProfile.vipBadge),
+          badgeEmoji: canUseBadgeEmoji({
+            subscriptionTier: targetProfile.user?.subscriptionTier,
+            verified: Boolean(
+              targetProfile.verified && isPremiumTier(targetProfile.user?.subscriptionTier)
+            ),
+            vipBadge: targetProfile.vipBadge,
+          })
+            ? targetProfile.badgeEmoji || null
+            : null,
         },
         stories: activeStories.map((s) => serializeStoryRecord(s, viewer.id, isOwner)),
       });

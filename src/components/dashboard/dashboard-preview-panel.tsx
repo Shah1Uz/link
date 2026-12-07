@@ -6,6 +6,7 @@ import { useDashboard } from "@/context/dashboard-context";
 import { useI18n } from "@/components/i18n-provider";
 import { ExternalLink, X, Smartphone } from "lucide-react";
 import { isPremiumTier } from "@/lib/utils";
+import { canUseBadgeEmoji } from "@/lib/badge-emoji";
 
 export function DashboardPreviewPanel() {
   const { t } = useI18n();
@@ -126,6 +127,15 @@ export function DashboardPreviewPanel() {
               layout={profile?.layout || "classic"}
               verified={Boolean(profile?.verified && isPremiumTier(subscriptionTier))}
               vipBadge={Boolean(profile?.vipBadge)}
+              badgeEmoji={
+                canUseBadgeEmoji({
+                  subscriptionTier,
+                  verified: Boolean(profile?.verified && isPremiumTier(subscriptionTier)),
+                  vipBadge: profile?.vipBadge,
+                })
+                  ? profile?.badgeEmoji || null
+                  : null
+              }
               hasActiveStories={Boolean(profile?.hasActiveStories || (profile?.activeStoriesCount ?? 0) > 0)}
               allStoriesViewed={Boolean(profile?.allStoriesViewed)}
               theme={activeTheme}
@@ -187,6 +197,15 @@ export function DashboardPreviewPanel() {
                 layout={profile?.layout || "classic"}
                 verified={Boolean(profile?.verified && isPremiumTier(subscriptionTier))}
                 vipBadge={Boolean(profile?.vipBadge)}
+                badgeEmoji={
+                  canUseBadgeEmoji({
+                    subscriptionTier,
+                    verified: Boolean(profile?.verified && isPremiumTier(subscriptionTier)),
+                    vipBadge: profile?.vipBadge,
+                  })
+                    ? profile?.badgeEmoji || null
+                    : null
+                }
                 hasActiveStories={Boolean(profile?.hasActiveStories || (profile?.activeStoriesCount ?? 0) > 0)}
                 allStoriesViewed={Boolean(profile?.allStoriesViewed)}
                 theme={activeTheme}
