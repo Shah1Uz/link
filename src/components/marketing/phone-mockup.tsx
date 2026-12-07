@@ -103,6 +103,11 @@ interface PhoneMockupProps {
     autoplay?: boolean | null;
     intervalSec?: number | null;
   };
+  exclusiveGallery?: {
+    enabled?: boolean;
+    title?: string | null;
+    count?: number;
+  };
   interactive?: boolean;
 }
 
@@ -168,6 +173,7 @@ export function PhoneMockup({
   ],
   mediaItems = [],
   mediaGallery,
+  exclusiveGallery,
   interactive = true,
 }: PhoneMockupProps) {
   const [clickedLink, setClickedLink] = useState<string | null>(null);
@@ -503,16 +509,16 @@ export function PhoneMockup({
                     style={
                       hasActiveStories
                         ? {
-                            padding: "2.5px",
-                            backgroundImage: getStoryRingBackground(allStoriesViewed),
-                          }
+                          padding: "2.5px",
+                          backgroundImage: getStoryRingBackground(allStoriesViewed),
+                        }
                         : {
-                            padding: "2px",
-                            borderWidth: "2px",
-                            borderStyle: "solid",
-                            borderColor: theme.accentColor || "#10b981",
-                            backgroundColor: theme.backgroundColor || "#0d1117",
-                          }
+                          padding: "2px",
+                          borderWidth: "2px",
+                          borderStyle: "solid",
+                          borderColor: theme.accentColor || "#10b981",
+                          backgroundColor: theme.backgroundColor || "#0d1117",
+                        }
                     }
                   >
                     <div
@@ -652,15 +658,15 @@ export function PhoneMockup({
                     style={
                       hasActiveStories
                         ? {
-                            padding: "2.5px",
-                            backgroundImage: getStoryRingBackground(allStoriesViewed),
-                          }
+                          padding: "2.5px",
+                          backgroundImage: getStoryRingBackground(allStoriesViewed),
+                        }
                         : {
-                            padding: "4px",
-                            borderWidth: "2px",
-                            borderStyle: "solid",
-                            borderColor: theme.accentColor || "#10b981",
-                          }
+                          padding: "4px",
+                          borderWidth: "2px",
+                          borderStyle: "solid",
+                          borderColor: theme.accentColor || "#10b981",
+                        }
                     }
                   >
                     <div
@@ -781,6 +787,30 @@ export function PhoneMockup({
                   </div>
                 );
               })()}
+
+            {/* Exclusive Email-Gated Photos Preview */}
+            {exclusiveGallery?.enabled && (exclusiveGallery.count ?? 0) > 0 && (
+              <div
+                className="relative mt-4 flex items-center justify-center px-8 py-2.5 text-center shadow-sm"
+                style={{
+                  backgroundColor:
+                    theme.buttonStyle === "outlined"
+                      ? "transparent"
+                      : theme.buttonColor || "#ffffff",
+                  color: theme.buttonTextColor || "#0f172a",
+                  borderRadius: theme.buttonRadius || "14px",
+                  border:
+                    theme.buttonStyle === "outlined"
+                      ? `1.5px solid ${theme.buttonBorderColor || theme.buttonColor || "#ffffff"}`
+                      : undefined,
+                }}
+              >
+                <span className="truncate text-[11px] font-bold">
+                  {exclusiveGallery.title || "unlock exclusive photos"}
+                </span>
+                <Lock className="absolute right-3 h-3 w-3 opacity-85" />
+              </div>
+            )}
 
             {/* Links Section */}
             <div className="mt-5 flex flex-1 flex-col gap-2.5">

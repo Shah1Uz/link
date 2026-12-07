@@ -159,6 +159,12 @@ model Profile {
   mediaGalleryInterval     Int       @default(5)         // seconds: 3 | 5 | 8
   mediaItems               MediaItem[]
 
+  // Exclusive Email-Gated Photo Gallery
+  exclusiveGalleryEnabled  Boolean   @default(false)
+  exclusiveGalleryTitle    String?   @default("unlock exclusive photos")
+  exclusiveGallerySubtitle String?   @default("Enter your details to be notified about new content on this BioSpace.")
+  exclusivePhotos          ExclusivePhoto[]
+
   @@index([username])
 }
 
@@ -1367,6 +1373,22 @@ model MediaItem {
   position    Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([profileId, position])
+}
+
+// ==========================================
+// 21. EXCLUSIVE EMAIL-GATED PHOTO GALLERY
+// ==========================================
+
+model ExclusivePhoto {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  url       String
+  caption   String?
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
 
   @@index([profileId, position])
 }

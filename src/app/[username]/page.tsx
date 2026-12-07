@@ -52,6 +52,11 @@ const PUBLIC_PROFILE_INCLUDE = {
     where: { isEnabled: true },
     orderBy: [{ position: "asc" as const }, { createdAt: "desc" as const }],
   },
+  _count: {
+    select: {
+      exclusivePhotos: true,
+    },
+  },
 };
 
 const resolvePublicProfileByHandle = cache(async (cleanUsername: string) => {
@@ -276,6 +281,11 @@ export default async function PublicProfilePage({ params }: PageProps) {
             where: { isEnabled: true },
             orderBy: [{ position: "asc" }, { createdAt: "desc" }],
           },
+          _count: {
+            select: {
+              exclusivePhotos: true,
+            },
+          },
         },
       });
     }
@@ -400,6 +410,14 @@ export default async function PublicProfilePage({ params }: PageProps) {
         collections={profile.collections}
         products={profile.products}
         mediaItems={(profile.mediaItems || []).map(serializePublicMediaItem)}
+        exclusiveGallery={{
+          enabled: Boolean(profile.exclusiveGalleryEnabled),
+          title: profile.exclusiveGalleryTitle || "unlock exclusive photos",
+          subtitle:
+            profile.exclusiveGallerySubtitle ||
+            "Enter your details to be notified about new content on this BioSpace.",
+          count: profile._count?.exclusivePhotos ?? 0,
+        }}
         usdUzsRate={liveMarket?.usdUzsRate}
       />
     </>

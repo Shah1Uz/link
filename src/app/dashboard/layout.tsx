@@ -38,6 +38,11 @@ export default async function DashboardLayout({
       mediaItems: {
         orderBy: [{ position: "asc" }, { createdAt: "desc" }],
       },
+      _count: {
+        select: {
+          exclusivePhotos: true,
+        },
+      },
     },
   });
 
@@ -57,6 +62,11 @@ export default async function DashboardLayout({
           },
           mediaItems: {
             orderBy: [{ position: "asc" }, { createdAt: "desc" }],
+          },
+          _count: {
+            select: {
+              exclusivePhotos: true,
+            },
           },
         },
       });

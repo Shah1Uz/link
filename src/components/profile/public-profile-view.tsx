@@ -30,6 +30,10 @@ import { SpotifyMusicPlayer } from "./spotify-music-player";
 import { ProfileSticker } from "./profile-sticker";
 import { PublicCreatorCard } from "./public-creator-card";
 import { PublicMediaGallery } from "./public-media-gallery";
+import {
+  PublicExclusiveGallery,
+  type ExclusiveGalleryConfig,
+} from "./public-exclusive-gallery";
 import { resolveThemeSurface, themeButtonStyle, withAlpha } from "./theme-surface";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
@@ -47,6 +51,7 @@ interface PublicProfileViewProps {
   collections: any[];
   products?: any[];
   mediaItems?: any[];
+  exclusiveGallery?: ExclusiveGalleryConfig;
   inPreview?: boolean;
   usdUzsRate?: number;
 }
@@ -58,6 +63,7 @@ export function PublicProfileView({
   collections: initialCollections,
   products = [],
   mediaItems: initialMediaItems = [],
+  exclusiveGallery,
   inPreview = false,
   usdUzsRate,
 }: PublicProfileViewProps) {
@@ -1192,6 +1198,18 @@ export function PublicProfileView({
               <SpotifyMusicPlayer theme={theme} />
             )}
 
+            {/* Exclusive Email-Gated Photo Gallery */}
+            {exclusiveGallery && exclusiveGallery.enabled && exclusiveGallery.count > 0 && (
+              <PublicExclusiveGallery
+                profileId={profile.id}
+                username={profile.username}
+                config={exclusiveGallery}
+                buttonStyle={themeButtonStyle(theme)}
+                buttonRadius={theme?.buttonRadius || "16px"}
+                inPreview={inPreview}
+              />
+            )}
+
             {/* Uncollected links (grouped into 10s auto-rotating carousels for YouTube embeds, or Instagram/TikTok feeds) */}
             {groupLinksWithYouTubeCarousels(uncollectedLinks).map((item) => {
               if (item.type === "youtube-carousel") {
@@ -1209,6 +1227,7 @@ export function PublicProfileView({
             {/* Empty state */}
             {visibleLinks.length === 0 &&
               !(profile.mediaGalleryEnabled !== false && mediaItems.some((m) => m.isEnabled !== false)) &&
+              !(exclusiveGallery?.enabled && exclusiveGallery.count > 0) &&
               !profile.newsletterEnabled &&
               !profile.bookingEnabled &&
               !profile.cardEnabled && (

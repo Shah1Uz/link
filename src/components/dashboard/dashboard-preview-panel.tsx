@@ -39,6 +39,11 @@ export function DashboardPreviewPanel() {
     autoplay: profile?.mediaGalleryAutoplay !== false,
     intervalSec: profile?.mediaGalleryInterval ?? 5,
   };
+  const exclusiveGalleryConfig = {
+    enabled: Boolean(profile?.exclusiveGalleryEnabled),
+    title: profile?.exclusiveGalleryTitle || "unlock exclusive photos",
+    count: profile?.exclusivePhotosCount ?? profile?._count?.exclusivePhotos ?? 0,
+  };
 
   const activeTheme = theme
     ? {
@@ -138,6 +143,7 @@ export function DashboardPreviewPanel() {
               }))}
               mediaItems={enabledMedia}
               mediaGallery={mediaGalleryConfig}
+              exclusiveGallery={exclusiveGalleryConfig}
               interactive={true}
             />
           </div>
@@ -198,6 +204,7 @@ export function DashboardPreviewPanel() {
                 }))}
                 mediaItems={enabledMedia}
                 mediaGallery={mediaGalleryConfig}
+                exclusiveGallery={exclusiveGalleryConfig}
                 interactive={true}
               />
             </div>

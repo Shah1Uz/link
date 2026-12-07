@@ -32,6 +32,13 @@ export interface ProfileData {
   mediaGalleryAspect?: string | null;
   mediaGalleryAutoplay?: boolean;
   mediaGalleryInterval?: number;
+  exclusiveGalleryEnabled?: boolean;
+  exclusiveGalleryTitle?: string | null;
+  exclusiveGallerySubtitle?: string | null;
+  exclusivePhotosCount?: number;
+  _count?: {
+    exclusivePhotos?: number;
+  };
   activeStoriesCount?: number;
   hasActiveStories?: boolean;
   allStoriesViewed?: boolean;
