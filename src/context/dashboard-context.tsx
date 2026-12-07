@@ -60,6 +60,8 @@ export interface ThemeData {
   spotifyTrackArtist?: string | null;
   spotifyTrackImage?: string | null;
   spotifyTrackPreview?: string | null;
+  spotifyAlbumTitle?: string | null;
+  spotifyPlaylistJson?: string | null;
   spotifyMusicLayout?: "floating" | "card" | string;
   spotifyMusicAutoplay?: boolean;
   heroBlur?: string | null;

@@ -240,6 +240,8 @@ model Theme {
   spotifyTrackArtist   String?
   spotifyTrackImage    String?
   spotifyTrackPreview  String?
+  spotifyAlbumTitle    String?
+  spotifyPlaylistJson  String?
   spotifyMusicLayout   String   @default("floating") // "floating" | "card"
   spotifyMusicAutoplay Boolean  @default(false)
 

@@ -1,196 +1,214 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import Image from "next/image";
-import {
-  Music,
-  Play,
-  Pause,
-  ExternalLink,
-  X,
-  ChevronDown,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
+import { X, Disc3 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { VinylDisc } from "@/components/shared/vinyl-disc";
+import {
+  isDirectAudioUrl,
+  parseMusicTracks,
+  type MusicThemeLike,
+  type MusicTrackItem,
+} from "@/lib/music-playlist";
 
 interface SpotifyMusicPlayerProps {
-  theme: {
-    spotifyMusicEnabled?: boolean;
-    spotifyTrackUrl?: string | null;
-    spotifyTrackTitle?: string | null;
-    spotifyTrackArtist?: string | null;
-    spotifyTrackImage?: string | null;
-    spotifyTrackPreview?: string | null;
-    spotifyMusicLayout?: "floating" | "card" | string;
-    spotifyMusicAutoplay?: boolean;
-    accentColor?: string;
-  };
-}
-
-function isDirectAudioUrl(url?: string | null): boolean {
-  if (!url) return false;
-  const clean = url.split("#")[0].split("?")[0].toLowerCase();
-  return (
-    url.startsWith("/uploads/") ||
-    url.startsWith("data:audio/") ||
-    /\.(mp3|wav|m4a|ogg|aac|flac|weba)$/.test(clean)
-  );
+  theme: MusicThemeLike;
 }
 
 function getSpotifyEmbedUrl(url?: string | null): string | null {
   if (!url) return null;
   const normalized = url.replace(/open\.spotify\.com\/intl-[a-z-]+\//i, "open.spotify.com/");
-  const match = normalized.match(/open\.spotify\.com\/(track|album|playlist|episode)\/([a-zA-Z0-9]+)/i);
+  const match = normalized.match(
+    /open\.spotify\.com\/(track|album|playlist|episode)\/([a-zA-Z0-9]+)/i
+  );
   if (!match) return null;
   return `https://open.spotify.com/embed/${match[1].toLowerCase()}/${match[2]}?utm_source=generator&theme=0`;
 }
 
-export function SpotifyMusicPlayer({ theme }: SpotifyMusicPlayerProps) {
-  const initialAudio =
-    theme?.spotifyTrackPreview ||
-    (isDirectAudioUrl(theme?.spotifyTrackUrl) ? theme.spotifyTrackUrl || null : null);
+function extractTrim(url?: string | null): {
+  rawUrl: string | null;
+  trimStart: number;
+  trimEnd: number | null;
+} {
+  if (!url) return { rawUrl: null, trimStart: 0, trimEnd: null };
+  const hashMatch = url.match(/[#?]t=([0-9.]+)(?:,([0-9.]+))?/);
+  return {
+    rawUrl: url.split("#")[0],
+    trimStart: hashMatch ? parseFloat(hashMatch[1]) || 0 : 0,
+    trimEnd: hashMatch && hashMatch[2] ? parseFloat(hashMatch[2]) : null,
+  };
+}
 
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(false);
-  const [showEmbedPlayer, setShowEmbedPlayer] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(30);
+export function SpotifyMusicPlayer({ theme }: SpotifyMusicPlayerProps) {
+  const tracks: MusicTrackItem[] = useMemo(() => parseMusicTracks(theme), [theme]);
+  const isAlbum = tracks.length > 1;
+  const albumTitle = theme?.spotifyAlbumTitle?.trim() || tracks[0]?.title || "Album";
+
   const [mounted, setMounted] = useState(false);
-  const [resolvedAudioUrl, setResolvedAudioUrl] = useState<string | null>(initialAudio);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [albumOpen, setAlbumOpen] = useState(false);
+  const [resolvedUrls, setResolvedUrls] = useState<Record<string, string>>({});
+  const [fallbackEmbedTrack, setFallbackEmbedTrack] = useState<MusicTrackItem | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const refreshedPreviewRef = useRef(false);
+  const pendingPlayRef = useRef(false);
+  const attemptedResolveRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Sync resolvedAudioUrl when theme prop changes
+  // Clamp activeIndex if tracks shrink
   useEffect(() => {
-    if (theme?.spotifyTrackPreview) {
-      setResolvedAudioUrl(theme.spotifyTrackPreview);
-    } else if (isDirectAudioUrl(theme?.spotifyTrackUrl)) {
-      setResolvedAudioUrl(theme.spotifyTrackUrl || null);
-    } else {
-      setResolvedAudioUrl(null);
+    if (activeIndex >= tracks.length && tracks.length > 0) {
+      setActiveIndex(0);
     }
-  }, [theme?.spotifyTrackPreview, theme?.spotifyTrackUrl]);
+  }, [tracks.length, activeIndex]);
 
-  // If theme has a track title without preview audio, look up preview audio dynamically
+  const activeTrack = tracks[activeIndex] || tracks[0] || null;
+
+  const getTrackAudioSource = useCallback(
+    (track: MusicTrackItem | null): string | null => {
+      if (!track) return null;
+      if (resolvedUrls[track.id]) return resolvedUrls[track.id];
+      if (track.previewUrl) return track.previewUrl;
+      if (isDirectAudioUrl(track.url)) return track.url || null;
+      return null;
+    },
+    [resolvedUrls]
+  );
+
+  const activeSource = getTrackAudioSource(activeTrack);
+  const { rawUrl: activeRawAudioUrl, trimStart, trimEnd } = extractTrim(activeSource);
+
+  // Dynamically resolve playable preview for active track if missing
+  const resolveTrackPreview = useCallback(async (track: MusicTrackItem): Promise<string | null> => {
+    if (!track.title || isDirectAudioUrl(track.url)) return null;
+    const artistPart =
+      track.artist &&
+      track.artist !== "Spotify Track" &&
+      track.artist !== "Spotify Collection" &&
+      track.artist !== "Audio" &&
+      track.artist !== "Shaxsiy Audio"
+        ? track.artist
+        : "";
+    const q = `${track.title} ${artistPart}`.trim();
+    if (!q) return null;
+
+    try {
+      const res = await fetch(`/api/spotify/resolve?q=${encodeURIComponent(q)}&limit=5`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const freshUrl = data?.results?.find((r: any) => Boolean(r.previewUrl))?.previewUrl;
+      if (freshUrl) {
+        setResolvedUrls((prev) => ({ ...prev, [track.id]: freshUrl }));
+        return freshUrl;
+      }
+    } catch {
+      // Ignore lookup failure
+    }
+    return null;
+  }, []);
+
+  // Pre-warm preview URL for active track if missing
   useEffect(() => {
-    if (
-      !resolvedAudioUrl &&
-      theme?.spotifyMusicEnabled &&
-      theme?.spotifyTrackTitle &&
-      !isDirectAudioUrl(theme?.spotifyTrackUrl)
-    ) {
-      const artistPart =
-        theme.spotifyTrackArtist &&
-        theme.spotifyTrackArtist !== "Spotify Track" &&
-        theme.spotifyTrackArtist !== "Spotify Collection"
-          ? theme.spotifyTrackArtist
-          : "";
-      const q = `${theme.spotifyTrackTitle} ${artistPart}`.trim();
-      if (!q) return;
+    if (!theme?.spotifyMusicEnabled || !activeTrack) return;
+    if (activeRawAudioUrl) return;
+    if (attemptedResolveRef.current.has(activeTrack.id)) return;
+    attemptedResolveRef.current.add(activeTrack.id);
+    void resolveTrackPreview(activeTrack);
+  }, [theme?.spotifyMusicEnabled, activeTrack, activeRawAudioUrl, resolveTrackPreview]);
 
-      fetch(`/api/spotify/resolve?q=${encodeURIComponent(q)}`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (data?.results?.[0]?.previewUrl) {
-            setResolvedAudioUrl(data.results[0].previewUrl);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [
-    resolvedAudioUrl,
-    theme?.spotifyMusicEnabled,
-    theme?.spotifyTrackTitle,
-    theme?.spotifyTrackArtist,
-    theme?.spotifyTrackUrl,
-  ]);
+  // Lock body scroll & close album modal on Escape
+  useEffect(() => {
+    if (!albumOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAlbumOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [albumOpen]);
 
-  const hashMatch = resolvedAudioUrl?.match(/[#?]t=([0-9.]+)(?:,([0-9.]+))?/);
-  const trimStart = hashMatch ? parseFloat(hashMatch[1]) : 0;
-  const trimEnd = hashMatch && hashMatch[2] ? parseFloat(hashMatch[2]) : null;
-  const rawAudioUrl = resolvedAudioUrl ? resolvedAudioUrl.split("#")[0] : null;
-
-  // Audio event listeners
+  // Wire audio element events
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
     const handleLoadedMetadata = () => {
-      if (trimStart > 0) {
-        audio.currentTime = trimStart;
+      if (trimStart > 0 && audio.currentTime < trimStart) {
+        try {
+          audio.currentTime = trimStart;
+        } catch {}
       }
-      if (audio.duration && !isNaN(audio.duration)) {
-        setDuration(trimEnd ? Math.min(trimEnd, audio.duration) - trimStart : audio.duration);
+      if (pendingPlayRef.current) {
+        pendingPlayRef.current = false;
+        audio.play().catch(() => setIsPlaying(false));
       }
     };
 
     const handleTimeUpdate = () => {
-      setCurrentTime(audio.currentTime);
       if (trimEnd && audio.currentTime >= trimEnd) {
         audio.pause();
         audio.currentTime = trimStart;
         setIsPlaying(false);
       }
-      if (audio.duration && !isNaN(audio.duration)) {
-        setDuration(trimEnd ? Math.min(trimEnd, audio.duration) - trimStart : audio.duration);
+    };
+
+    const handleEnded = () => {
+      if (isAlbum && activeIndex < tracks.length - 1) {
+        pendingPlayRef.current = true;
+        setActiveIndex((prev) => prev + 1);
+      } else {
+        setIsPlaying(false);
+        try {
+          audio.currentTime = trimStart;
+        } catch {}
       }
     };
-    const handleEnded = () => {
-      setIsPlaying(false);
-      setCurrentTime(trimStart);
-    };
-    const handlePause = () => setIsPlaying(false);
+
     const handlePlay = () => setIsPlaying(true);
+    const handlePause = () => setIsPlaying(false);
+
     const handleError = () => {
       if (
-        refreshedPreviewRef.current ||
-        !theme?.spotifyTrackTitle ||
-        isDirectAudioUrl(theme?.spotifyTrackUrl) ||
-        rawAudioUrl?.startsWith("data:") ||
-        rawAudioUrl?.startsWith("/uploads/")
+        !activeTrack ||
+        isDirectAudioUrl(activeTrack.url) ||
+        activeRawAudioUrl?.startsWith("data:") ||
+        activeRawAudioUrl?.startsWith("/uploads/")
       ) {
+        setIsPlaying(false);
         return;
       }
-      refreshedPreviewRef.current = true;
-      const artistPart =
-        theme.spotifyTrackArtist &&
-        theme.spotifyTrackArtist !== "Spotify Track" &&
-        theme.spotifyTrackArtist !== "Spotify Collection"
-          ? theme.spotifyTrackArtist
-          : "";
-      const q = `${theme.spotifyTrackTitle} ${artistPart}`.trim();
-      if (!q) return;
-      fetch(`/api/spotify/resolve?q=${encodeURIComponent(q)}&limit=5`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          const freshUrl = data?.results?.find((r: any) => Boolean(r.previewUrl))?.previewUrl;
-          if (freshUrl) {
-            const suffix =
-              trimStart > 0 || trimEnd
-                ? `#t=${trimStart}${trimEnd ? `,${trimEnd}` : ""}`
-                : "";
-            setResolvedAudioUrl(`${freshUrl}${suffix}`);
+      if (!attemptedResolveRef.current.has(`${activeTrack.id}:retry`)) {
+        attemptedResolveRef.current.add(`${activeTrack.id}:retry`);
+        void resolveTrackPreview(activeTrack).then((fresh) => {
+          if (fresh && pendingPlayRef.current) {
+            pendingPlayRef.current = true;
           }
-        })
-        .catch(() => {});
+        });
+      }
     };
 
     audio.addEventListener("loadedmetadata", handleLoadedMetadata);
     audio.addEventListener("timeupdate", handleTimeUpdate);
     audio.addEventListener("ended", handleEnded);
-    audio.addEventListener("pause", handlePause);
     audio.addEventListener("play", handlePlay);
+    audio.addEventListener("pause", handlePause);
     audio.addEventListener("error", handleError);
 
-    if (theme?.spotifyMusicAutoplay) {
+    if (pendingPlayRef.current && activeRawAudioUrl) {
+      pendingPlayRef.current = false;
+      if (trimStart > 0) {
+        try {
+          audio.currentTime = trimStart;
+        } catch {}
+      }
+      audio.play().catch(() => {
+        pendingPlayRef.current = true;
+      });
+    } else if (theme?.spotifyMusicAutoplay && activeRawAudioUrl && !isPlaying) {
       audio.play().catch(() => {});
     }
 
@@ -198,534 +216,511 @@ export function SpotifyMusicPlayer({ theme }: SpotifyMusicPlayerProps) {
       audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
       audio.removeEventListener("timeupdate", handleTimeUpdate);
       audio.removeEventListener("ended", handleEnded);
-      audio.removeEventListener("pause", handlePause);
       audio.removeEventListener("play", handlePlay);
+      audio.removeEventListener("pause", handlePause);
       audio.removeEventListener("error", handleError);
     };
   }, [
     mounted,
-    resolvedAudioUrl,
-    rawAudioUrl,
+    activeRawAudioUrl,
     trimStart,
     trimEnd,
+    isAlbum,
+    activeIndex,
+    tracks.length,
+    activeTrack,
+    resolveTrackPreview,
     theme?.spotifyMusicAutoplay,
-    theme?.spotifyTrackTitle,
-    theme?.spotifyTrackArtist,
-    theme?.spotifyTrackUrl,
+    isPlaying,
   ]);
 
-  if (!mounted) return null;
+  const playOrToggleTrack = async (index: number) => {
+    const target = tracks[index];
+    if (!target) return;
 
-  const isEnabled = Boolean(theme?.spotifyMusicEnabled);
-  const trackUrl = theme?.spotifyTrackUrl;
-  const trackTitle = theme?.spotifyTrackTitle || "Spotify Music";
-  const trackArtist = theme?.spotifyTrackArtist || "Spotify";
-  const trackImage = theme?.spotifyTrackImage;
-
-  if (!isEnabled || isDismissed) {
-    return null;
-  }
-
-  if (!trackUrl && !trackTitle && !resolvedAudioUrl) {
-    return null;
-  }
-
-  const spotifyEmbedUrl = getSpotifyEmbedUrl(trackUrl);
-  const spotifyDirectUrl =
-    trackUrl ||
-    `https://open.spotify.com/search/${encodeURIComponent(`${trackTitle} ${trackArtist}`)}`;
-
-  const togglePlay = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
     const audio = audioRef.current;
 
-    if (!audio || !rawAudioUrl) {
-      if (spotifyEmbedUrl) {
-        setShowEmbedPlayer((prev) => !prev);
-        setIsExpanded(true);
+    // Toggling the already active track
+    if (index === activeIndex) {
+      if (audio && activeRawAudioUrl) {
+        if (isPlaying) {
+          audio.pause();
+          setIsPlaying(false);
+        } else {
+          if (trimStart > 0 && (audio.currentTime < trimStart || (trimEnd && audio.currentTime >= trimEnd))) {
+            audio.currentTime = trimStart;
+          }
+          audio.play().catch(() => setIsPlaying(false));
+        }
         return;
       }
-      window.open(spotifyDirectUrl, "_blank", "noopener,noreferrer");
+
+      // Resolve preview on demand if not yet ready
+      const fresh = await resolveTrackPreview(target);
+      if (fresh) {
+        pendingPlayRef.current = true;
+        return;
+      }
+
+      // Fallback to Spotify embed if track is a Spotify URL without preview
+      const embedUrl = getSpotifyEmbedUrl(target.url);
+      if (embedUrl) {
+        setFallbackEmbedTrack(target);
+        return;
+      }
       return;
     }
 
-    if (isPlaying) {
+    // Switching to another track in the album
+    setFallbackEmbedTrack(null);
+    if (audio) {
       audio.pause();
-    } else {
-      if (
-        trimStart > 0 &&
-        (audio.currentTime < trimStart || (trimEnd && audio.currentTime >= trimEnd))
-      ) {
-        audio.currentTime = trimStart;
+    }
+    const nextSrc = getTrackAudioSource(target);
+    pendingPlayRef.current = true;
+    setActiveIndex(index);
+
+    if (!nextSrc) {
+      const fresh = await resolveTrackPreview(target);
+      if (!fresh) {
+        pendingPlayRef.current = false;
+        const embedUrl = getSpotifyEmbedUrl(target.url);
+        if (embedUrl) {
+          setFallbackEmbedTrack(target);
+        }
       }
-      audio.play().catch((err) => {
-        console.warn("Audio playback interrupted:", err);
-      });
     }
   };
 
-  const toggleMute = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (audioRef.current) {
-      audioRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
-    }
-  };
-
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newTime = parseFloat(e.target.value);
-    if (audioRef.current) {
-      audioRef.current.currentTime = newTime;
-      setCurrentTime(newTime);
-    }
-  };
-
-  const formatTime = (secs: number) => {
-    const safe = Math.max(0, secs);
-    const m = Math.floor(safe / 60);
-    const s = Math.floor(safe % 60);
-    return `${m}:${s < 10 ? "0" : ""}${s}`;
-  };
-
-  const isCardLayout = theme.spotifyMusicLayout === "card";
-
-  // =========================================================================
-  // 1. IN-STREAM PROFILE CARD LAYOUT
-  // =========================================================================
-  if (isCardLayout) {
-    return (
-      <div className="w-full my-4 overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/90 p-4 text-white shadow-2xl backdrop-blur-2xl transition-all duration-300 hover:border-emerald-500/40 font-sans">
-        {rawAudioUrl && (
-          <audio
-            ref={audioRef}
-            src={rawAudioUrl}
-            preload="metadata"
-            muted={isMuted}
-          />
-        )}
-
-        <div className="flex flex-col sm:flex-row items-center gap-4">
-          {/* Artwork with play toggle */}
-          <div
-            onClick={togglePlay}
-            className="group relative h-20 w-20 shrink-0 cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 shadow-xl transition-transform active:scale-95"
-          >
-            {trackImage ? (
-              <Image
-                src={trackImage}
-                alt={trackTitle}
-                fill
-                className={cn(
-                  "object-cover transition-transform duration-700",
-                  isPlaying && "scale-105"
-                )}
-                unoptimized
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-tr from-emerald-600 to-teal-500">
-                <Music className="h-8 w-8 text-white" />
-              </div>
-            )}
-
-            <div
-              className={cn(
-                "absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-xs transition-opacity duration-200",
-                isPlaying ? "opacity-0 group-hover:opacity-100" : "opacity-100"
-              )}
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-zinc-950 shadow-lg">
-                {isPlaying ? (
-                  <Pause className="h-5 w-5 fill-current" />
-                ) : (
-                  <Play className="h-5 w-5 fill-current ml-0.5" />
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Track Details & Audio Scrubber */}
-          <div className="min-w-0 flex-1 w-full text-center sm:text-left">
-            <div className="flex items-center justify-center sm:justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">
-                <span
-                  className={cn(
-                    "flex h-2 w-2 rounded-full bg-emerald-400",
-                    isPlaying ? "animate-ping" : "animate-pulse"
-                  )}
-                />
-                <span>{isPlaying ? "Ijro etilmoqda" : "Profil Musiqasi"}</span>
-              </div>
-
-              <div className="hidden sm:flex items-end gap-0.5 h-3.5">
-                {[40, 90, 60, 100, 75, 45, 85].map((h, i) => (
-                  <span
-                    key={i}
-                    className={cn(
-                      "w-1 rounded-full bg-emerald-400 transition-all",
-                      isPlaying ? "animate-pulse" : "opacity-40"
-                    )}
-                    style={{
-                      height: isPlaying ? `${h}%` : "30%",
-                      animationDuration: `${400 + i * 120}ms`,
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <h4 className="truncate text-base font-extrabold text-white leading-tight mt-0.5">
-              {trackTitle}
-            </h4>
-            <p className="truncate text-xs font-medium text-zinc-400 mb-2">
-              {trackArtist}
-            </p>
-
-            {rawAudioUrl ? (
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] tabular-nums text-zinc-400">
-                  {formatTime(currentTime)}
-                </span>
-                <input
-                  type="range"
-                  min={trimStart}
-                  max={trimEnd || (duration > trimStart ? trimStart + duration : 30)}
-                  step="0.1"
-                  value={currentTime}
-                  onChange={handleSeek}
-                  className="h-1 flex-1 cursor-pointer appearance-none rounded-lg bg-white/20 accent-emerald-400 transition-all focus:outline-none"
-                />
-                <span className="text-[10px] tabular-nums text-zinc-400">
-                  {formatTime(duration)}
-                </span>
-              </div>
-            ) : (
-              <p className="text-[11px] text-zinc-400">
-                {spotifyEmbedUrl
-                  ? "Spotify pleyerda tinglash uchun ▶ tugmasini bosing"
-                  : "Spotify orqali tinglash"}
-              </p>
-            )}
-          </div>
-
-          {/* Action Controls */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={togglePlay}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 text-zinc-950 font-bold shadow-lg shadow-emerald-500/25 transition-all duration-200 hover:scale-105 hover:brightness-110 active:scale-95"
-              title={isPlaying ? "To'xtatish" : "Tinglash"}
-            >
-              {isPlaying ? (
-                <Pause className="h-5 w-5 fill-current" />
-              ) : (
-                <Play className="h-5 w-5 fill-current ml-0.5" />
-              )}
-            </button>
-
-            {rawAudioUrl && (
-              <button
-                type="button"
-                onClick={toggleMute}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
-                title={isMuted ? "Ovozni yoqish" : "Ovozni o'chirish"}
-              >
-                {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-              </button>
-            )}
-
-            {spotifyDirectUrl && !isDirectAudioUrl(spotifyDirectUrl) && (
-              <a
-                href={spotifyDirectUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
-                title="Spotify'da ochish"
-              >
-                <ExternalLink className="h-4 w-4" />
-              </a>
-            )}
-          </div>
-        </div>
-
-        {/* Embedded Spotify Player when no direct audio MP3 preview is available */}
-        {!rawAudioUrl && spotifyEmbedUrl && showEmbedPlayer && (
-          <div className="mt-3 pt-3 border-t border-white/10 animate-in fade-in">
-            <iframe
-              src={spotifyEmbedUrl}
-              width="100%"
-              height="152"
-              frameBorder="0"
-              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              loading="lazy"
-              className="w-full rounded-xl"
-              title={trackTitle}
-            />
-          </div>
-        )}
-      </div>
-    );
+  if (!mounted || !theme?.spotifyMusicEnabled || tracks.length === 0 || !activeTrack) {
+    return null;
   }
 
-  // =========================================================================
-  // 2. FLOATING BOTTOM GLASS PILL LAYOUT
-  // =========================================================================
-  return (
-    <aside
-      aria-label="Spotify music player"
-      className={cn(
-        "fixed bottom-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] right-4 z-40 max-w-[calc(100vw-2rem)] transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none font-sans antialiased",
-        isExpanded ? "w-[340px]" : "w-auto"
-      )}
-    >
-      {rawAudioUrl && (
-        <audio
-          ref={audioRef}
-          src={rawAudioUrl}
-          preload="metadata"
-          muted={isMuted}
-        />
-      )}
+  const layoutMode = theme?.spotifyMusicLayout === "card" ? "card" : "floating";
+  const firstTrack = tracks[0];
+  const displayCover = firstTrack?.image || null;
 
-      <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/95 text-white shadow-[0_20px_50px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(255,255,255,0.14)] backdrop-blur-2xl">
-        {/* EXPANDED VIEW */}
-        {isExpanded ? (
-          <div className="p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
-                <Music className="h-3.5 w-3.5" />
-                <span>Profil Soundtrack</span>
+  // Album Tracklist Modal (rendered via portal when visitor clicks the Album sleeve)
+  const albumModal =
+    albumOpen &&
+    isAlbum &&
+    createPortal(
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={albumTitle}
+        onClick={() => setAlbumOpen(false)}
+        className="fixed inset-0 z-[90] flex items-end justify-center bg-black/75 p-3 backdrop-blur-md animate-in fade-in duration-200 sm:items-center sm:p-6"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="relative flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-[2rem] border border-white/12 bg-[#0c0c0f] text-white shadow-[0_30px_90px_-20px_rgba(0,0,0,0.95)] animate-in slide-in-from-bottom-4 duration-200"
+        >
+          {/* Album Header: Cover + Active Vinyl Disc */}
+          <div className="relative flex items-center gap-4 border-b border-white/10 bg-gradient-to-b from-white/[0.06] to-transparent p-5 pr-14">
+            <button
+              type="button"
+              onClick={() => void playOrToggleTrack(activeIndex)}
+              aria-label={isPlaying ? "Pause active track" : "Play active track"}
+              className="group relative flex shrink-0 items-center pr-6 focus:outline-none"
+            >
+              {/* Album Sleeve */}
+              <div className="relative z-10 h-16 w-16 overflow-hidden rounded-xl border border-white/15 bg-[#121216] shadow-xl">
+                {activeTrack.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={activeTrack.image}
+                    alt={activeTrack.title}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-[#09090b]">
+                    <Disc3 className="h-6 w-6 text-white/30" />
+                  </div>
+                )}
               </div>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setIsExpanded(false)}
-                  className="rounded-lg p-1 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
-                  title="Kichraytirish"
-                >
-                  <ChevronDown className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsDismissed(true)}
-                  className="rounded-lg p-1 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
-                  title="Yopish"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+              {/* Peeking Spinning Vinyl */}
+              <div
+                className={cn(
+                  "absolute left-8 top-1/2 -translate-y-1/2 transition-transform duration-500 ease-out",
+                  isPlaying ? "translate-x-2" : "translate-x-0 group-hover:translate-x-1"
+                )}
+              >
+                <VinylDisc
+                  image={activeTrack.image}
+                  alt={activeTrack.title}
+                  isPlaying={isPlaying}
+                  className="h-14 w-14"
+                  holeSize="xs"
+                />
               </div>
+            </button>
+
+            <div className="min-w-0 flex-1 pl-2">
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/50">
+                Album · {tracks.length} tracks
+              </p>
+              <h3 className="mt-0.5 truncate font-heading text-base font-black tracking-tight text-white">
+                {albumTitle}
+              </h3>
+              <p className="truncate text-xs font-medium text-white/65">
+                {activeTrack.title} — {activeTrack.artist}
+              </p>
             </div>
 
-            {!rawAudioUrl && spotifyEmbedUrl ? (
+            <button
+              type="button"
+              onClick={() => setAlbumOpen(false)}
+              aria-label="Close album"
+              className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Optional Spotify Embed Fallback if a track has no preview URL */}
+          {fallbackEmbedTrack && getSpotifyEmbedUrl(fallbackEmbedTrack.url) && (
+            <div className="border-b border-white/10 p-4">
               <iframe
-                src={spotifyEmbedUrl}
+                src={getSpotifyEmbedUrl(fallbackEmbedTrack.url)!}
                 width="100%"
-                height="152"
+                height="80"
                 frameBorder="0"
                 allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                 loading="lazy"
                 className="w-full rounded-xl"
-                title={trackTitle}
+                title={fallbackEmbedTrack.title}
               />
-            ) : (
-              <>
-                <div
-                  onClick={togglePlay}
-                  className="group relative mx-auto mb-3 h-32 w-32 cursor-pointer overflow-hidden rounded-2xl border border-white/10 shadow-2xl"
+            </div>
+          )}
+
+          {/* Individual Tracklist — Every Track Has Its Own Vinyl Disc */}
+          <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3.5 scrollbar-none">
+            {tracks.map((track, idx) => {
+              const isRowActive = idx === activeIndex;
+              const isRowPlaying = isRowActive && isPlaying;
+
+              return (
+                <button
+                  key={track.id}
+                  type="button"
+                  onClick={() => void playOrToggleTrack(idx)}
+                  className={cn(
+                    "group flex w-full items-center gap-3.5 rounded-2xl p-2.5 text-left transition-all duration-200 active:scale-[0.99]",
+                    isRowActive
+                      ? "bg-white/[0.11] ring-1 ring-white/20"
+                      : "hover:bg-white/[0.06]"
+                  )}
                 >
-                  {trackImage ? (
-                    <Image
-                      src={trackImage}
-                      alt={trackTitle}
-                      fill
+                  <span className="w-5 shrink-0 text-center font-mono text-[11px] font-bold text-white/40">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+
+                  {/* Individual Vinyl Disc per track */}
+                  <VinylDisc
+                    image={track.image}
+                    alt={track.title}
+                    isPlaying={isRowPlaying}
+                    className="h-12 w-12"
+                    holeSize="xs"
+                  />
+
+                  <div className="min-w-0 flex-1">
+                    <p
                       className={cn(
-                        "object-cover transition-transform duration-700",
-                        isPlaying && "scale-105"
+                        "truncate text-sm font-bold leading-snug",
+                        isRowActive ? "text-white" : "text-white/85"
                       )}
-                      unoptimized
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-tr from-emerald-600 to-teal-500">
-                      <Music className="h-10 w-10 text-white" />
-                    </div>
-                  )}
-
-                  <div
-                    className={cn(
-                      "absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-xs transition-opacity duration-200",
-                      isPlaying ? "opacity-0 group-hover:opacity-100" : "opacity-100"
-                    )}
-                  >
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-zinc-950 shadow-xl">
-                      {isPlaying ? (
-                        <Pause className="h-6 w-6 fill-current" />
-                      ) : (
-                        <Play className="h-6 w-6 fill-current ml-0.5" />
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-center mb-2">
-                  <h4 className="truncate text-sm font-extrabold text-white leading-tight">
-                    {trackTitle}
-                  </h4>
-                  <p className="truncate text-xs text-zinc-400">{trackArtist}</p>
-                </div>
-
-                <div className="mb-3 px-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[10px] tabular-nums text-zinc-400">
-                      {formatTime(currentTime)}
-                    </span>
-                    <input
-                      type="range"
-                      min={trimStart}
-                      max={trimEnd || (duration > trimStart ? trimStart + duration : 30)}
-                      step="0.1"
-                      value={currentTime}
-                      onChange={handleSeek}
-                      className="h-1 flex-1 cursor-pointer appearance-none rounded-lg bg-white/20 accent-emerald-400 focus:outline-none"
-                    />
-                    <span className="text-[10px] tabular-nums text-zinc-400">
-                      {formatTime(duration)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={toggleMute}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-300 transition-colors hover:bg-white/15"
-                    title={isMuted ? "Ovozni yoqish" : "Ovozni o'chirish"}
-                  >
-                    {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={togglePlay}
-                    className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 text-zinc-950 font-bold shadow-lg shadow-emerald-500/30 transition-all hover:scale-105 active:scale-95"
-                    title={isPlaying ? "To'xtatish" : "Tinglash"}
-                  >
-                    {isPlaying ? (
-                      <Pause className="h-6 w-6 fill-current" />
-                    ) : (
-                      <Play className="h-6 w-6 fill-current ml-0.5" />
-                    )}
-                  </button>
-
-                  {spotifyDirectUrl && !isDirectAudioUrl(spotifyDirectUrl) && (
-                    <a
-                      href={spotifyDirectUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-300 transition-colors hover:bg-white/15 hover:text-white"
-                      title="Spotify'da ochish"
                     >
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
+                      {track.title}
+                    </p>
+                    <p className="truncate text-xs font-medium text-white/50">
+                      {track.artist}
+                    </p>
+                  </div>
+
+                  {/* Subtle active spinning pulse indicator (no cluttered buttons) */}
+                  {isRowPlaying && (
+                    <span
+                      aria-hidden="true"
+                      className="mr-1.5 flex items-end gap-0.5 h-3 shrink-0"
+                    >
+                      <span
+                        className="w-0.5 h-full rounded-full bg-white animate-pulse"
+                        style={{ animationDuration: "500ms" }}
+                      />
+                      <span
+                        className="w-0.5 h-2/3 rounded-full bg-white/80 animate-pulse"
+                        style={{ animationDuration: "700ms" }}
+                      />
+                      <span
+                        className="w-0.5 h-4/5 rounded-full bg-white animate-pulse"
+                        style={{ animationDuration: "420ms" }}
+                      />
+                    </span>
                   )}
-                </div>
-              </>
-            )}
+                </button>
+              );
+            })}
           </div>
-        ) : (
-          /* COLLAPSED MINI FLOATING PILL */
-          <div className="flex items-center gap-3 p-2 pr-3">
-            <button
-              type="button"
-              onClick={togglePlay}
-              className="group relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-zinc-900 shadow-md transition-transform active:scale-95"
-              title={isPlaying ? "Musiqani to'xtatish" : "Musiqani tinglash"}
-            >
-              {trackImage ? (
-                <Image
-                  src={trackImage}
-                  alt={trackTitle}
-                  fill
-                  className={cn("object-cover", isPlaying && "animate-spin-slow")}
-                  unoptimized
+        </div>
+      </div>,
+      document.body
+    );
+
+  // =========================================================================
+  // LAYOUT 1: EMBEDDED CARD MODE (Centered on Bio Page)
+  // =========================================================================
+  if (layoutMode === "card") {
+    return (
+      <>
+        <audio ref={audioRef} src={activeRawAudioUrl || undefined} preload="metadata" />
+
+        <div className="my-5 flex w-full flex-col items-center">
+          {!isAlbum ? (
+            /* SINGLE TRACK — Minimalist Vinyl Disc ("Tarelka") Frame (Image 1 aesthetic) */
+            <div className="flex flex-col items-center">
+              <button
+                type="button"
+                onClick={() => void playOrToggleTrack(0)}
+                aria-label={
+                  isPlaying
+                    ? `Pause ${activeTrack.title}`
+                    : `Play ${activeTrack.title}`
+                }
+                className="group relative flex h-44 w-44 cursor-pointer items-center justify-center rounded-[1.5rem] border border-white/12 bg-[#0a0a0c] p-2.5 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] transition-transform duration-300 hover:scale-[1.02] active:scale-[0.97] focus:outline-none sm:h-48 sm:w-48"
+              >
+                {/* Soft ambient halo when spinning */}
+                <div
+                  aria-hidden="true"
+                  className={cn(
+                    "pointer-events-none absolute -inset-2 -z-10 rounded-[2rem] bg-white/10 blur-2xl transition-opacity duration-500",
+                    isPlaying ? "opacity-70" : "opacity-0"
+                  )}
                 />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-tr from-emerald-600 to-teal-500">
-                  <Music className="h-4 w-4 text-white" />
+                <VinylDisc
+                  image={activeTrack.image}
+                  alt={activeTrack.title}
+                  isPlaying={isPlaying}
+                  className="h-full w-full"
+                  holeSize="md"
+                />
+              </button>
+
+              {/* Subtle minimal caption (zero extra controls) */}
+              <div className="mt-2.5 max-w-[220px] text-center">
+                <p className="truncate text-xs font-bold tracking-tight opacity-90">
+                  {activeTrack.title}
+                </p>
+                {activeTrack.artist && activeTrack.artist !== "Audio" && (
+                  <p className="truncate text-[10.5px] font-medium opacity-60">
+                    {activeTrack.artist}
+                  </p>
+                )}
+              </div>
+
+              {fallbackEmbedTrack && getSpotifyEmbedUrl(fallbackEmbedTrack.url) && (
+                <div className="mt-3 w-full max-w-xs">
+                  <iframe
+                    src={getSpotifyEmbedUrl(fallbackEmbedTrack.url)!}
+                    width="100%"
+                    height="80"
+                    frameBorder="0"
+                    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                    loading="lazy"
+                    className="w-full rounded-2xl"
+                    title={fallbackEmbedTrack.title}
+                  />
                 </div>
               )}
-
-              <div
-                className={cn(
-                  "absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-xs transition-opacity duration-200",
-                  isPlaying ? "opacity-0 group-hover:opacity-100" : "opacity-100"
-                )}
+            </div>
+          ) : (
+            /* ALBUM MODE — Square Album Sleeve + Peeking Vinyl Disc (Image 2 aesthetic) */
+            <div className="flex flex-col items-center">
+              <button
+                type="button"
+                onClick={() => setAlbumOpen(true)}
+                aria-label={`Open album ${albumTitle} (${tracks.length} tracks)`}
+                className="group relative flex cursor-pointer items-center pr-14 transition-transform duration-300 hover:scale-[1.02] active:scale-[0.98] focus:outline-none sm:pr-16"
               >
-                {isPlaying ? (
-                  <Pause className="h-5 w-5 fill-white text-white" />
-                ) : (
-                  <Play className="h-5 w-5 fill-white text-white ml-0.5" />
-                )}
-              </div>
-            </button>
-
-            <div
-              onClick={() => setIsExpanded(true)}
-              className="min-w-0 cursor-pointer text-left transition-opacity hover:opacity-90"
-            >
-              <div className="flex items-center gap-1.5">
-                <span
+                {/* Peeking Vinyl Disc behind right edge of sleeve */}
+                <div
                   className={cn(
-                    "flex h-1.5 w-1.5 rounded-full bg-emerald-400",
-                    isPlaying ? "animate-ping" : "animate-pulse"
+                    "absolute right-0 top-1/2 -translate-y-1/2 transition-transform duration-500 ease-out",
+                    isPlaying
+                      ? "translate-x-2"
+                      : "translate-x-0 group-hover:translate-x-2"
                   )}
-                />
-                <span className="truncate text-xs font-bold leading-tight text-white max-w-[130px] sm:max-w-[170px]">
-                  {trackTitle}
-                </span>
+                >
+                  <VinylDisc
+                    image={isPlaying ? activeTrack.image : displayCover}
+                    alt={activeTrack.title}
+                    isPlaying={isPlaying}
+                    className="h-36 w-36 sm:h-40 sm:w-40"
+                    holeSize="md"
+                  />
+                </div>
 
-                {isPlaying && (
-                  <span className="flex items-end gap-0.5 h-2.5 ml-0.5">
-                    <span className="w-0.5 h-full bg-emerald-400 animate-pulse" style={{ animationDuration: "500ms" }} />
-                    <span className="w-0.5 h-2/3 bg-emerald-400 animate-pulse" style={{ animationDuration: "700ms" }} />
-                    <span className="w-0.5 h-4/5 bg-emerald-400 animate-pulse" style={{ animationDuration: "400ms" }} />
+                {/* Front Square Album Cover Sleeve */}
+                <div className="relative z-10 h-40 w-40 overflow-hidden rounded-2xl border border-white/15 bg-[#0a0a0c] shadow-[0_24px_55px_-14px_rgba(0,0,0,0.9)] sm:h-44 sm:w-44">
+                  {displayCover ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={displayCover}
+                      alt={albumTitle}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#18181c] via-[#0d0d10] to-[#050507] p-4 text-center">
+                      <Disc3 className="h-10 w-10 text-white/30" />
+                      <span className="mt-2 line-clamp-2 text-xs font-bold text-white/75">
+                        {albumTitle}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Subtle sleeve spine shadow + track count pill */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-0 w-3 bg-gradient-to-l from-black/45 to-transparent"
+                  />
+                  <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white backdrop-blur-md">
+                    {tracks.length} tracks
                   </span>
-                )}
+                </div>
+              </button>
+
+              <div className="mt-2.5 max-w-[240px] text-center">
+                <p className="truncate text-xs font-bold tracking-tight opacity-90">
+                  {albumTitle}
+                </p>
+                <p className="truncate text-[10.5px] font-medium opacity-60">
+                  {isPlaying ? activeTrack.title : firstTrack.artist}
+                </p>
               </div>
-              <p className="truncate text-[10px] text-zinc-400 max-w-[130px] sm:max-w-[170px]">
-                {trackArtist}
-              </p>
             </div>
+          )}
+        </div>
 
-            <div className="flex items-center gap-1 pl-1">
-              <button
-                type="button"
-                onClick={togglePlay}
-                className={cn(
-                  "flex h-11 w-11 items-center justify-center rounded-full font-bold shadow-md transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:transition-none",
-                  isPlaying
-                    ? "bg-zinc-800 text-emerald-400 border border-emerald-500/40"
-                    : "bg-gradient-to-r from-emerald-500 to-teal-400 text-zinc-950 shadow-emerald-500/25"
-                )}
-                title={isPlaying ? "To'xtatish" : "Tinglash"}
-              >
-                {isPlaying ? (
-                  <Pause className="h-4 w-4 fill-current" />
-                ) : (
-                  <Play className="h-4 w-4 fill-current ml-0.5" />
-                )}
-              </button>
+        {albumModal}
+      </>
+    );
+  }
 
-              <button
-                type="button"
-                onClick={() => setIsDismissed(true)}
-                className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-400 transition-colors duration-150 hover:bg-white/10 hover:text-white active:scale-[0.97] motion-reduce:transition-none"
-                title="Yopish"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+  // =========================================================================
+  // LAYOUT 2: FLOATING MODE (Minimalist Bottom-Right Vinyl Disc / Album Sleeve)
+  // =========================================================================
+  return (
+    <>
+      <audio ref={audioRef} src={activeRawAudioUrl || undefined} preload="metadata" />
+
+      <aside
+        aria-label="Profile Vinyl Player"
+        className="fixed bottom-4 right-4 z-50 sm:bottom-6 sm:right-6"
+      >
+        {!isAlbum ? (
+          /* SINGLE TRACK FLOATING — Pure Spinning Vinyl Disc ("Tarelka") Only! */
+          <div className="relative flex flex-col items-end gap-2">
+            {fallbackEmbedTrack && getSpotifyEmbedUrl(fallbackEmbedTrack.url) && (
+              <div className="w-[270px] overflow-hidden rounded-2xl border border-white/15 bg-[#0a0a0c]/95 p-2 shadow-2xl backdrop-blur-xl">
+                <div className="mb-1 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setFallbackEmbedTrack(null)}
+                    className="rounded-full p-1 text-white/60 hover:bg-white/10 hover:text-white"
+                    aria-label="Close"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <iframe
+                  src={getSpotifyEmbedUrl(fallbackEmbedTrack.url)!}
+                  width="100%"
+                  height="80"
+                  frameBorder="0"
+                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                  loading="lazy"
+                  className="w-full rounded-xl"
+                  title={fallbackEmbedTrack.title}
+                />
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void playOrToggleTrack(0)}
+              aria-label={
+                isPlaying
+                  ? `Pause ${activeTrack.title}`
+                  : `Play ${activeTrack.title}`
+              }
+              title={activeTrack.title}
+              className="group relative flex h-[68px] w-[68px] cursor-pointer items-center justify-center rounded-full p-0 transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none sm:h-[76px] sm:w-[76px]"
+            >
+              {isPlaying && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-1.5 rounded-full border border-white/30 animate-ping opacity-40"
+                  style={{ animationDuration: "2.4s" }}
+                />
+              )}
+              <VinylDisc
+                image={activeTrack.image}
+                alt={activeTrack.title}
+                isPlaying={isPlaying}
+                className="h-full w-full"
+                holeSize="sm"
+              />
+            </button>
           </div>
+        ) : (
+          /* ALBUM MODE FLOATING — Mini Album Sleeve + Peeking Vinyl Disc (Tap -> Opens Tracklist) */
+          <button
+            type="button"
+            onClick={() => setAlbumOpen(true)}
+            aria-label={`Open album ${albumTitle} (${tracks.length} tracks)`}
+            title={`${albumTitle} (${tracks.length} tracks)`}
+            className="group relative flex cursor-pointer items-center pr-7 transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none sm:pr-8"
+          >
+            {/* Peeking Vinyl */}
+            <div
+              className={cn(
+                "absolute right-0 top-1/2 -translate-y-1/2 transition-transform duration-500",
+                isPlaying ? "translate-x-1" : "translate-x-0 group-hover:translate-x-1"
+              )}
+            >
+              <VinylDisc
+                image={isPlaying ? activeTrack.image : displayCover}
+                alt={activeTrack.title}
+                isPlaying={isPlaying}
+                className="h-14 w-14 sm:h-16 sm:w-16"
+                holeSize="xs"
+              />
+            </div>
+
+            {/* Front Mini Album Sleeve */}
+            <div className="relative z-10 h-16 w-16 overflow-hidden rounded-xl border border-white/20 bg-[#0a0a0c] shadow-[0_14px_34px_-8px_rgba(0,0,0,0.9)] sm:h-[72px] sm:w-[72px]">
+              {displayCover ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={displayCover}
+                  alt={albumTitle}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-[#09090b]">
+                  <Disc3 className="h-6 w-6 text-white/40" />
+                </div>
+              )}
+              <span className="absolute bottom-1 left-1 rounded-full bg-black/80 px-1.5 py-px text-[9px] font-black text-white">
+                {tracks.length}
+              </span>
+            </div>
+          </button>
         )}
-      </div>
-    </aside>
+      </aside>
+
+      {albumModal}
+    </>
   );
 }

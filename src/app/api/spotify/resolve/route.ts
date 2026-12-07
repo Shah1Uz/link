@@ -82,6 +82,100 @@ async function searchDeezerTracks(
   }
 }
 
+async function searchAlbumTracks(albumQuery: string, fallbackArtwork?: string | null): Promise<ResolvedTrackItem[]> {
+  const cleanQ = albumQuery.replace(/[\(\[].*?[\)\]]/g, "").trim();
+  if (!cleanQ) return [];
+
+  // 1) Try iTunes Album search -> lookup songs
+  try {
+    const searchRes = await fetch(
+      `https://itunes.apple.com/search?term=${encodeURIComponent(cleanQ)}&entity=album&limit=3`,
+      { cache: "no-store" }
+    );
+    if (searchRes.ok) {
+      const searchData = await searchRes.json();
+      const firstAlbum = searchData?.results?.[0];
+      if (firstAlbum?.collectionId) {
+        const lookupRes = await fetch(
+          `https://itunes.apple.com/lookup?id=${firstAlbum.collectionId}&entity=song&limit=20`,
+          { cache: "no-store" }
+        );
+        if (lookupRes.ok) {
+          const lookupData = await lookupRes.json();
+          const songs = (lookupData?.results || []).filter(
+            (r: any) => r.wrapperType === "track" && r.trackName
+          );
+          if (songs.length > 0) {
+            return songs.slice(0, 20).map((item: any, idx: number) => ({
+              id: `itunes_alb_${item.trackId || idx}`,
+              title: item.trackName || `Track ${idx + 1}`,
+              artist: item.artistName || firstAlbum.artistName || "Artist",
+              artwork:
+                (item.artworkUrl100 || firstAlbum.artworkUrl100 || "").replace(
+                  "100x100bb.jpg",
+                  "400x400bb.jpg"
+                ) ||
+                fallbackArtwork ||
+                "",
+              previewUrl: item.previewUrl || null,
+              spotifySearchUrl: `https://open.spotify.com/search/${encodeURIComponent(
+                `${item.trackName} ${item.artistName || ""}`
+              )}`,
+              source: "itunes" as const,
+            }));
+          }
+        }
+      }
+    }
+  } catch {
+    // Fall through to Deezer
+  }
+
+  // 2) Fallback to Deezer album search -> album tracks
+  try {
+    const dzSearch = await fetch(
+      `https://api.deezer.com/search/album?q=${encodeURIComponent(cleanQ)}&limit=3`,
+      { cache: "no-store" }
+    );
+    if (dzSearch.ok) {
+      const dzData = await dzSearch.json();
+      const firstAlbum = dzData?.data?.[0];
+      if (firstAlbum?.id) {
+        const tracksRes = await fetch(
+          `https://api.deezer.com/album/${firstAlbum.id}/tracks?limit=20`,
+          { cache: "no-store" }
+        );
+        if (tracksRes.ok) {
+          const tracksData = await tracksRes.json();
+          const songs = tracksData?.data || [];
+          if (songs.length > 0) {
+            const cover =
+              firstAlbum.cover_big ||
+              firstAlbum.cover_medium ||
+              fallbackArtwork ||
+              "";
+            return songs.slice(0, 20).map((item: any, idx: number) => ({
+              id: `deezer_alb_${item.id || idx}`,
+              title: item.title_short || item.title || `Track ${idx + 1}`,
+              artist: item.artist?.name || firstAlbum.artist?.name || "Artist",
+              artwork: cover,
+              previewUrl: item.preview || null,
+              spotifySearchUrl: `https://open.spotify.com/search/${encodeURIComponent(
+                `${item.title_short || item.title} ${item.artist?.name || ""}`
+              )}`,
+              source: "deezer" as const,
+            }));
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore fallback failure
+  }
+
+  return [];
+}
+
 export async function POST(request: NextRequest) {
   try {
     const user = await getAuthenticatedUser();
@@ -127,17 +221,26 @@ export async function POST(request: NextRequest) {
       data.iframe_url ||
       (itemId ? `https://open.spotify.com/embed/${itemType}/${itemId}?utm_source=generator&theme=0` : null);
 
-    // Attempt to resolve direct playable audio preview via iTunes first, then Deezer
+    // Attempt to resolve direct playable audio preview (and album tracks if album/playlist URL)
     let previewUrl: string | null = null;
+    let albumTracks: ResolvedTrackItem[] = [];
     if (data.title) {
-      const searchTitle = data.title.replace(/[\(\[].*?[\)\]]/g, "").trim();
-      const itunesMatches = await searchItunesTracks(searchTitle, 1, 0);
-      if (itunesMatches[0]?.previewUrl) {
-        previewUrl = itunesMatches[0].previewUrl;
-      } else {
-        const deezerMatches = await searchDeezerTracks(searchTitle, 1, 0);
-        if (deezerMatches.items[0]?.previewUrl) {
-          previewUrl = deezerMatches.items[0].previewUrl;
+      if (itemType === "album") {
+        albumTracks = await searchAlbumTracks(data.title, data.thumbnail_url || null);
+        if (albumTracks[0]?.previewUrl) {
+          previewUrl = albumTracks[0].previewUrl;
+        }
+      }
+      if (!previewUrl) {
+        const searchTitle = data.title.replace(/[\(\[].*?[\)\]]/g, "").trim();
+        const itunesMatches = await searchItunesTracks(searchTitle, 1, 0);
+        if (itunesMatches[0]?.previewUrl) {
+          previewUrl = itunesMatches[0].previewUrl;
+        } else {
+          const deezerMatches = await searchDeezerTracks(searchTitle, 1, 0);
+          if (deezerMatches.items[0]?.previewUrl) {
+            previewUrl = deezerMatches.items[0].previewUrl;
+          }
         }
       }
     }
@@ -150,6 +253,7 @@ export async function POST(request: NextRequest) {
       previewUrl,
       trackUrl: cleanUrl,
       type: itemType,
+      tracks: albumTracks,
       width: data.width,
       height: data.height,
     });

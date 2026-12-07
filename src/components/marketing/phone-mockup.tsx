@@ -6,10 +6,11 @@ import {
   Wifi,
   BatteryMedium,
   Music,
-  Play,
   Lock,
 } from "lucide-react";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
+import { VinylDisc } from "@/components/shared/vinyl-disc";
+import { parseMusicTracks } from "@/lib/music-playlist";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { YouTubeEmbed } from "@/components/shared/youtube-embed";
 import { InstagramEmbed } from "@/components/shared/instagram-embed";
@@ -75,6 +76,8 @@ interface PhoneMockupProps {
     spotifyTrackImage?: string | null;
     spotifyTrackUrl?: string | null;
     spotifyTrackPreview?: string | null;
+    spotifyAlbumTitle?: string | null;
+    spotifyPlaylistJson?: string | null;
     spotifyMusicLayout?: string | null;
   };
   links?: Array<{
@@ -722,36 +725,62 @@ export function PhoneMockup({
               )}
             </div>
 
-            {/* Spotify Card Music Player Preview */}
+            {/* Vinyl Disc / Album Sleeve Preview (Card Mode) */}
             {theme.spotifyMusicEnabled &&
               theme.spotifyMusicLayout === "card" &&
-              (theme.spotifyTrackTitle || theme.spotifyTrackUrl || theme.spotifyTrackPreview) && (
-                <div className="mt-4 flex items-center gap-2.5 rounded-2xl border border-white/15 bg-zinc-950/85 p-2.5 text-left text-white shadow-lg backdrop-blur-md">
-                  <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-600/30">
-                    {theme.spotifyTrackImage ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={theme.spotifyTrackImage}
-                        alt={theme.spotifyTrackTitle || "Music"}
-                        className="h-full w-full object-cover"
-                      />
+              (() => {
+                const tracks = parseMusicTracks(theme);
+                if (tracks.length === 0) return null;
+                const first = tracks[0];
+                const isAlbum = tracks.length > 1;
+                return (
+                  <div className="mt-4 flex flex-col items-center">
+                    {!isAlbum ? (
+                      <div className="flex h-28 w-28 items-center justify-center rounded-2xl border border-white/15 bg-[#0a0a0c] p-1.5 shadow-xl">
+                        <VinylDisc
+                          image={first.image}
+                          alt={first.title}
+                          isPlaying={true}
+                          className="h-full w-full"
+                          holeSize="sm"
+                        />
+                      </div>
                     ) : (
-                      <Music className="h-4 w-4 text-emerald-400" />
+                      <div className="relative flex items-center pr-10">
+                        <div className="absolute right-0 top-1/2 -translate-y-1/2">
+                          <VinylDisc
+                            image={first.image}
+                            alt={first.title}
+                            isPlaying={true}
+                            className="h-24 w-24"
+                            holeSize="sm"
+                          />
+                        </div>
+                        <div className="relative z-10 h-28 w-28 overflow-hidden rounded-xl border border-white/15 bg-[#0a0a0c] shadow-xl">
+                          {first.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={first.image}
+                              alt={theme.spotifyAlbumTitle || first.title}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-[#09090b]">
+                              <Music className="h-6 w-6 text-white/30" />
+                            </div>
+                          )}
+                          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/80 px-2 py-px text-[8px] font-black text-white">
+                            {tracks.length} tracks
+                          </span>
+                        </div>
+                      </div>
                     )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[11px] font-bold leading-tight text-white">
-                      {theme.spotifyTrackTitle || "Profil Musiqasi"}
-                    </p>
-                    <p className="truncate text-[9.5px] text-zinc-400">
-                      {theme.spotifyTrackArtist || "Spotify / Audio"}
+                    <p className="mt-1.5 max-w-[180px] truncate text-[10px] font-bold text-white/90">
+                      {isAlbum ? theme.spotifyAlbumTitle || first.title : first.title}
                     </p>
                   </div>
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-zinc-950">
-                    <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
-                  </span>
-                </div>
-              )}
+                );
+              })()}
 
             {/* Links Section */}
             <div className="mt-5 flex flex-1 flex-col gap-2.5">
@@ -935,36 +964,57 @@ export function PhoneMockup({
               </div>
             )}
 
-            {/* Floating Music Pill Preview */}
+            {/* Floating Vinyl Disc / Album Preview */}
             {theme.spotifyMusicEnabled &&
               theme.spotifyMusicLayout !== "card" &&
-              (theme.spotifyTrackTitle || theme.spotifyTrackUrl || theme.spotifyTrackPreview) && (
-                <div className="sticky bottom-2 z-20 mt-3 flex items-center gap-2 rounded-2xl border border-white/15 bg-zinc-950/90 p-2 text-left text-white shadow-xl backdrop-blur-xl">
-                  <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-emerald-600/30">
-                    {theme.spotifyTrackImage ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={theme.spotifyTrackImage}
-                        alt={theme.spotifyTrackTitle || "Music"}
-                        className="h-full w-full object-cover"
+              (() => {
+                const tracks = parseMusicTracks(theme);
+                if (tracks.length === 0) return null;
+                const first = tracks[0];
+                const isAlbum = tracks.length > 1;
+                return (
+                  <div className="sticky bottom-2 z-20 mt-3 flex justify-end">
+                    {!isAlbum ? (
+                      <VinylDisc
+                        image={first.image}
+                        alt={first.title}
+                        isPlaying={true}
+                        className="h-12 w-12"
+                        holeSize="xs"
                       />
                     ) : (
-                      <Music className="h-3.5 w-3.5 text-emerald-400" />
+                      <div className="relative flex items-center pr-5">
+                        <div className="absolute right-0 top-1/2 -translate-y-1/2">
+                          <VinylDisc
+                            image={first.image}
+                            alt={first.title}
+                            isPlaying={true}
+                            className="h-10 w-10"
+                            holeSize="xs"
+                          />
+                        </div>
+                        <div className="relative z-10 h-12 w-12 overflow-hidden rounded-lg border border-white/20 bg-[#0a0a0c] shadow-lg">
+                          {first.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={first.image}
+                              alt={first.title}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-[#09090b]">
+                              <Music className="h-4 w-4 text-white/40" />
+                            </div>
+                          )}
+                          <span className="absolute bottom-0.5 left-0.5 rounded-full bg-black/80 px-1 text-[7px] font-black text-white">
+                            {tracks.length}
+                          </span>
+                        </div>
+                      </div>
                     )}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[10px] font-bold leading-tight text-white">
-                      {theme.spotifyTrackTitle || "Profil Musiqasi"}
-                    </p>
-                    <p className="truncate text-[8.5px] text-zinc-400">
-                      {theme.spotifyTrackArtist || "Spotify / Audio"}
-                    </p>
-                  </div>
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-zinc-950">
-                    <Play className="h-3 w-3 fill-current ml-0.5" />
-                  </span>
-                </div>
-              )}
+                );
+              })()}
           </div>
         </div>
       </div>

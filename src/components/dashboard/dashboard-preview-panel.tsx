@@ -81,6 +81,8 @@ export function DashboardPreviewPanel() {
       spotifyTrackImage: theme.spotifyTrackImage || null,
       spotifyTrackUrl: theme.spotifyTrackUrl || null,
       spotifyTrackPreview: theme.spotifyTrackPreview || null,
+      spotifyAlbumTitle: theme.spotifyAlbumTitle || null,
+      spotifyPlaylistJson: theme.spotifyPlaylistJson || null,
       spotifyMusicLayout: theme.spotifyMusicLayout || "floating",
     }
     : undefined;

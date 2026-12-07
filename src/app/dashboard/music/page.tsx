@@ -1,23 +1,26 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import Image from "next/image";
 import {
-  Music,
   Search,
   Link2,
   Trash2,
-  ExternalLink,
   Play,
   Pause,
   Save,
-  Headphones,
-  Sliders,
+  Disc3,
   Scissors,
   Upload,
   RotateCcw,
   FileAudio,
   Loader2,
+  Plus,
+  ChevronUp,
+  ChevronDown,
+  ImageOff,
+  ImagePlus,
+  Sparkles,
+  Layers,
 } from "lucide-react";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { Card } from "@/components/ui/card";
@@ -25,34 +28,40 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { VinylDisc } from "@/components/shared/vinyl-disc";
+import {
+  parseMusicTracks,
+  serializeMusicTracks,
+  type MusicTrackItem,
+} from "@/lib/music-playlist";
 import { useDashboard } from "@/context/dashboard-context";
 import { useI18n } from "@/components/i18n-provider";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 const MUSIC_PRESETS = [
-  { label: "Lofi Chill Beats", query: "Lofi Hip Hop chill study beats" },
-  { label: "Synthwave Drive", query: "Synthwave Kavinsky Midnight" },
-  { label: "Deep Focus Ambient", query: "Brian Eno ambient focus" },
-  { label: "Upbeat Energy", query: "Dua Lipa Levitating" },
+  { label: "Lofi Chill", query: "Lofi Hip Hop chill study beats" },
+  { label: "The Weeknd", query: "The Weeknd Blinding Lights" },
   { label: "Billie Eilish", query: "Billie Eilish Birds of a feather" },
+  { label: "Miyagi", query: "Miyagi Andy Panda" },
+  { label: "Uzbek Pop", query: "Konsta Jaloliddin Ahmadaliyev" },
 ];
 
 export default function MusicStudioPage() {
   const { t } = useI18n();
-  const { profile, theme, updateTheme } = useDashboard();
+  const { theme, updateTheme } = useDashboard();
 
   const [enabled, setEnabled] = useState(theme?.spotifyMusicEnabled ?? false);
-  const [trackUrl, setTrackUrl] = useState<string | null>(theme?.spotifyTrackUrl || null);
-  const [trackTitle, setTrackTitle] = useState<string | null>(theme?.spotifyTrackTitle || null);
-  const [trackArtist, setTrackArtist] = useState<string | null>(theme?.spotifyTrackArtist || null);
-  const [trackImage, setTrackImage] = useState<string | null>(theme?.spotifyTrackImage || null);
-  const [trackPreview, setTrackPreview] = useState<string | null>(theme?.spotifyTrackPreview || null);
+  const [tracks, setTracks] = useState<MusicTrackItem[]>(() => parseMusicTracks(theme));
+  const [albumTitle, setAlbumTitle] = useState<string>(theme?.spotifyAlbumTitle || "");
   const [layout, setLayout] = useState<"floating" | "card">(
     theme?.spotifyMusicLayout === "card" ? "card" : "floating"
   );
 
+  // Add/Search/Upload states
+  const [activeTab, setActiveTab] = useState<"search" | "link" | "upload">("search");
   const [urlInput, setUrlInput] = useState("");
+  const [urlAddMode, setUrlAddMode] = useState<"replace" | "append">("replace");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -62,25 +71,47 @@ export default function MusicStudioPage() {
   const [activeSearchTerm, setActiveSearchTerm] = useState("");
   const [isResolving, setIsResolving] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<"search" | "link" | "upload">("search");
+  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
+  const [uploadingCoverForId, setUploadingCoverForId] = useState<string | null>(null);
 
-  // Pre-listen preview state for search results & resolved links
+  // Live audio preview (search results + album list + vinyl demo)
   const [previewingId, setPreviewingId] = useState<string | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Audio trimming state (Start / End times in seconds)
+  // Audio trimmer state for first/primary track
   const [trimStart, setTrimStart] = useState(0);
   const [trimEnd, setTrimEnd] = useState(30);
   const [maxDuration, setMaxDuration] = useState(30);
   const [isPlayingTrimmed, setIsPlayingTrimmed] = useState(false);
   const trimAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Custom audio upload state
-  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
+  const primaryTrack = tracks[0] || null;
+  const isAlbum = tracks.length > 1;
 
-  // Detect natural duration for uploaded custom audio files (e.g. > 30s)
+  // Sync from DashboardContext when theme loads initially
+  const hydratedRef = useRef(false);
   useEffect(() => {
-    const raw = trackPreview?.split("#")[0];
+    if (!theme || hydratedRef.current) return;
+    hydratedRef.current = true;
+    setEnabled(Boolean(theme.spotifyMusicEnabled));
+    const parsed = parseMusicTracks(theme);
+    setTracks(parsed);
+    setAlbumTitle(theme.spotifyAlbumTitle || "");
+    setLayout(theme.spotifyMusicLayout === "card" ? "card" : "floating");
+
+    const firstPrev = parsed[0]?.previewUrl || theme.spotifyTrackPreview;
+    if (firstPrev) {
+      const match = firstPrev.match(/[#?]t=([0-9.]+)(?:,([0-9.]+))?/);
+      if (match) {
+        setTrimStart(parseFloat(match[1]) || 0);
+        if (match[2]) setTrimEnd(parseFloat(match[2]) || 30);
+      }
+    }
+  }, [theme]);
+
+  // Detect natural duration for uploaded audio files
+  useEffect(() => {
+    const raw = primaryTrack?.previewUrl?.split("#")[0];
     if (!raw || (!raw.startsWith("/uploads/") && !raw.startsWith("data:audio/"))) {
       setMaxDuration(30);
       return;
@@ -88,8 +119,7 @@ export default function MusicStudioPage() {
     const probe = new Audio(raw);
     const onMeta = () => {
       if (probe.duration && Number.isFinite(probe.duration) && probe.duration > 5) {
-        const dur = Math.max(30, Math.floor(probe.duration));
-        setMaxDuration(dur);
+        setMaxDuration(Math.max(30, Math.floor(probe.duration)));
       }
     };
     probe.addEventListener("loadedmetadata", onMeta);
@@ -97,86 +127,9 @@ export default function MusicStudioPage() {
       probe.removeEventListener("loadedmetadata", onMeta);
       probe.src = "";
     };
-  }, [trackPreview]);
+  }, [primaryTrack?.previewUrl]);
 
-  const persistMusicToServer = async (overrides: {
-    spotifyMusicEnabled?: boolean;
-    spotifyTrackUrl?: string | null;
-    spotifyTrackTitle?: string | null;
-    spotifyTrackArtist?: string | null;
-    spotifyTrackImage?: string | null;
-    spotifyTrackPreview?: string | null;
-    spotifyMusicLayout?: "floating" | "card";
-  }) => {
-    const nextEnabled =
-      overrides.spotifyMusicEnabled !== undefined ? overrides.spotifyMusicEnabled : enabled;
-    const nextUrl =
-      overrides.spotifyTrackUrl !== undefined ? overrides.spotifyTrackUrl : trackUrl;
-    const nextTitle =
-      overrides.spotifyTrackTitle !== undefined ? overrides.spotifyTrackTitle : trackTitle;
-    const nextArtist =
-      overrides.spotifyTrackArtist !== undefined ? overrides.spotifyTrackArtist : trackArtist;
-    const nextImage =
-      overrides.spotifyTrackImage !== undefined ? overrides.spotifyTrackImage : trackImage;
-    const nextPreview =
-      overrides.spotifyTrackPreview !== undefined ? overrides.spotifyTrackPreview : trackPreview;
-    const nextLayout =
-      overrides.spotifyMusicLayout !== undefined ? overrides.spotifyMusicLayout : layout;
-
-    const res = await fetch("/api/theme", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        spotifyMusicEnabled: nextEnabled,
-        spotifyTrackUrl: nextUrl,
-        spotifyTrackTitle: nextTitle,
-        spotifyTrackArtist: nextArtist,
-        spotifyTrackImage: nextImage,
-        spotifyTrackPreview: nextPreview,
-        spotifyMusicLayout: nextLayout,
-      }),
-    });
-
-    if (!res.ok) {
-      const errJson = await res.json().catch(() => ({}));
-      throw new Error(errJson.error || "Musiqa sozlamalarini saqlab bo'lmadi");
-    }
-
-    updateTheme({
-      spotifyMusicEnabled: nextEnabled,
-      spotifyTrackUrl: nextUrl,
-      spotifyTrackTitle: nextTitle,
-      spotifyTrackArtist: nextArtist,
-      spotifyTrackImage: nextImage,
-      spotifyTrackPreview: nextPreview,
-      spotifyMusicLayout: nextLayout,
-    });
-  };
-
-  useEffect(() => {
-    if (theme) {
-      if (theme.spotifyMusicEnabled !== undefined) setEnabled(Boolean(theme.spotifyMusicEnabled));
-      if (theme.spotifyTrackUrl !== undefined) setTrackUrl(theme.spotifyTrackUrl);
-      if (theme.spotifyTrackTitle !== undefined) setTrackTitle(theme.spotifyTrackTitle);
-      if (theme.spotifyTrackArtist !== undefined) setTrackArtist(theme.spotifyTrackArtist);
-      if (theme.spotifyTrackImage !== undefined) setTrackImage(theme.spotifyTrackImage);
-      if (theme.spotifyTrackPreview !== undefined) {
-        setTrackPreview(theme.spotifyTrackPreview);
-        const match = theme.spotifyTrackPreview
-          ? theme.spotifyTrackPreview.match(/[#?]t=([0-9.]+)(?:,([0-9.]+))?/)
-          : null;
-        if (match) {
-          setTrimStart(parseFloat(match[1]) || 0);
-          if (match[2]) setTrimEnd(parseFloat(match[2]) || 30);
-        }
-      }
-      if (theme.spotifyMusicLayout !== undefined) {
-        setLayout(theme.spotifyMusicLayout === "card" ? "card" : "floating");
-      }
-    }
-  }, [theme]);
-
-  // Clean up any playing audio on unmount
+  // Clean up playing audio on unmount
   useEffect(() => {
     return () => {
       if (previewAudioRef.current) {
@@ -190,59 +143,96 @@ export default function MusicStudioPage() {
     };
   }, []);
 
-  // Toggle pre-listening audio preview for search results
-  const toggleTrackPreview = (item: any) => {
-    if (previewingId === item.id) {
-      if (previewAudioRef.current) {
-        previewAudioRef.current.pause();
-      }
+  const persistMusicState = async (overrides?: {
+    enabled?: boolean;
+    tracks?: MusicTrackItem[];
+    albumTitle?: string;
+    layout?: "floating" | "card";
+  }) => {
+    const nextEnabled = overrides?.enabled !== undefined ? overrides.enabled : enabled;
+    const nextTracks = overrides?.tracks !== undefined ? overrides.tracks : tracks;
+    const nextAlbumTitle =
+      overrides?.albumTitle !== undefined ? overrides.albumTitle : albumTitle;
+    const nextLayout = overrides?.layout !== undefined ? overrides.layout : layout;
+
+    const first = nextTracks[0] || null;
+    const playlistJson = serializeMusicTracks(nextTracks);
+
+    const payload = {
+      spotifyMusicEnabled: nextEnabled,
+      spotifyTrackUrl: first?.url || null,
+      spotifyTrackTitle: first?.title || null,
+      spotifyTrackArtist: first?.artist || null,
+      spotifyTrackImage: first?.image || null,
+      spotifyTrackPreview: first?.previewUrl || null,
+      spotifyAlbumTitle: nextTracks.length > 1 ? nextAlbumTitle.trim() || null : null,
+      spotifyPlaylistJson: playlistJson,
+      spotifyMusicLayout: nextLayout,
+    };
+
+    const res = await fetch("/api/theme", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(errJson.error || "Musiqa sozlamalarini saqlab bo'lmadi");
+    }
+
+    updateTheme(payload);
+  };
+
+  const toggleAudioPreview = (id: string, audioUrl?: string | null) => {
+    if (previewingId === id) {
+      if (previewAudioRef.current) previewAudioRef.current.pause();
       setPreviewingId(null);
       return;
     }
 
-    if (!item.previewUrl) {
-      toast.info("Ushbu qo'shiq uchun audio parcha topilmadi, lekin uni profilga o'rnatishingiz mumkin.");
+    const cleanUrl = audioUrl?.split("#")[0];
+    if (!cleanUrl) {
+      toast.info("Bu trek uchun oldindan tinglash audio manbasi topilmadi.");
       return;
     }
 
-    if (previewAudioRef.current) {
-      previewAudioRef.current.pause();
-    }
+    if (previewAudioRef.current) previewAudioRef.current.pause();
     if (trimAudioRef.current) {
       trimAudioRef.current.pause();
       setIsPlayingTrimmed(false);
     }
 
-    const audio = new Audio(item.previewUrl);
+    const audio = new Audio(cleanUrl);
     previewAudioRef.current = audio;
-    setPreviewingId(item.id);
+    setPreviewingId(id);
 
-    audio.play().catch((err) => {
-      console.warn("Audio playback interrupted:", err);
-      setPreviewingId(null);
-    });
-
-    audio.onended = () => {
-      setPreviewingId(null);
-    };
+    audio.play().catch(() => setPreviewingId(null));
+    audio.onended = () => setPreviewingId(null);
     audio.onerror = () => {
       setPreviewingId(null);
       toast.error("Audio namunani tinglashda xatolik yuz berdi");
     };
   };
 
-  // Trimmer controls
+  // Trimmer controls (applies to primary track)
   const handleTrimChange = (newStart: number, newEnd: number) => {
     const validStart = Math.max(0, Math.min(newStart, newEnd - 2));
     const validEnd = Math.max(validStart + 2, Math.min(maxDuration, newEnd));
     setTrimStart(validStart);
     setTrimEnd(validEnd);
 
-    if (trackPreview) {
-      const raw = trackPreview.split("#")[0];
+    if (primaryTrack?.previewUrl) {
+      const raw = primaryTrack.previewUrl.split("#")[0];
       const withTrim = `${raw}#t=${validStart},${validEnd}`;
-      setTrackPreview(withTrim);
-      updateTheme({ spotifyTrackPreview: withTrim });
+      const nextTracks = tracks.map((tr, i) =>
+        i === 0 ? { ...tr, previewUrl: withTrim } : tr
+      );
+      setTracks(nextTracks);
+      updateTheme({
+        spotifyTrackPreview: withTrim,
+        spotifyPlaylistJson: serializeMusicTracks(nextTracks),
+      });
     }
   };
 
@@ -250,20 +240,26 @@ export default function MusicStudioPage() {
     const resetEnd = Math.min(30, maxDuration);
     setTrimStart(0);
     setTrimEnd(resetEnd);
-    if (trackPreview) {
-      const raw = trackPreview.split("#")[0];
-      setTrackPreview(raw);
-      updateTheme({ spotifyTrackPreview: raw });
+    if (primaryTrack?.previewUrl) {
+      const raw = primaryTrack.previewUrl.split("#")[0];
+      const nextTracks = tracks.map((tr, i) =>
+        i === 0 ? { ...tr, previewUrl: raw } : tr
+      );
+      setTracks(nextTracks);
+      updateTheme({
+        spotifyTrackPreview: raw,
+        spotifyPlaylistJson: serializeMusicTracks(nextTracks),
+      });
       toast.info(`Qirqish sozlamalari tiklandi (0s - ${resetEnd}s)`);
     }
   };
 
   const handleToggleTrimmedPreview = () => {
-    if (!trackPreview) {
+    if (!primaryTrack?.previewUrl) {
       toast.info("Avval biror musiqani tanlang");
       return;
     }
-    const raw = trackPreview.split("#")[0];
+    const raw = primaryTrack.previewUrl.split("#")[0];
 
     if (previewAudioRef.current) {
       previewAudioRef.current.pause();
@@ -283,13 +279,8 @@ export default function MusicStudioPage() {
 
     audio
       .play()
-      .then(() => {
-        setIsPlayingTrimmed(true);
-      })
-      .catch((err) => {
-        console.warn("Trimmed preview play error:", err);
-        setIsPlayingTrimmed(false);
-      });
+      .then(() => setIsPlayingTrimmed(true))
+      .catch(() => setIsPlayingTrimmed(false));
 
     audio.ontimeupdate = () => {
       if (audio.currentTime >= trimEnd) {
@@ -298,65 +289,10 @@ export default function MusicStudioPage() {
         setIsPlayingTrimmed(false);
       }
     };
-
-    audio.onended = () => {
-      setIsPlayingTrimmed(false);
-    };
+    audio.onended = () => setIsPlayingTrimmed(false);
   };
 
-  // Handle direct Spotify Link
-  const handleResolveUrl = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const clean = urlInput.trim();
-    if (!clean) {
-      toast.error("Spotify havolasini kiriting");
-      return;
-    }
-
-    try {
-      setIsResolving(true);
-      const res = await fetch("/api/spotify/resolve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: clean }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Trekni aniqlab bo'lmadi");
-      }
-
-      const nextArtist = data.type === "track" ? "Spotify Track" : "Spotify Collection";
-      const nextPreview = data.previewUrl || null;
-
-      setTrackUrl(data.trackUrl);
-      setTrackTitle(data.title);
-      setTrackArtist(nextArtist);
-      setTrackImage(data.thumbnailUrl);
-      setTrackPreview(nextPreview);
-      setEnabled(true);
-      setUrlInput("");
-      setTrimStart(0);
-      setTrimEnd(30);
-
-      await persistMusicToServer({
-        spotifyMusicEnabled: true,
-        spotifyTrackUrl: data.trackUrl,
-        spotifyTrackTitle: data.title,
-        spotifyTrackArtist: nextArtist,
-        spotifyTrackImage: data.thumbnailUrl,
-        spotifyTrackPreview: nextPreview,
-      });
-
-      toast.success("Spotify treki profilga saqlandi va ulandi! 🎵");
-    } catch (err: any) {
-      toast.error(err.message || "Trekni yuklashda xatolik");
-    } finally {
-      setIsResolving(false);
-    }
-  };
-
-  // Handle searching songs
+  // Search tracks (iTunes + Deezer)
   const handleSearch = async (queryToSearch?: string) => {
     const q = (queryToSearch || searchQuery).trim();
     if (!q) return;
@@ -372,7 +308,7 @@ export default function MusicStudioPage() {
       setHasMoreResults(Boolean(data.hasMore));
       setSearchOffset(data.nextOffset || 30);
       if (!data.results || data.results.length === 0) {
-        toast.info("Bu so'rov bo'yicha hech qanday musiqa topilmadi");
+        toast.info("Bu so'rov bo'yicha musiqa topilmadi");
       }
     } catch {
       toast.error("Qidiruvda xatolik yuz berdi");
@@ -413,161 +349,318 @@ export default function MusicStudioPage() {
     }
   };
 
-  const handleSelectSearchResult = async (item: any) => {
+  // Add or Replace track from search result
+  const handlePickSearchTrack = async (item: any, mode: "replace" | "append") => {
     if (previewAudioRef.current) {
       previewAudioRef.current.pause();
       setPreviewingId(null);
     }
 
-    const directSearchUrl =
-      item.spotifySearchUrl || `https://open.spotify.com/search/${encodeURIComponent(item.title)}`;
+    const newItem: MusicTrackItem = {
+      id: `trk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      title: item.title || "Music",
+      artist: item.artist || "Artist",
+      image: item.artwork || null,
+      url:
+        item.spotifySearchUrl ||
+        `https://open.spotify.com/search/${encodeURIComponent(item.title || "")}`,
+      previewUrl: item.previewUrl || null,
+    };
 
-    setTrackUrl(directSearchUrl);
-    setTrackTitle(item.title);
-    setTrackArtist(item.artist);
-    setTrackImage(item.artwork);
-    setTrackPreview(item.previewUrl || null);
+    const nextTracks =
+      mode === "append" ? [...tracks, newItem].slice(0, 25) : [newItem];
+    const nextAlbumTitle =
+      nextTracks.length > 1
+        ? albumTitle || `${nextTracks[0].artist} — Album`
+        : "";
+
+    setTracks(nextTracks);
+    setAlbumTitle(nextAlbumTitle);
     setEnabled(true);
-    setTrimStart(0);
-    setTrimEnd(30);
+    if (mode === "replace") {
+      setTrimStart(0);
+      setTrimEnd(30);
+    }
 
     try {
-      await persistMusicToServer({
-        spotifyMusicEnabled: true,
-        spotifyTrackUrl: directSearchUrl,
-        spotifyTrackTitle: item.title,
-        spotifyTrackArtist: item.artist,
-        spotifyTrackImage: item.artwork,
-        spotifyTrackPreview: item.previewUrl || null,
+      await persistMusicState({
+        enabled: true,
+        tracks: nextTracks,
+        albumTitle: nextAlbumTitle,
       });
-      toast.success(`"${item.title}" profilga saqlandi! 🎵 Pastda qirqishni sozlashingiz mumkin.`);
+      toast.success(
+        mode === "append"
+          ? `"${newItem.title}" albomga qo'shildi (${nextTracks.length} ta trek)`
+          : `"${newItem.title}" vinil pleerga o'rnatildi`
+      );
     } catch (err: any) {
-      toast.error(err.message || "Musiqani saqlashda xatolik yuz berdi");
+      toast.error(err.message || "Saqlashda xatolik");
     }
   };
 
-  // Handle Custom Audio Upload (MP3, WAV, M4A, OGG, AAC)
-  const handleCustomAudioUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Resolve Spotify Track or Album link
+  const handleResolveUrl = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const clean = urlInput.trim();
+    if (!clean) {
+      toast.error("Spotify havolasini kiriting");
+      return;
+    }
+
+    try {
+      setIsResolving(true);
+      const res = await fetch("/api/spotify/resolve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: clean }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Havolani aniqlab bo'lmadi");
+
+      // If Spotify Album URL resolved multiple tracks, populate the full album!
+      if (data.type === "album" && Array.isArray(data.tracks) && data.tracks.length > 1) {
+        const imported: MusicTrackItem[] = data.tracks.slice(0, 20).map((tItem: any, idx: number) => ({
+          id: `sp_alb_${Date.now()}_${idx}`,
+          title: tItem.title || `Track ${idx + 1}`,
+          artist: tItem.artist || data.title || "Spotify",
+          image: tItem.artwork || data.thumbnailUrl || null,
+          url: tItem.spotifySearchUrl || data.trackUrl,
+          previewUrl: tItem.previewUrl || null,
+        }));
+
+        const nextAlbumTitle = data.title || "Spotify Album";
+        setTracks(imported);
+        setAlbumTitle(nextAlbumTitle);
+        setEnabled(true);
+        setUrlInput("");
+
+        await persistMusicState({
+          enabled: true,
+          tracks: imported,
+          albumTitle: nextAlbumTitle,
+        });
+        toast.success(`"${nextAlbumTitle}" albomi (${imported.length} ta trek) ulandi!`);
+        return;
+      }
+
+      // Single Spotify Track
+      const resolvedTrack: MusicTrackItem = {
+        id: `sp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title: data.title || "Spotify Track",
+        artist: data.type === "track" ? "Spotify Track" : "Spotify Collection",
+        image: data.thumbnailUrl || null,
+        url: data.trackUrl,
+        previewUrl: data.previewUrl || null,
+      };
+
+      const nextTracks =
+        urlAddMode === "append" ? [...tracks, resolvedTrack].slice(0, 25) : [resolvedTrack];
+      const nextAlbumTitle =
+        nextTracks.length > 1 ? albumTitle || `${nextTracks[0].title} Album` : "";
+
+      setTracks(nextTracks);
+      setAlbumTitle(nextAlbumTitle);
+      setEnabled(true);
+      setUrlInput("");
+
+      await persistMusicState({
+        enabled: true,
+        tracks: nextTracks,
+        albumTitle: nextAlbumTitle,
+      });
+
+      toast.success(
+        urlAddMode === "append"
+          ? `"${resolvedTrack.title}" albomga qo'shildi`
+          : `"${resolvedTrack.title}" vinil pleerga ulandi`
+      );
+    } catch (err: any) {
+      toast.error(err.message || "Trekni yuklashda xatolik");
+    } finally {
+      setIsResolving(false);
+    }
+  };
+
+  // Upload one or multiple MP3/WAV/M4A files (defaults to pure glossy black vinyl when no image!)
+  const handleCustomAudioUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    mode: "replace" | "append"
+  ) => {
     const inputEl = e.target;
-    const file = inputEl.files?.[0];
-    if (!file) return;
-
-    if (
-      !file.type.startsWith("audio/") &&
-      !file.name.match(/\.(mp3|wav|m4a|ogg|aac|flac|weba)$/i)
-    ) {
-      toast.error("Faqat audio fayllar (MP3, WAV, M4A, OGG, AAC) qabul qilinadi");
-      inputEl.value = "";
-      return;
-    }
-
-    if (file.size > 25 * 1024 * 1024) {
-      toast.error("Fayl hajmi 25MB dan oshmasligi kerak");
-      inputEl.value = "";
-      return;
-    }
+    const files = Array.from(inputEl.files || []);
+    if (files.length === 0) return;
 
     setIsUploadingAudio(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
+      const uploadedTracks: MusicTrackItem[] = [];
 
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
+      for (const file of files.slice(0, 15)) {
+        if (
+          !file.type.startsWith("audio/") &&
+          !file.name.match(/\.(mp3|wav|m4a|ogg|aac|flac|weba)$/i)
+        ) {
+          toast.error(`${file.name}: faqat audio fayl (MP3, WAV, M4A, OGG) ruxsat etiladi`);
+          continue;
+        }
+        if (file.size > 25 * 1024 * 1024) {
+          toast.error(`${file.name}: hajmi 25MB dan oshmasligi kerak`);
+          continue;
+        }
 
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Fayl yuklashda xatolik");
+        const formData = new FormData();
+        formData.append("file", file);
 
-      const fileUrl = json.url || json.publicUrl;
-      const storedTrackUrl = fileUrl.startsWith("data:")
-        ? "custom-audio://uploaded"
-        : fileUrl;
-      const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
-      const defaultCover =
-        "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&auto=format&fit=crop&q=80";
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "Fayl yuklashda xatolik");
 
-      setTrackUrl(storedTrackUrl);
-      setTrackTitle(cleanTitle);
-      setTrackArtist("Shaxsiy Audio");
-      setTrackImage(defaultCover);
-      setTrackPreview(fileUrl);
+        const fileUrl = json.url || json.publicUrl;
+        const storedTrackUrl = fileUrl.startsWith("data:")
+          ? "custom-audio://uploaded"
+          : fileUrl;
+        const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
+
+        uploadedTracks.push({
+          id: `up_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title: cleanTitle,
+          artist: "Audio",
+          image: null, // Pure glossy black vinyl when no artwork!
+          url: storedTrackUrl,
+          previewUrl: fileUrl,
+        });
+      }
+
+      if (uploadedTracks.length === 0) return;
+
+      const nextTracks =
+        mode === "append"
+          ? [...tracks, ...uploadedTracks].slice(0, 25)
+          : uploadedTracks;
+      const nextAlbumTitle =
+        nextTracks.length > 1 ? albumTitle || "My Album" : "";
+
+      setTracks(nextTracks);
+      setAlbumTitle(nextAlbumTitle);
       setEnabled(true);
       setTrimStart(0);
       setTrimEnd(30);
 
-      await persistMusicToServer({
-        spotifyMusicEnabled: true,
-        spotifyTrackUrl: storedTrackUrl,
-        spotifyTrackTitle: cleanTitle,
-        spotifyTrackArtist: "Shaxsiy Audio",
-        spotifyTrackImage: defaultCover,
-        spotifyTrackPreview: fileUrl,
+      await persistMusicState({
+        enabled: true,
+        tracks: nextTracks,
+        albumTitle: nextAlbumTitle,
       });
 
-      toast.success("Shaxsiy musiqangiz yuklandi va profilga saqlandi! 🎵");
+      toast.success(
+        uploadedTracks.length > 1
+          ? `${uploadedTracks.length} ta audio albomga yuklandi (qora vinil)`
+          : `"${uploadedTracks[0].title}" yuklandi (rasmsiz qora vinil)`
+      );
     } catch (err: any) {
-      toast.error(err.message || "Audio yuklashda xatolik yuz berdi");
+      toast.error(err.message || "Audio yuklashda xatolik");
     } finally {
       setIsUploadingAudio(false);
       inputEl.value = "";
     }
   };
 
-  const handleRemoveTrack = async () => {
-    if (previewAudioRef.current) {
+  // Optional cover upload or clear cover (switch to pure black vinyl) per track
+  const handleTrackCoverUpload = async (
+    trackId: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCoverForId(trackId);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: formData });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Rasm yuklashda xatolik");
+      const imgUrl = json.url || json.publicUrl;
+      const nextTracks = tracks.map((tr) =>
+        tr.id === trackId ? { ...tr, image: imgUrl } : tr
+      );
+      setTracks(nextTracks);
+      await persistMusicState({ tracks: nextTracks });
+      toast.success("Trek muqovasi yangilandi");
+    } catch (err: any) {
+      toast.error(err.message || "Rasm yuklanmadi");
+    } finally {
+      setUploadingCoverForId(null);
+      e.target.value = "";
+    }
+  };
+
+  const handleClearTrackCover = async (trackId: string) => {
+    const nextTracks = tracks.map((tr) =>
+      tr.id === trackId ? { ...tr, image: null } : tr
+    );
+    setTracks(nextTracks);
+    try {
+      await persistMusicState({ tracks: nextTracks });
+      toast.info("Rasm olib tashlandi — sof qora vinil tarelka");
+    } catch (err: any) {
+      toast.error(err.message || "Xatolik");
+    }
+  };
+
+  const handleMoveTrack = async (index: number, dir: -1 | 1) => {
+    const targetIdx = index + dir;
+    if (targetIdx < 0 || targetIdx >= tracks.length) return;
+    const nextTracks = [...tracks];
+    const [moved] = nextTracks.splice(index, 1);
+    nextTracks.splice(targetIdx, 0, moved);
+    setTracks(nextTracks);
+    try {
+      await persistMusicState({ tracks: nextTracks });
+    } catch (err: any) {
+      toast.error(err.message || "Tartiblashda xatolik");
+    }
+  };
+
+  const handleRemoveTrackById = async (trackId: string) => {
+    if (previewingId === trackId && previewAudioRef.current) {
       previewAudioRef.current.pause();
       setPreviewingId(null);
     }
-    if (trimAudioRef.current) {
-      trimAudioRef.current.pause();
-      setIsPlayingTrimmed(false);
-    }
-
-    setTrackUrl(null);
-    setTrackTitle(null);
-    setTrackArtist(null);
-    setTrackImage(null);
-    setTrackPreview(null);
-    setEnabled(false);
-    setTrimStart(0);
-    setTrimEnd(30);
-
+    const nextTracks = tracks.filter((tr) => tr.id !== trackId);
+    const nextEnabled = nextTracks.length > 0 ? enabled : false;
+    setTracks(nextTracks);
+    setEnabled(nextEnabled);
     try {
-      await persistMusicToServer({
-        spotifyMusicEnabled: false,
-        spotifyTrackUrl: null,
-        spotifyTrackTitle: null,
-        spotifyTrackArtist: null,
-        spotifyTrackImage: null,
-        spotifyTrackPreview: null,
-      });
-      toast.info("Musiqa o'chirildi");
+      await persistMusicState({ enabled: nextEnabled, tracks: nextTracks });
+      toast.info("Trek o'chirildi");
     } catch (err: any) {
       toast.error(err.message || "O'chirishda xatolik");
     }
   };
 
-  // Save changes to database
+  const handleClearAllTracks = async () => {
+    if (previewAudioRef.current) previewAudioRef.current.pause();
+    if (trimAudioRef.current) trimAudioRef.current.pause();
+    setPreviewingId(null);
+    setIsPlayingTrimmed(false);
+    setTracks([]);
+    setAlbumTitle("");
+    setEnabled(false);
+    try {
+      await persistMusicState({ enabled: false, tracks: [], albumTitle: "" });
+      toast.info("Barcha musiqalar o'chirildi");
+    } catch (err: any) {
+      toast.error(err.message || "O'chirishda xatolik");
+    }
+  };
+
   const handleSave = async () => {
     try {
       setIsSaving(true);
-      const previewWithTrim = trackPreview
-        ? `${trackPreview.split("#")[0]}#t=${trimStart},${trimEnd}`
-        : null;
-
-      await persistMusicToServer({
-        spotifyMusicEnabled: enabled,
-        spotifyTrackUrl: trackUrl,
-        spotifyTrackTitle: trackTitle,
-        spotifyTrackArtist: trackArtist,
-        spotifyTrackImage: trackImage,
-        spotifyTrackPreview: previewWithTrim,
-        spotifyMusicLayout: layout,
-      });
-
-      toast.success("Profil musiqa sozlamalari muvaffaqiyatli saqlandi! ⚡");
+      await persistMusicState();
+      toast.success("Vinil musiqa sozlamalari saqlandi!");
     } catch (err: any) {
       toast.error(err.message || "Saqlashda xatolik");
     } finally {
@@ -575,26 +668,17 @@ export default function MusicStudioPage() {
     }
   };
 
-  // Extract embed URL for live preview
-  let embedUrl: string | null = null;
-  if (trackUrl) {
-    const match = trackUrl.match(/\/(track|album|playlist|episode)\/([a-zA-Z0-9]+)/);
-    if (match) {
-      embedUrl = `https://open.spotify.com/embed/${match[1]}/${match[2]}?utm_source=generator&theme=0`;
-    }
-  }
-
   return (
     <div>
       <DashboardHeader
         title={t.musicStudio.title}
-        description={t.musicStudio.description}
+        description="Bitta trek qo'ysangiz aylanuvchi vinil tarelka, 2+ trek qo'ysangiz bosganda ochiladigan Albom sifatida ko'rinadi."
         action={
           <Button
             size="sm"
             onClick={handleSave}
             isLoading={isSaving}
-            className="gap-1.5 rounded-xl text-xs font-bold"
+            className="gap-1.5 text-xs font-black"
           >
             <Save className="h-3.5 w-3.5" />
             <span>{t.musicStudio.saveChanges}</span>
@@ -602,28 +686,32 @@ export default function MusicStudioPage() {
         }
       />
 
-      <div className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8 overflow-x-hidden">
-        <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12">
-          {/* LEFT COLUMN: Controls & Pickers */}
-          <div className="space-y-6 lg:col-span-7 min-w-0 w-full">
-            {/* Master Switch Card */}
-            <Card className="overflow-hidden p-0 border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.04] to-transparent">
-              <div className="flex items-center justify-between border-b border-border/70 px-4 py-3.5 sm:px-5 sm:py-4 gap-3">
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
-                    <Music className="h-5 w-5" />
+      <div className="mx-auto w-full max-w-6xl overflow-x-hidden px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* LEFT COLUMN: Controls, Active Tracklist / Album Builder, Pickers */}
+          <div className="w-full min-w-0 space-y-6 lg:col-span-7">
+            {/* Master Enable Switch */}
+            <Card className="overflow-hidden p-0">
+              <div className="flex items-center justify-between gap-3 px-5 py-4">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#254f1a] text-[#d2e823]">
+                    <Disc3 className="h-5 w-5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <h3 className="font-heading text-sm font-bold tracking-tight text-foreground truncate">
-                        {t.musicStudio.musicAudio}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="truncate font-heading text-sm font-black text-foreground">
+                        Vinil Musiqa Pleeri
                       </h3>
-                      <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[10px] shrink-0">
-                        Spotify & Audio
+                      <Badge variant={isAlbum ? "pro" : "secondary"} className="text-[10px]">
+                        {tracks.length === 0
+                          ? "Bo'sh"
+                          : isAlbum
+                          ? `Albom (${tracks.length} trek)`
+                          : "Bitta tarelka"}
                       </Badge>
                     </div>
-                    <p className="text-[11px] text-text-secondary mt-0.5 line-clamp-1 sm:line-clamp-none">
-                      {t.musicStudio.enableHint}
+                    <p className="mt-0.5 text-[11px] font-medium text-text-secondary">
+                      1 ta trek = sof aylanuvchi tarelka. 2+ trek = bosilganda ochiladigan albom.
                     </p>
                   </div>
                 </div>
@@ -632,684 +720,641 @@ export default function MusicStudioPage() {
                   onCheckedChange={async (val) => {
                     setEnabled(val);
                     try {
-                      await persistMusicToServer({ spotifyMusicEnabled: val });
-                      toast.success(val ? "Profil musiqasi yoqildi" : "Profil musiqasi o'chirildi");
+                      await persistMusicState({ enabled: val });
+                      toast.success(val ? "Musiqa yoqildi" : "Musiqa o'chirildi");
                     } catch (err: any) {
                       toast.error(err.message || "Saqlashda xatolik");
                     }
                   }}
-                  className="shrink-0"
                   aria-label="Toggle profile music"
                 />
               </div>
-
-              {/* Status info */}
-              <div className="flex flex-wrap items-center justify-between px-4 py-2.5 sm:px-5 sm:py-3 text-xs bg-surface/30 gap-1.5">
-                <span className="text-text-secondary">Integratsiya holati</span>
-                <span className="flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                  <span className="truncate">Audio & Spotify faol</span>
-                </span>
-              </div>
             </Card>
 
-            {/* Selected Song Preview & Audio Trimmer Card */}
-            {trackUrl ? (
-              <Card className="overflow-hidden p-0 border-emerald-500/30 bg-emerald-500/[0.03]">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3 sm:px-5 sm:py-3.5">
-                  <span className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                    <Headphones className="h-4 w-4" />
-                    <span>Faol Profil Saundtreki</span>
+            {/* Active Track / Album List Card */}
+            {tracks.length > 0 && (
+              <Card className="overflow-hidden p-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-5 py-3.5">
+                  <span className="flex items-center gap-2 text-xs font-black text-[#254f1a] dark:text-[#d2e823]">
+                    <Layers className="h-4 w-4" />
+                    <span>
+                      {isAlbum
+                        ? `Albom treklari (${tracks.length} ta)`
+                        : "Faol Vinil Trek (1 ta)"}
+                    </span>
                   </span>
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={handleRemoveTrack}
-                    className="h-8 gap-1 text-xs text-red-500 hover:bg-red-500/10 hover:text-red-600"
+                    onClick={handleClearAllTracks}
+                    className="h-8 gap-1 text-xs text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>O'chirish</span>
+                    <span>Hammasini tozalash</span>
                   </Button>
                 </div>
 
-                <div className="p-5 space-y-5">
-                  <div className="flex items-center gap-4">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 shadow-lg">
-                      {trackImage ? (
-                        <Image
-                          src={trackImage}
-                          alt={trackTitle || "Track"}
-                          fill
-                          className="object-cover"
-                          unoptimized
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-tr from-emerald-600 to-teal-500 text-white">
-                          <Music className="h-7 w-7" />
-                        </div>
-                      )}
+                <div className="space-y-4 p-5">
+                  {/* Album Name Input (shown when 2+ tracks) */}
+                  {isAlbum && (
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="album-title-input"
+                        className="text-[11px] font-extrabold uppercase tracking-wider text-text-secondary"
+                      >
+                        Albom nomi
+                      </label>
+                      <Input
+                        id="album-title-input"
+                        value={albumTitle}
+                        onChange={(e) => setAlbumTitle(e.target.value)}
+                        onBlur={() => void persistMusicState({ albumTitle })}
+                        placeholder="Masalan: Night Vibes EP"
+                      />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <h4 className="truncate text-base font-extrabold text-foreground">
-                          {trackTitle || "Musiqa"}
-                        </h4>
-                      </div>
-                      <p className="truncate text-xs text-text-secondary mt-0.5">
-                        {trackArtist || "Ijrochi"}
-                      </p>
-                      {trackUrl.startsWith("http") && (
-                        <a
-                          href={trackUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                  )}
+
+                  {/* Individual Tracks List */}
+                  <div className="space-y-2">
+                    {tracks.map((track, idx) => {
+                      const isRowPreviewing = previewingId === track.id;
+                      return (
+                        <div
+                          key={track.id}
+                          className="flex items-center gap-3 rounded-2xl border border-black/[0.07] bg-[#f3f3f1]/60 p-2.5 dark:border-white/[0.08] dark:bg-white/[0.03]"
                         >
-                          <span>Asl havolani ochish</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
-                    </div>
+                          <span className="w-5 shrink-0 text-center font-mono text-[11px] font-black text-text-secondary">
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleAudioPreview(track.id, track.previewUrl)}
+                            title={isRowPreviewing ? "To'xtatish" : "Tinglab ko'rish"}
+                            className="shrink-0 transition-transform active:scale-95"
+                          >
+                            <VinylDisc
+                              image={track.image}
+                              alt={track.title}
+                              isPlaying={isRowPreviewing}
+                              className="h-11 w-11"
+                              holeSize="xs"
+                            />
+                          </button>
+
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-extrabold text-foreground">
+                              {track.title}
+                            </p>
+                            <p className="truncate text-[11px] font-medium text-text-secondary">
+                              {track.artist} · {track.image ? "Rasmli vinil" : "Sof qora vinil"}
+                            </p>
+                          </div>
+
+                          {/* Per-track controls: Cover upload/clear, reorder, remove */}
+                          <div className="flex shrink-0 items-center gap-1">
+                            <label
+                              title="Muqova rasmi yuklash"
+                              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white text-text-secondary shadow-2xs transition-colors hover:text-foreground dark:bg-white/10"
+                            >
+                              {uploadingCoverForId === track.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <ImagePlus className="h-3.5 w-3.5" />
+                              )}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => void handleTrackCoverUpload(track.id, e)}
+                              />
+                            </label>
+
+                            {track.image && (
+                              <button
+                                type="button"
+                                onClick={() => void handleClearTrackCover(track.id)}
+                                title="Rasmni olib tashlash (qora vinil qilish)"
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-text-secondary shadow-2xs transition-colors hover:text-foreground dark:bg-white/10"
+                              >
+                                <ImageOff className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+
+                            {isAlbum && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => void handleMoveTrack(idx, -1)}
+                                  title="Yuqoriga"
+                                  className="flex h-8 w-7 items-center justify-center rounded-full bg-white text-text-secondary disabled:opacity-30 dark:bg-white/10"
+                                >
+                                  <ChevronUp className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === tracks.length - 1}
+                                  onClick={() => void handleMoveTrack(idx, 1)}
+                                  title="Pastga"
+                                  className="flex h-8 w-7 items-center justify-center rounded-full bg-white text-text-secondary disabled:opacity-30 dark:bg-white/10"
+                                >
+                                  <ChevronDown className="h-3.5 w-3.5" />
+                                </button>
+                              </>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => void handleRemoveTrackById(track.id)}
+                              title="Trekni o'chirish"
+                              className="flex h-8 w-8 items-center justify-center rounded-full text-rose-500 transition-colors hover:bg-rose-500/10"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
 
-                  {/* Audio Trimmer & Start Position Control */}
-                  <div className="rounded-2xl border border-emerald-500/20 bg-surface/50 p-4 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Scissors className="h-4 w-4 text-emerald-500" />
-                        <span className="text-xs font-bold text-foreground">
-                          Musiqani qirqish va boshlanish nuqtasi
+                  {/* Audio Trimmer for primary track */}
+                  {primaryTrack?.previewUrl && (
+                    <div className="space-y-3 rounded-2xl border border-black/[0.06] bg-[#f3f3f1]/70 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-2 text-xs font-extrabold text-foreground">
+                          <Scissors className="h-3.5 w-3.5 text-[#254f1a] dark:text-[#d2e823]" />
+                          <span>1-trek boshlanish va qirqish nuqtasi</span>
                         </span>
+                        <button
+                          type="button"
+                          onClick={handleResetTrim}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-text-secondary hover:text-foreground"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          <span>Tiklash</span>
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={handleResetTrim}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-text-secondary hover:text-foreground transition-colors"
-                        title="Bosh holatga qaytarish"
-                      >
-                        <RotateCcw className="h-3 w-3" />
-                        <span>Tiklash</span>
-                      </button>
-                    </div>
 
-                    <p className="text-[11px] text-text-secondary leading-relaxed">
-                      Profilga kirgan foydalanuvchi uchun musiqa aynan siz belgilagan soniyadan boshlab yangraydi:
-                    </p>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <div className="mb-1 flex justify-between text-[11px] font-semibold">
+                            <span className="text-text-secondary">Boshlanish:</span>
+                            <span className="font-mono font-bold">{trimStart}s</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={Math.max(25, maxDuration - 2)}
+                            step={1}
+                            value={trimStart}
+                            onChange={(e) => handleTrimChange(parseInt(e.target.value, 10), trimEnd)}
+                            className="h-2 w-full cursor-pointer accent-[#254f1a] dark:accent-[#d2e823]"
+                          />
+                        </div>
+                        <div>
+                          <div className="mb-1 flex justify-between text-[11px] font-semibold">
+                            <span className="text-text-secondary">Tugash:</span>
+                            <span className="font-mono font-bold">{trimEnd}s</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={5}
+                            max={maxDuration}
+                            step={1}
+                            value={trimEnd}
+                            onChange={(e) => handleTrimChange(trimStart, parseInt(e.target.value, 10))}
+                            className="h-2 w-full cursor-pointer accent-[#502274] dark:accent-[#e9c0e9]"
+                          />
+                        </div>
+                      </div>
 
-                    {/* Start Time Slider */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-text-secondary font-medium">Boshlanish vaqti:</span>
-                        <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                          {trimStart} soniya
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="font-mono text-[11px] text-text-secondary">
+                          {trimStart}s — {trimEnd}s ({trimEnd - trimStart}s)
                         </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={handleToggleTrimmedPreview}
+                          className="h-8 gap-1.5 text-xs"
+                        >
+                          {isPlayingTrimmed ? (
+                            <>
+                              <Pause className="h-3 w-3 fill-current" />
+                              <span>To&apos;xtatish</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play className="h-3 w-3 fill-current" />
+                              <span>Sinab ko&apos;rish</span>
+                            </>
+                          )}
+                        </Button>
                       </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={Math.max(25, maxDuration - 2)}
-                        step={1}
-                        value={trimStart}
-                        onChange={(e) => handleTrimChange(parseInt(e.target.value, 10), trimEnd)}
-                        className="w-full accent-emerald-500 cursor-pointer h-2 bg-surface rounded-lg"
-                      />
-                    </div>
-
-                    {/* End Time Slider */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-text-secondary font-medium">Tugash vaqti:</span>
-                        <span className="font-mono font-bold text-cyan-600 dark:text-cyan-400">
-                          {trimEnd} soniya
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min={5}
-                        max={maxDuration}
-                        step={1}
-                        value={trimEnd}
-                        onChange={(e) => handleTrimChange(trimStart, parseInt(e.target.value, 10))}
-                        className="w-full accent-cyan-500 cursor-pointer h-2 bg-surface rounded-lg"
-                      />
-                    </div>
-
-                    {/* Trim info & preview button */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border/60">
-                      <span className="text-[11px] font-mono text-text-secondary">
-                        Davomiyligi: <strong className="text-foreground">{trimEnd - trimStart}s</strong> ({trimStart}s - {trimEnd}s)
-                      </span>
-
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={handleToggleTrimmedPreview}
-                        className={cn(
-                          "h-8 gap-1.5 text-xs font-semibold rounded-xl border-emerald-500/30",
-                          isPlayingTrimmed && "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
-                        )}
-                      >
-                        {isPlayingTrimmed ? (
-                          <>
-                            <Pause className="h-3.5 w-3.5 fill-current" />
-                            <span>To'xtatish</span>
-                          </>
-                        ) : (
-                          <>
-                            <Play className="h-3.5 w-3.5 fill-current" />
-                            <span>Qirqilgan joydan eshitish</span>
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* Interactive In-Dashboard Spotify Preview */}
-                  {embedUrl && (
-                    <div className="pt-1">
-                      <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-text-secondary">
-                        Spotify Player (To'liq ijro)
-                      </p>
-                      <iframe
-                        src={embedUrl}
-                        width="100%"
-                        height="152"
-                        frameBorder="0"
-                        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                        loading="lazy"
-                        className="w-full rounded-2xl border border-white/10 shadow-sm"
-                        title="Spotify Dashboard Preview"
-                      />
                     </div>
                   )}
                 </div>
               </Card>
-            ) : null}
+            )}
 
-            {/* Track Selector & Search Studio */}
+            {/* Add / Search / Spotify URL / Upload Card */}
             <Card className="overflow-hidden p-0">
-              <div className="border-b border-border/70 p-3 sm:p-4">
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("search")}
-                    className={cn(
-                      "flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition-all text-center",
-                      activeTab === "search"
-                        ? "bg-foreground text-background shadow-xs"
-                        : "text-text-secondary hover:text-foreground hover:bg-surface/50"
-                    )}
-                  >
-                    <Search className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">Qidiruv</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("link")}
-                    className={cn(
-                      "flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition-all text-center",
-                      activeTab === "link"
-                        ? "bg-foreground text-background shadow-xs"
-                        : "text-text-secondary hover:text-foreground hover:bg-surface/50"
-                    )}
-                  >
-                    <Link2 className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">Havola</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("upload")}
-                    className={cn(
-                      "flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition-all text-center",
-                      activeTab === "upload"
-                        ? "bg-foreground text-background shadow-xs"
-                        : "text-text-secondary hover:text-foreground hover:bg-surface/50"
-                    )}
-                  >
-                    <Upload className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">Audio yuklash</span>
-                  </button>
+              <div className="border-b border-border/70 p-3">
+                <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#eff0ec] p-1 dark:bg-white/[0.06]">
+                  {[
+                    { id: "search" as const, label: "Qidiruv", icon: Search },
+                    { id: "link" as const, label: "Spotify Havola", icon: Link2 },
+                    { id: "upload" as const, label: "Audio Yuklash", icon: Upload },
+                  ].map((tabItem) => {
+                    const Icon = tabItem.icon;
+                    const active = activeTab === tabItem.id;
+                    return (
+                      <button
+                        key={tabItem.id}
+                        type="button"
+                        onClick={() => setActiveTab(tabItem.id)}
+                        className={cn(
+                          "inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-extrabold transition-all",
+                          active
+                            ? "bg-[#254f1a] text-[#d2e823] shadow-xs dark:bg-[#d2e823] dark:text-[#1e2330]"
+                            : "text-text-secondary hover:text-foreground"
+                        )}
+                      >
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{tabItem.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="p-4 sm:p-6 space-y-4">
-                {/* TAB 1: Search Tracks */}
+              <div className="p-5">
+                {/* TAB 1: SEARCH */}
                 {activeTab === "search" && (
                   <div className="space-y-4">
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
-                        handleSearch();
+                        void handleSearch();
                       }}
-                      className="flex flex-col sm:flex-row gap-2"
+                      className="flex gap-2"
                     >
                       <Input
-                        type="text"
-                        placeholder="Qo'shiq yoki ijrochi nomi (masalan: Konsta, Xamdam, Billie Eilish)..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="h-11 rounded-xl text-xs flex-1 min-w-0"
+                        placeholder="Qo'shiq yoki ijrochi nomini yozing..."
+                        leftIcon={<Search className="h-4 w-4" />}
                       />
-                      <Button
-                        type="submit"
-                        disabled={isSearching || !searchQuery.trim()}
-                        className="shrink-0 h-11 px-5 rounded-xl text-xs font-bold w-full sm:w-auto"
-                      >
-                        {isSearching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Qidirish"}
+                      <Button type="submit" isLoading={isSearching} className="shrink-0">
+                        Qidirish
                       </Button>
                     </form>
 
-                    {/* Quick Mood Presets */}
-                    <div className="space-y-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
-                        Tavsiya etilgan trendlar
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {MUSIC_PRESETS.map((p) => (
-                          <button
-                            key={p.label}
-                            type="button"
-                            onClick={() => {
-                              setSearchQuery(p.query);
-                              handleSearch(p.query);
-                            }}
-                            className="rounded-full border border-border/80 bg-surface/40 px-3 py-1 text-[11px] font-medium text-text-secondary hover:border-emerald-500 hover:text-foreground transition-colors"
-                          >
-                            {p.label}
-                          </button>
-                        ))}
-                      </div>
+                    {/* Quick Presets */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {MUSIC_PRESETS.map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery(preset.query);
+                            void handleSearch(preset.query);
+                          }}
+                          className="rounded-full bg-[#eff0ec] px-3 py-1 text-[11px] font-bold text-[#1e2330] transition-colors hover:bg-[#e3e5de] dark:bg-white/10 dark:text-zinc-200"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
                     </div>
 
-                    {/* Search Results List WITH INSTANT AUDIO PREVIEW */}
+                    {/* Search Results */}
                     {searchResults.length > 0 && (
-                      <div className="space-y-2 pt-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
-                            Topilgan treklar ({searchResults.length})
-                          </span>
-                          <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-                            ▶ Tugmasi orqali avval eshitib ko'ring
-                          </span>
-                        </div>
-                        <div className="space-y-2 rounded-2xl border border-border p-1.5 sm:p-2 bg-surface/20 max-h-[480px] overflow-y-auto scrollbar-thin">
-                          {searchResults.map((item) => {
-                            const isPlayingThis = previewingId === item.id;
-                            return (
-                              <div
-                                key={item.id}
-                                className={cn(
-                                  "flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3 rounded-xl p-2 sm:p-2.5 transition-all border",
-                                  isPlayingThis
-                                    ? "bg-emerald-500/10 border-emerald-500/40 shadow-xs"
-                                    : "hover:bg-surface/80 border-transparent"
-                                )}
-                              >
-                                <div className="flex items-center gap-3 min-w-0 flex-1">
-                                  {/* Artwork with Play / Pause button overlay */}
-                                  <div
-                                    onClick={() => toggleTrackPreview(item)}
-                                    className="group relative h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-zinc-900"
-                                    title={isPlayingThis ? "To'xtatish" : "Oldindan eshitib ko'rish"}
-                                  >
-                                    {item.artwork ? (
-                                      <Image
-                                        src={item.artwork}
-                                        alt={item.title}
-                                        fill
-                                        className="object-cover"
-                                        unoptimized
-                                      />
-                                    ) : (
-                                      <div className="flex h-full w-full items-center justify-center bg-zinc-800 text-white">
-                                        <Music className="h-5 w-5" />
-                                      </div>
-                                    )}
-
-                                    {/* Play / Pause Overlay Icon */}
-                                    <div
-                                      className={cn(
-                                        "absolute inset-0 flex items-center justify-center bg-black/50 transition-opacity",
-                                        isPlayingThis ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-                                      )}
-                                    >
-                                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-zinc-950 shadow-md">
-                                        {isPlayingThis ? (
-                                          <Pause className="h-3.5 w-3.5 fill-current" />
-                                        ) : (
-                                          <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
-                                        )}
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-1.5">
-                                      <h5 className="truncate text-xs font-bold text-foreground">
-                                        {item.title}
-                                      </h5>
-                                      {isPlayingThis && (
-                                        <span className="flex items-end gap-0.5 h-2.5 shrink-0">
-                                          <span className="w-0.5 h-full bg-emerald-500 animate-pulse" />
-                                          <span className="w-0.5 h-2/3 bg-emerald-500 animate-pulse" style={{ animationDuration: "600ms" }} />
-                                          <span className="w-0.5 h-4/5 bg-emerald-500 animate-pulse" style={{ animationDuration: "400ms" }} />
-                                        </span>
-                                      )}
-                                    </div>
-                                    <p className="truncate text-[11px] text-text-secondary mt-0.5">
-                                      {item.artist}
-                                    </p>
-                                  </div>
-                                </div>
-
-                                <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
-                                  {/* Direct preview button */}
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleTrackPreview(item)}
-                                    className={cn(
-                                      "flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors",
-                                      isPlayingThis
-                                        ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
-                                        : "bg-surface text-text-secondary hover:text-foreground"
-                                    )}
-                                    title={isPlayingThis ? "To'xtatish" : "Eshitish"}
-                                  >
-                                    {isPlayingThis ? (
-                                      <>
-                                        <Pause className="h-3 w-3 fill-current" />
-                                        <span className="hidden sm:inline">To'xtatish</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Play className="h-3 w-3 fill-current ml-0.5" />
-                                        <span className="hidden sm:inline">Eshitish</span>
-                                      </>
-                                    )}
-                                  </button>
-
-                                  {/* Select button */}
-                                  <Button
-                                    size="sm"
-                                    onClick={() => handleSelectSearchResult(item)}
-                                    className="shrink-0 h-8 px-3 rounded-lg text-xs font-bold"
-                                  >
-                                    Tanlash
-                                  </Button>
+                      <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                        {searchResults.map((item) => {
+                          const isPrev = previewingId === item.id;
+                          return (
+                            <div
+                              key={item.id}
+                              className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-black/[0.06] bg-[#f3f3f1]/55 p-2.5 dark:border-white/[0.08] dark:bg-white/[0.03] sm:flex-nowrap"
+                            >
+                              <div className="flex min-w-0 flex-1 items-center gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleAudioPreview(item.id, item.previewUrl)}
+                                  className="shrink-0 transition-transform active:scale-95"
+                                  title="Tinglab ko'rish"
+                                >
+                                  <VinylDisc
+                                    image={item.artwork || null}
+                                    alt={item.title}
+                                    isPlaying={isPrev}
+                                    className="h-11 w-11"
+                                    holeSize="xs"
+                                  />
+                                </button>
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-xs font-extrabold text-foreground">
+                                    {item.title}
+                                  </p>
+                                  <p className="truncate text-[11px] font-medium text-text-secondary">
+                                    {item.artist}
+                                  </p>
                                 </div>
                               </div>
-                            );
-                          })}
 
-                          {hasMoreResults && (
-                            <div className="pt-2 pb-1 text-center">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={isLoadingMore}
-                                onClick={handleLoadMoreResults}
-                                className="h-9 gap-1.5 rounded-xl px-4 text-xs font-bold"
-                              >
-                                {isLoadingMore ? (
-                                  <>
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                    <span>Yuklanmoqda...</span>
-                                  </>
-                                ) : (
-                                  <span>Ko&apos;proq musiqa yuklash</span>
-                                )}
-                              </Button>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => void handlePickSearchTrack(item, "replace")}
+                                  className="h-8 px-3 text-[11px]"
+                                >
+                                  Tanlash
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={() => void handlePickSearchTrack(item, "append")}
+                                  className="h-8 gap-1 px-3 text-[11px]"
+                                >
+                                  <Plus className="h-3 w-3" />
+                                  <span>Albomga</span>
+                                </Button>
+                              </div>
                             </div>
-                          )}
-                        </div>
+                          );
+                        })}
+
+                        {hasMoreResults && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            isLoading={isLoadingMore}
+                            onClick={handleLoadMoreResults}
+                            className="mt-2 w-full"
+                          >
+                            Ko&apos;proq yuklash
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* TAB 2: Paste Direct Spotify Link */}
+                {/* TAB 2: SPOTIFY LINK (Track OR Full Album) */}
                 {activeTab === "link" && (
-                  <form onSubmit={handleResolveUrl} className="space-y-3">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-foreground">
-                        Spotify trek yoki albom havolasi
-                      </label>
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        <Input
-                          type="url"
-                          placeholder="https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT"
-                          value={urlInput}
-                          onChange={(e) => setUrlInput(e.target.value)}
-                          className="h-11 rounded-xl text-xs flex-1 min-w-0"
-                        />
-                        <Button
-                          type="submit"
-                          disabled={isResolving || !urlInput.trim()}
-                          className="shrink-0 h-11 px-5 rounded-xl text-xs font-bold w-full sm:w-auto"
+                  <form onSubmit={handleResolveUrl} className="space-y-4">
+                    <p className="text-xs font-medium leading-relaxed text-text-secondary">
+                      Istalgan <strong>Spotify Track</strong> yoki <strong>Spotify Album</strong> havolasini joylashtiring. Albom havolasi kiritilsa, barcha treklari avtomatik yuklanadi.
+                    </p>
+                    <Input
+                      value={urlInput}
+                      onChange={(e) => setUrlInput(e.target.value)}
+                      placeholder="https://open.spotify.com/track/... yoki /album/..."
+                      leftIcon={<Link2 className="h-4 w-4" />}
+                    />
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="inline-flex rounded-full bg-[#eff0ec] p-1 dark:bg-white/10">
+                        <button
+                          type="button"
+                          onClick={() => setUrlAddMode("replace")}
+                          className={cn(
+                            "rounded-full px-3 py-1 text-[11px] font-extrabold transition-colors",
+                            urlAddMode === "replace"
+                              ? "bg-[#254f1a] text-[#d2e823] dark:bg-[#d2e823] dark:text-[#1e2330]"
+                              : "text-text-secondary"
+                          )}
                         >
-                          {isResolving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Biriktirish"}
-                        </Button>
+                          Asosiy qilib qo&apos;yish
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setUrlAddMode("append")}
+                          className={cn(
+                            "rounded-full px-3 py-1 text-[11px] font-extrabold transition-colors",
+                            urlAddMode === "append"
+                              ? "bg-[#254f1a] text-[#d2e823] dark:bg-[#d2e823] dark:text-[#1e2330]"
+                              : "text-text-secondary"
+                          )}
+                        >
+                          + Albomga qo&apos;shish
+                        </button>
                       </div>
-                      <p className="text-[11px] text-text-secondary leading-relaxed">
-                        Spotify ilovasidan istalgan trek manzilini nusxalab (Share → Copy Song Link) bu yerga qo'ying.
-                      </p>
+
+                      <Button type="submit" isLoading={isResolving} size="sm">
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>Ulash</span>
+                      </Button>
                     </div>
                   </form>
                 )}
 
-                {/* TAB 3: Upload Custom MP3 */}
+                {/* TAB 3: CUSTOM AUDIO UPLOAD (Defaults to pure black vinyl!) */}
                 {activeTab === "upload" && (
-                  <div className="space-y-3">
-                    <div className="rounded-2xl border-2 border-dashed border-border/80 bg-surface/30 p-6 text-center hover:border-emerald-500/40 transition-colors">
-                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-500 mb-3">
-                        <FileAudio className="h-6 w-6" />
-                      </div>
-                      <h4 className="text-sm font-bold text-foreground">
-                        O'zingiz qirqqan shaxsiy audio faylni yuklang
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-dashed border-black/15 bg-[#f3f3f1]/60 p-6 text-center dark:border-white/15 dark:bg-white/[0.03]">
+                      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#09090b] text-white shadow-md">
+                        {isUploadingAudio ? (
+                          <Loader2 className="h-5 w-5 animate-spin" />
+                        ) : (
+                          <FileAudio className="h-5 w-5" />
+                        )}
+                      </span>
+                      <h4 className="mt-3 font-heading text-sm font-black text-foreground">
+                        MP3 / WAV / M4A yuklash
                       </h4>
-                      <p className="mt-1 text-xs text-text-secondary max-w-sm mx-auto leading-relaxed">
-                        Telefonda yoki kompyuterda qirqib olingan MP3, WAV yoki M4A audio faylingizni yuklang (maks. 25MB). 30 soniyalik cheklovlarsiz ishlaydi.
+                      <p className="mx-auto mt-1 max-w-sm text-xs font-medium text-text-secondary">
+                        Rasmsiz yuklangan musiqa avtomatik <strong>sof qora vinil tarelka</strong> sifatida chiqadi. Bir nechta fayl tanlab birdaniga albom ham yaratishingiz mumkin.
                       </p>
 
-                      <div className="mt-4">
-                        <label className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-center text-xs font-bold text-white shadow-sm hover:bg-emerald-500 transition-colors cursor-pointer">
-                          {isUploadingAudio ? (
-                            <>
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              <span>Yuklanmoqda...</span>
-                            </>
-                          ) : (
-                            <>
-                              <Upload className="h-3.5 w-3.5" />
-                              <span>Audio fayl tanlash (MP3, M4A, WAV)</span>
-                            </>
-                          )}
+                      <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                        <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#254f1a] px-5 text-xs font-black text-[#d2e823] shadow-sm transition-transform hover:brightness-95 active:scale-[0.98] dark:bg-[#d2e823] dark:text-[#1e2330]">
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>Yangi yuklash</span>
                           <input
                             type="file"
-                            accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.weba"
+                            accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac"
+                            multiple
                             disabled={isUploadingAudio}
-                            onChange={handleCustomAudioUpload}
+                            onChange={(e) => void handleCustomAudioUpload(e, "replace")}
                             className="hidden"
                           />
                         </label>
+
+                        {tracks.length > 0 && (
+                          <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#502274] px-5 text-xs font-black text-[#e9c0e9] shadow-sm transition-transform hover:brightness-110 active:scale-[0.98]">
+                            <Plus className="h-3.5 w-3.5" />
+                            <span>Albomga qo&apos;shish</span>
+                            <input
+                              type="file"
+                              accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac"
+                              multiple
+                              disabled={isUploadingAudio}
+                              onChange={(e) => void handleCustomAudioUpload(e, "append")}
+                              className="hidden"
+                            />
+                          </label>
+                        )}
                       </div>
                     </div>
                   </div>
                 )}
-              </div>
-            </Card>
-
-            {/* Display Layout Mode */}
-            <Card className="overflow-hidden p-0">
-              <div className="border-b border-border/70 px-5 py-4">
-                <div className="flex items-center gap-2">
-                  <Sliders className="h-4 w-4 text-emerald-500" />
-                  <h3 className="font-heading text-sm font-bold text-foreground">
-                    Pleyer ko'rinish uslubi
-                  </h3>
-                </div>
-                <p className="text-[11px] text-text-secondary mt-0.5">
-                  Profilingiz ochilganda musiqa qanday ko'rinishda turishini tanlang.
-                </p>
-              </div>
-
-              <div className="p-5 sm:p-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setLayout("floating");
-                    try {
-                      await persistMusicToServer({ spotifyMusicLayout: "floating" });
-                    } catch { }
-                  }}
-                  className={cn(
-                    "flex items-start gap-3 rounded-2xl border p-4 text-left transition-all",
-                    layout === "floating"
-                      ? "border-emerald-500 bg-emerald-500/[0.08] shadow-sm"
-                      : "border-border/80 bg-surface/30 hover:border-border"
-                  )}
-                >
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-emerald-500">
-                    {layout === "floating" && <span className="h-2 w-2 rounded-full bg-emerald-500" />}
-                  </span>
-                  <div>
-                    <span className="block text-xs font-bold text-foreground">
-                      Suzuvchi shisha panel (Tavsiya etiladi)
-                    </span>
-                    <span className="mt-1 block text-[11px] text-text-secondary leading-relaxed">
-                      Ekran pastki burchagida qulay panel bo'lib turadi. Mehmon sahifani pastga aylantirsa ham musiqa to'xtamaydi.
-                    </span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setLayout("card");
-                    try {
-                      await persistMusicToServer({ spotifyMusicLayout: "card" });
-                    } catch { }
-                  }}
-                  className={cn(
-                    "flex items-start gap-3 rounded-2xl border p-4 text-left transition-all",
-                    layout === "card"
-                      ? "border-emerald-500 bg-emerald-500/[0.08] shadow-sm"
-                      : "border-border/80 bg-surface/30 hover:border-border"
-                  )}
-                >
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-emerald-500">
-                    {layout === "card" && <span className="h-2 w-2 rounded-full bg-emerald-500" />}
-                  </span>
-                  <div>
-                    <span className="block text-xs font-bold text-foreground">
-                      Profil ichidagi kartochka
-                    </span>
-                    <span className="mt-1 block text-[11px] text-text-secondary leading-relaxed">
-                      Profilingiz havolalari orasida zamonaviy musiqa blok sifatida ko'rinadi.
-                    </span>
-                  </div>
-                </button>
               </div>
             </Card>
           </div>
 
-          {/* RIGHT COLUMN: Live Mobile Preview */}
-          <div className="lg:col-span-5">
-            <div className="sticky top-6 space-y-3">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-text-secondary">
-                  Jonli Profil Ko'rinishi
-                </span>
-                <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                  {enabled ? "Musiqa yoqilgan" : "To'xtatilgan"}
+          {/* RIGHT COLUMN: Live Vinyl Showcase & Layout Selector */}
+          <div className="w-full min-w-0 space-y-6 lg:col-span-5">
+            {/* Live Interactive Vinyl Stage */}
+            <Card className="overflow-hidden border-black/15 bg-[#09090b] p-6 text-center text-white shadow-xl">
+              <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.16em] text-white/50">
+                <span>Jonli Vinil Ko&apos;rinishi</span>
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-white/80">
+                  {isAlbum ? `Albom · ${tracks.length}` : "Single Tarelka"}
                 </span>
               </div>
 
-              {/* Phone Mockup Frame */}
-              <div className="relative mx-auto aspect-[9/18] w-full max-w-[300px] overflow-hidden rounded-[36px] sm:rounded-[40px] border-[5px] sm:border-[6px] border-zinc-800 bg-zinc-950 p-3 sm:p-4 text-white shadow-2xl">
-                {/* Phone Notch */}
-                <div className="mx-auto mb-4 h-4 w-28 rounded-full bg-zinc-800" />
-
-                {/* Simulated Profile Header */}
-                <div className="flex flex-col items-center text-center">
-                  <div className="relative mb-2 h-16 w-16 overflow-hidden rounded-full border-2 border-emerald-500/50 bg-zinc-800">
-                    {profile?.avatarUrl ? (
-                      <img
-                        src={profile.avatarUrl}
-                        alt="Avatar"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center font-bold text-white">
-                        {profile?.username?.slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
+              <div className="my-7 flex flex-col items-center justify-center">
+                {tracks.length === 0 ? (
+                  <div className="flex flex-col items-center">
+                    <div className="flex h-40 w-40 items-center justify-center rounded-[1.5rem] border border-white/10 bg-[#111114] p-2.5">
+                      <VinylDisc image={null} isPlaying={false} className="h-full w-full" holeSize="md" />
+                    </div>
+                    <p className="mt-3 text-xs font-semibold text-white/55">
+                      Chapdan musiqa tanlang — tarelka darhol ko&apos;rinadi
+                    </p>
                   </div>
-                  <h4 className="text-xs font-extrabold text-white">
-                    {profile?.displayName || `@${profile?.username || "creator"}`}
-                  </h4>
-                  <p className="text-[10px] text-zinc-400">@{profile?.username}</p>
-                </div>
-
-                {/* Simulated Links */}
-                <div className="mt-5 space-y-2">
-                  <div className="h-9 w-full rounded-xl bg-white/10" />
-                  <div className="h-9 w-full rounded-xl bg-white/10" />
-
-                  {/* If Embedded Card mode */}
-                  {enabled && layout === "card" && (trackUrl || trackTitle || trackPreview) && (
-                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2 text-center animate-in fade-in">
-                      <div className="flex items-center gap-2">
-                        {trackImage && (
-                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-lg">
-                            <img src={trackImage} alt="" className="h-full w-full object-cover" />
+                ) : !isAlbum ? (
+                  <div className="flex flex-col items-center">
+                    <button
+                      type="button"
+                      onClick={() => toggleAudioPreview(primaryTrack!.id, primaryTrack?.previewUrl)}
+                      className="flex h-44 w-44 cursor-pointer items-center justify-center rounded-[1.5rem] border border-white/15 bg-[#121216] p-2.5 shadow-2xl transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                      title="Play / Pause uchun tarelkaga bosing"
+                    >
+                      <VinylDisc
+                        image={primaryTrack?.image}
+                        alt={primaryTrack?.title}
+                        isPlaying={previewingId === primaryTrack?.id}
+                        className="h-full w-full"
+                        holeSize="md"
+                      />
+                    </button>
+                    <p className="mt-3 text-sm font-black text-white">{primaryTrack?.title}</p>
+                    <p className="text-xs font-medium text-white/55">
+                      {previewingId === primaryTrack?.id
+                        ? "Ijro etilmoqda — to'xtatish uchun tarelkaga bosing"
+                        : "Eshitish uchun tarelkaga bosing"}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center">
+                    <div className="relative flex items-center pr-14">
+                      <div className="absolute right-0 top-1/2 -translate-y-1/2">
+                        <VinylDisc
+                          image={primaryTrack?.image}
+                          alt={primaryTrack?.title}
+                          isPlaying={Boolean(previewingId)}
+                          className="h-36 w-36"
+                          holeSize="md"
+                        />
+                      </div>
+                      <div className="relative z-10 h-40 w-40 overflow-hidden rounded-2xl border border-white/15 bg-[#111114] shadow-2xl">
+                        {primaryTrack?.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={primaryTrack.image}
+                            alt={albumTitle || primaryTrack.title}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-[#09090b]">
+                            <Disc3 className="h-10 w-10 text-white/30" />
                           </div>
                         )}
-                        <div className="min-w-0 text-left">
-                          <p className="truncate text-[10px] font-bold text-white">
-                            {trackTitle || "Spotify Track"}
-                          </p>
-                          <p className="truncate text-[9px] text-emerald-400">
-                            {trackArtist || "Spotify"}
-                          </p>
-                        </div>
+                        <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/80 px-2.5 py-0.5 text-[10px] font-black text-white">
+                          {tracks.length} tracks
+                        </span>
                       </div>
                     </div>
-                  )}
-
-                  <div className="h-9 w-full rounded-xl bg-white/10" />
-                </div>
-
-                {/* If Floating Pill mode */}
-                {enabled && layout === "floating" && (trackUrl || trackTitle || trackPreview) && (
-                  <div className="absolute bottom-6 inset-x-3 rounded-xl border border-white/20 bg-zinc-900/90 p-2 shadow-xl backdrop-blur-xl animate-in slide-in-from-bottom-2">
-                    <div className="flex items-center gap-2">
-                      <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-lg bg-emerald-600">
-                        {trackImage ? (
-                          <img src={trackImage} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          <Music className="h-4 w-4 m-auto text-white" />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[9px] font-bold text-white">
-                          {trackTitle || "Spotify Track"}
-                        </p>
-                        <p className="truncate text-[8px] text-zinc-400">
-                          {trackArtist || "Spotify"}
-                        </p>
-                      </div>
-                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-zinc-950">
-                        <Play className="h-2.5 w-2.5 fill-current ml-0.5" />
-                      </div>
-                    </div>
+                    <p className="mt-3 text-sm font-black text-white">
+                      {albumTitle || primaryTrack?.title}
+                    </p>
+                    <p className="text-xs font-medium text-white/55">
+                      Bio sahifada bosilsa barcha {tracks.length} ta trek alohida ochiladi
+                    </p>
                   </div>
                 )}
               </div>
-            </div>
+            </Card>
+
+            {/* Display Position Selector */}
+            <Card className="space-y-3 p-5">
+              <h3 className="font-heading text-sm font-black text-foreground">
+                Bio sahifada joylashuvi
+              </h3>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+                {[
+                  {
+                    id: "floating" as const,
+                    title: "Suzuvchi Tarelka (Pastki burchak)",
+                    desc: "Ekran burchagida minimalist aylanuvchi vinil tarelka / albom.",
+                  },
+                  {
+                    id: "card" as const,
+                    title: "Markaziy Vinil Blok (Bio ichida)",
+                    desc: "Profil havolalari ustida yirik vinil tarelka yoki albom muqovasi.",
+                  },
+                ].map((opt) => {
+                  const selected = layout === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={async () => {
+                        setLayout(opt.id);
+                        try {
+                          await persistMusicState({ layout: opt.id });
+                          toast.success("Joylashuv yangilandi");
+                        } catch (err: any) {
+                          toast.error(err.message || "Xatolik");
+                        }
+                      }}
+                      className={cn(
+                        "flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-all",
+                        selected
+                          ? "border-[#254f1a] bg-[#254f1a]/10 dark:border-[#d2e823] dark:bg-[#d2e823]/10"
+                          : "border-black/[0.08] bg-[#f3f3f1]/50 hover:border-black/20 dark:border-white/10 dark:bg-white/[0.03]"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2",
+                          selected
+                            ? "border-[#254f1a] dark:border-[#d2e823]"
+                            : "border-zinc-400"
+                        )}
+                      >
+                        {selected && (
+                          <span className="h-2 w-2 rounded-full bg-[#254f1a] dark:bg-[#d2e823]" />
+                        )}
+                      </span>
+                      <div>
+                        <p className="text-xs font-extrabold text-foreground">{opt.title}</p>
+                        <p className="mt-0.5 text-[11px] font-medium text-text-secondary">
+                          {opt.desc}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </Card>
           </div>
         </div>
       </div>

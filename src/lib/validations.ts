@@ -189,6 +189,8 @@ export const themeSchema = z.object({
   spotifyTrackArtist: z.string().nullable().optional(),
   spotifyTrackImage: z.string().nullable().optional(),
   spotifyTrackPreview: z.string().nullable().optional(),
+  spotifyAlbumTitle: z.string().max(120).nullable().optional(),
+  spotifyPlaylistJson: z.string().nullable().optional(),
   spotifyMusicLayout: z.enum(["floating", "card"]).default("floating").optional(),
   spotifyMusicAutoplay: z.boolean().default(false).optional(),
   heroBlur: z.string().nullable().optional(),

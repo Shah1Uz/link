@@ -12,7 +12,6 @@ import {
   Check,
   Palette,
   Sliders,
-  Music,
   Play,
   Asterisk,
   Undo2,
@@ -32,6 +31,7 @@ import { cn, isPremiumTier, getHeroFadeConfig, isVideoMediaUrl, getLinkAnimation
 import { BannerMedia } from "@/components/shared/banner-media";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
+import { VinylDisc } from "@/components/shared/vinyl-disc";
 import { ProfileSticker } from "@/components/profile/profile-sticker";
 import { getStoryRingBackground } from "@/components/profile/story-viewer-modal";
 import { renderStickerById } from "@/components/shared/sticker-art";
@@ -987,33 +987,23 @@ export function MobileLiveDesignStudio(_props: MobileLiveDesignStudioProps = {})
             </p>
           )}
 
-          {/* Embedded Music Card (when card layout active) */}
+          {/* Embedded Vinyl Disc Preview (when card layout active) */}
           {spotifyMusicEnabled &&
             spotifyMusicLayout === "card" &&
             (spotifyTrackTitle || spotifyTrackUrl || spotifyTrackPreview) && (
-              <div className="mt-4 flex w-full items-center gap-2.5 rounded-2xl border border-white/15 bg-zinc-950/80 p-2.5 text-left text-white shadow-lg backdrop-blur-md">
-                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-600/30">
-                  {spotifyTrackImage ? (
-                    <img
-                      src={spotifyTrackImage}
-                      alt={spotifyTrackTitle || "Music"}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <Music className="h-4 w-4 text-emerald-400" />
-                  )}
+              <div className="mt-4 flex flex-col items-center">
+                <div className="flex h-28 w-28 items-center justify-center rounded-2xl border border-white/15 bg-[#0a0a0c] p-1.5 shadow-xl">
+                  <VinylDisc
+                    image={spotifyTrackImage}
+                    alt={spotifyTrackTitle || "Music"}
+                    isPlaying={true}
+                    className="h-full w-full"
+                    holeSize="sm"
+                  />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[11px] font-bold leading-tight text-white">
-                    {spotifyTrackTitle || "Profil Musiqasi"}
-                  </p>
-                  <p className="truncate text-[9.5px] text-zinc-400">
-                    {spotifyTrackArtist || "Spotify / Audio"}
-                  </p>
-                </div>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-zinc-950">
-                  <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
-                </span>
+                <p className="mt-1.5 max-w-[180px] truncate text-[10px] font-bold text-white/90">
+                  {spotifyTrackTitle || "Profil Musiqasi"}
+                </p>
               </div>
             )}
 
