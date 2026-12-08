@@ -617,4 +617,96 @@
   .animate-link-pulse:hover {
     animation-play-state: paused;
   }
+
+  /* Message me Power-ups motion effects */
+  .animate-mm-wiggle {
+    animation: mm-wiggle 2.6s ease-in-out infinite;
+  }
+  .animate-mm-pop {
+    animation: mm-pop 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .animate-mm-electricity {
+    animation: mm-electricity 2s ease-in-out infinite;
+  }
+  .animate-mm-glitch {
+    animation: mm-glitch 2.8s steps(2, end) infinite;
+  }
+  .animate-mm-scramble {
+    animation: mm-scramble 2.4s ease-in-out infinite;
+  }
+  .animate-mm-orbit {
+    animation: mm-orbit 3.2s ease-in-out infinite;
+  }
+  .animate-mm-emoji {
+    animation: mm-emoji 2.5s ease-in-out infinite;
+  }
+  .animate-mm-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .animate-mm-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.38) 48%,
+      transparent 76%
+    );
+    transform: translateX(-120%);
+    animation: mm-shimmer-sweep 2.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+}
+
+@keyframes mm-wiggle {
+  0%, 72%, 100% { transform: rotate(0deg); }
+  78% { transform: rotate(-2.2deg); }
+  84% { transform: rotate(2.2deg); }
+  90% { transform: rotate(-1.4deg); }
+  95% { transform: rotate(1.1deg); }
+}
+
+@keyframes mm-pop {
+  0%, 76%, 100% { transform: scale(1); }
+  84% { transform: scale(1.045); }
+  92% { transform: scale(0.985); }
+}
+
+@keyframes mm-electricity {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0), 0 0 0 0 rgba(56, 189, 248, 0); }
+  20% { box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.55), 0 0 18px rgba(56, 189, 248, 0.45); transform: translateX(-1px); }
+  24% { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.65), 0 0 22px rgba(168, 85, 247, 0.5); transform: translateX(1px); }
+  28% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); transform: translateX(0); }
+}
+
+@keyframes mm-glitch {
+  0%, 84%, 100% { transform: translate(0, 0); filter: none; }
+  86% { transform: translate(-2px, 1px); filter: drop-shadow(2px 0 0 rgba(239, 68, 68, 0.55)); }
+  90% { transform: translate(2px, -1px); filter: drop-shadow(-2px 0 0 rgba(56, 189, 248, 0.55)); }
+  94% { transform: translate(-1px, 0); filter: none; }
+}
+
+@keyframes mm-scramble {
+  0%, 80%, 100% { letter-spacing: normal; transform: translateY(0); }
+  86% { letter-spacing: 0.04em; transform: translateY(-1px); }
+  92% { letter-spacing: -0.02em; transform: translateY(1px); }
+}
+
+@keyframes mm-orbit {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(2px, -2px); }
+  50% { transform: translate(0, -3px); }
+  75% { transform: translate(-2px, -2px); }
+}
+
+@keyframes mm-emoji {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.015); }
+}
+
+@keyframes mm-shimmer-sweep {
+  0% { transform: translateX(-120%); }
+  55%, 100% { transform: translateX(130%); }
 }

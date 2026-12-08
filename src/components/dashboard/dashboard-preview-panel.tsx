@@ -45,6 +45,17 @@ export function DashboardPreviewPanel() {
     title: profile?.exclusiveGalleryTitle || "unlock exclusive photos",
     count: profile?.exclusivePhotosCount ?? profile?._count?.exclusivePhotos ?? 0,
   };
+  const messageMeConfig = {
+    enabled: Boolean(profile?.messageMeEnabled),
+    title: profile?.messageMeTitle || "Message me",
+    subtitle: profile?.messageMeSubtitle || "Let's chat!",
+    display: (profile?.messageMeDisplay === "featured" ? "featured" : "classic") as
+      | "classic"
+      | "featured",
+    thumbnail: profile?.messageMeThumbnail || null,
+    animation: profile?.messageMeAnimation || "none",
+    lastActiveAt: profile?.messageMeLastActiveAt || null,
+  };
 
   const activeTheme = theme
     ? {
@@ -154,6 +165,7 @@ export function DashboardPreviewPanel() {
               mediaItems={enabledMedia}
               mediaGallery={mediaGalleryConfig}
               exclusiveGallery={exclusiveGalleryConfig}
+              messageMe={messageMeConfig}
               interactive={true}
             />
           </div>
@@ -224,6 +236,7 @@ export function DashboardPreviewPanel() {
                 mediaItems={enabledMedia}
                 mediaGallery={mediaGalleryConfig}
                 exclusiveGallery={exclusiveGalleryConfig}
+                messageMe={messageMeConfig}
                 interactive={true}
               />
             </div>

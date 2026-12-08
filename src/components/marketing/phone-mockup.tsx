@@ -7,10 +7,15 @@ import {
   BatteryMedium,
   Music,
   Lock,
+  Send,
 } from "lucide-react";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { VinylDisc } from "@/components/shared/vinyl-disc";
 import { parseMusicTracks } from "@/lib/music-playlist";
+import {
+  formatRelativeActive,
+  getMessageMeAnimationClass,
+} from "@/lib/message-me";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { YouTubeEmbed } from "@/components/shared/youtube-embed";
 import { InstagramEmbed } from "@/components/shared/instagram-embed";
@@ -109,6 +114,15 @@ interface PhoneMockupProps {
     title?: string | null;
     count?: number;
   };
+  messageMe?: {
+    enabled?: boolean;
+    title?: string | null;
+    subtitle?: string | null;
+    display?: "classic" | "featured";
+    thumbnail?: string | null;
+    animation?: string | null;
+    lastActiveAt?: string | null;
+  };
   interactive?: boolean;
 }
 
@@ -176,6 +190,7 @@ export function PhoneMockup({
   mediaItems = [],
   mediaGallery,
   exclusiveGallery,
+  messageMe,
   interactive = true,
 }: PhoneMockupProps) {
   const [clickedLink, setClickedLink] = useState<string | null>(null);
@@ -789,6 +804,79 @@ export function PhoneMockup({
                   </div>
                 );
               })()}
+
+            {/* Message me Live Preview */}
+            {messageMe?.enabled && (
+              messageMe.display === "featured" ? (
+                <div
+                  className={`mt-4 flex flex-col items-center rounded-[20px] border border-white/20 bg-white/85 px-4 pb-3.5 pt-4 text-center text-zinc-900 shadow-md backdrop-blur-md ${getMessageMeAnimationClass(
+                    messageMe.animation
+                  )}`}
+                >
+                  <div className="h-11 w-11 overflow-hidden rounded-full border-2 border-white shadow-sm">
+                    {messageMe.thumbnail || avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={messageMe.thumbnail || avatarUrl || ""}
+                        alt={displayName}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-zinc-900 text-xs font-black text-white">
+                        {displayName.slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
+                  <div className="-mt-2 flex w-[176px] items-center justify-between rounded-full bg-white py-1 pl-3 pr-1 shadow-sm ring-1 ring-black/5">
+                    <span className="truncate text-[10px] font-medium text-zinc-500">
+                      {messageMe.title || "Message me"}
+                    </span>
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-white">
+                      <Send className="h-2.5 w-2.5" />
+                    </span>
+                  </div>
+                  <p className="mt-2 text-[11px] font-extrabold text-zinc-950">
+                    {messageMe.subtitle || "Let's chat!"}
+                  </p>
+                  <p className="text-[9px] font-medium text-zinc-600">
+                    Personal replies · {formatRelativeActive(messageMe.lastActiveAt)}
+                  </p>
+                </div>
+              ) : (
+                <div
+                  className={`relative mt-4 flex items-center justify-center px-9 py-2.5 text-center shadow-sm ${getMessageMeAnimationClass(
+                    messageMe.animation
+                  )}`}
+                  style={{
+                    backgroundColor:
+                      theme.buttonStyle === "outlined"
+                        ? "transparent"
+                        : theme.buttonColor || "#ffffff",
+                    color: theme.buttonTextColor || "#111827",
+                    borderRadius: theme.buttonRadius || "16px",
+                    border:
+                      theme.buttonStyle === "outlined"
+                        ? `1.5px solid ${theme.buttonBorderColor || theme.buttonColor || "#ffffff"}`
+                        : undefined,
+                  }}
+                >
+                  {(messageMe.thumbnail || avatarUrl) && (
+                    <span className="absolute left-2 h-6 w-6 overflow-hidden rounded-lg border border-black/10">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={messageMe.thumbnail || avatarUrl || ""}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                    </span>
+                  )}
+                  <span className="truncate text-[11px] font-bold">
+                    {messageMe.title || "Message me"}
+                  </span>
+                  <Send className="absolute right-3 h-3 w-3 opacity-80" />
+                </div>
+              )
+            )}
 
             {/* Exclusive Email-Gated Photos Preview */}
             {exclusiveGallery?.enabled && (exclusiveGallery.count ?? 0) > 0 && (

@@ -34,6 +34,10 @@ import {
   PublicExclusiveGallery,
   type ExclusiveGalleryConfig,
 } from "./public-exclusive-gallery";
+import {
+  PublicMessageMeCard,
+  type PublicMessageMeConfig,
+} from "./public-message-me-card";
 import { resolveThemeSurface, themeButtonStyle, withAlpha } from "./theme-surface";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
@@ -52,6 +56,8 @@ interface PublicProfileViewProps {
   products?: any[];
   mediaItems?: any[];
   exclusiveGallery?: ExclusiveGalleryConfig;
+  messageMe?: PublicMessageMeConfig;
+  visitorCountry?: string | null;
   inPreview?: boolean;
   usdUzsRate?: number;
 }
@@ -64,6 +70,8 @@ export function PublicProfileView({
   products = [],
   mediaItems: initialMediaItems = [],
   exclusiveGallery,
+  messageMe,
+  visitorCountry,
   inPreview = false,
   usdUzsRate,
 }: PublicProfileViewProps) {
@@ -1199,6 +1207,21 @@ export function PublicProfileView({
               <SpotifyMusicPlayer theme={theme} />
             )}
 
+            {/* "Message me" Interactive Link Card */}
+            {messageMe && messageMe.enabled && (
+              <PublicMessageMeCard
+                profileId={profile.id}
+                username={profile.username}
+                displayName={displayName}
+                avatarUrl={profile.avatarUrl}
+                config={messageMe}
+                visitorCountry={visitorCountry}
+                buttonStyle={themeButtonStyle(theme)}
+                buttonRadius={theme?.buttonRadius || "16px"}
+                inPreview={inPreview}
+              />
+            )}
+
             {/* Exclusive Email-Gated Photo Gallery */}
             {exclusiveGallery && exclusiveGallery.enabled && exclusiveGallery.count > 0 && (
               <PublicExclusiveGallery
@@ -1229,6 +1252,7 @@ export function PublicProfileView({
             {visibleLinks.length === 0 &&
               !(profile.mediaGalleryEnabled !== false && mediaItems.some((m) => m.isEnabled !== false)) &&
               !(exclusiveGallery?.enabled && exclusiveGallery.count > 0) &&
+              !messageMe?.enabled &&
               !profile.newsletterEnabled &&
               !profile.bookingEnabled &&
               !profile.cardEnabled && (

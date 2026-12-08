@@ -1,5 +1,5 @@
 import React, { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
@@ -18,6 +18,7 @@ import {
 import { finalizeExpiredAuctions } from "@/lib/username-handles";
 import { getLiveExchangeMarket } from "@/lib/username-exchange";
 import { serializePublicMediaItem } from "@/lib/media-gallery";
+import { parseMessageMeRules } from "@/lib/message-me";
 import {
   extractSocialSameAs,
   getSiteBaseUrl,
@@ -344,7 +345,15 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const safeLinks = sanitizePublicLinks(profile.links);
 
   // Skip auth DB round-trip completely for anonymous visitors (no session cookie)
-  const cookieStore = await cookies().catch(() => null);
+  const [cookieStore, reqHeaders] = await Promise.all([
+    cookies().catch(() => null),
+    headers().catch(() => null),
+  ]);
+  const visitorCountry =
+    reqHeaders?.get("x-vercel-ip-country") ||
+    reqHeaders?.get("cf-ipcountry") ||
+    reqHeaders?.get("x-country-code") ||
+    null;
   const hasSessionCookie = Boolean(
     cookieStore?.get("biospace_session")?.value || cookieStore?.get("__session")?.value
   );
@@ -427,6 +436,19 @@ export default async function PublicProfilePage({ params }: PageProps) {
             "Enter your details to be notified about new content on this BioSpace.",
           count: profile._count?.exclusivePhotos ?? 0,
         }}
+        messageMe={{
+          enabled: Boolean(profile.messageMeEnabled),
+          title: profile.messageMeTitle || "Message me",
+          subtitle: profile.messageMeSubtitle || "Let's chat!",
+          display: profile.messageMeDisplay === "featured" ? "featured" : "classic",
+          thumbnail: profile.messageMeThumbnail || null,
+          animation: profile.messageMeAnimation || "none",
+          prioritize: profile.messageMePrioritize || "none",
+          redirectUrl: profile.messageMeRedirectUrl || null,
+          rules: parseMessageMeRules(profile.messageMeRulesJson),
+          lastActiveAt: profile.messageMeLastActiveAt?.toISOString() || null,
+        }}
+        visitorCountry={visitorCountry}
         usdUzsRate={liveMarket?.usdUzsRate}
       />
     </>

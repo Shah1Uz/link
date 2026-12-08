@@ -166,6 +166,24 @@ model Profile {
   exclusiveGallerySubtitle String?   @default("Enter your details to be notified about new content on this BioSpace.")
   exclusivePhotos          ExclusivePhoto[]
 
+  // "Message me" Interactive Link, Power-ups, Rules & 5-Day Retention Promo
+  messageMeEnabled          Boolean   @default(false)
+  messageMeTitle            String    @default("Message me")
+  messageMeSubtitle         String?   @default("Let's chat!")
+  messageMeDisplay          String    @default("classic") // classic | featured
+  messageMeThumbnail        String?
+  messageMeAnimation        String    @default("none")    // none | wiggle | pop | electricity | glitch | scramble | orbit | emoji | shimmer
+  messageMePrioritize       String    @default("none")    // none | auto-expand | redirect
+  messageMeRedirectUrl      String?
+  messageMeRulesJson        String?
+  messageMePromoCompleted   Boolean   @default(false)
+  messageMePromoDismissedAt DateTime?
+  messageMeClicksCount      Int       @default(0)
+  messageMeShortClicksCount Int       @default(0)
+  messageMeLastActiveAt     DateTime?
+  profileMessages           ProfileMessage[]
+  messageMeClicks           MessageMeClick[]
+
   @@index([username])
 }
 
@@ -1392,6 +1410,40 @@ model ExclusivePhoto {
   createdAt DateTime @default(now())
 
   @@index([profileId, position])
+}
+
+// ==========================================
+// 22. MESSAGE ME LINK, INBOX & INSIGHTS
+// ==========================================
+
+model ProfileMessage {
+  id            String   @id @default(cuid())
+  profileId     String
+  profile       Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  senderName    String?
+  senderContact String?
+  content       String
+  isRead        Boolean  @default(false)
+  country       String?
+  device        String?
+  referrer      String?
+  createdAt     DateTime @default(now())
+
+  @@index([profileId, createdAt])
+  @@index([profileId, isRead])
+}
+
+model MessageMeClick {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  source    String   @default("profile") // profile | short_link
+  referrer  String?
+  country   String?
+  device    String?  // mobile | desktop | tablet
+  createdAt DateTime @default(now())
+
+  @@index([profileId, createdAt])
 }
 
 

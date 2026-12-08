@@ -8,6 +8,7 @@ import { DashboardPreviewPanel } from "@/components/dashboard/dashboard-preview-
 import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
 import { ClerkProfileAutoSync } from "@/components/auth/clerk-auto-sync";
 import { DashboardTourWrapper } from "@/components/dashboard/dashboard-tour-wrapper";
+import { MessageMePromoModal } from "@/components/dashboard/message-me-promo-modal";
 import { ImpersonationBanner } from "@/components/dashboard/impersonation-banner";
 import { serializePublicMediaItem } from "@/lib/media-gallery";
 
@@ -28,6 +29,7 @@ export default async function DashboardLayout({
   let profile = await prisma.profile.findUnique({
     where: { userId: user.id },
     include: {
+      user: { select: { createdAt: true } },
       theme: true,
       links: {
         orderBy: [{ isPinned: "desc" }, { position: "asc" }],
@@ -53,6 +55,7 @@ export default async function DashboardLayout({
       profile = await prisma.profile.findUnique({
         where: { userId: userWithProfile.id },
         include: {
+          user: { select: { createdAt: true } },
           theme: true,
           links: {
             orderBy: [{ isPinned: "desc" }, { position: "asc" }],
@@ -91,10 +94,12 @@ export default async function DashboardLayout({
       isAdmin={isAdmin}
       userEmail={user.email}
       userRole={user.role}
+      userCreatedAt={(profile?.user?.createdAt || profile?.createdAt)?.toISOString()}
       impersonatedBy={user.impersonatedBy || null}
     >
       <ClerkProfileAutoSync />
       <DashboardTourWrapper />
+      <MessageMePromoModal />
       <div className="relative flex min-h-screen w-full max-w-full overflow-x-hidden bg-[#f3f3f1] dark:bg-[#0d1018]">
         {/* Left Sidebar */}
         <DashboardSidebar />

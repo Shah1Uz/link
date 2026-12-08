@@ -37,6 +37,18 @@ export interface ProfileData {
   exclusiveGalleryTitle?: string | null;
   exclusiveGallerySubtitle?: string | null;
   exclusivePhotosCount?: number;
+  messageMeEnabled?: boolean;
+  messageMeTitle?: string | null;
+  messageMeSubtitle?: string | null;
+  messageMeDisplay?: string | null;
+  messageMeThumbnail?: string | null;
+  messageMeAnimation?: string | null;
+  messageMePrioritize?: string | null;
+  messageMeRedirectUrl?: string | null;
+  messageMeRulesJson?: string | null;
+  messageMePromoCompleted?: boolean;
+  messageMePromoDismissedAt?: string | null;
+  messageMeLastActiveAt?: string | null;
   _count?: {
     exclusivePhotos?: number;
   };
@@ -134,6 +146,7 @@ interface DashboardContextType {
   isAdmin?: boolean;
   userEmail?: string;
   userRole?: string;
+  userCreatedAt?: string;
   impersonatedBy?: { id: string; email: string; name: string | null } | null;
   isMobilePreviewOpen: boolean;
   setIsMobilePreviewOpen: (open: boolean) => void;
@@ -179,6 +192,7 @@ export function DashboardProvider({
   isAdmin = false,
   userEmail,
   userRole,
+  userCreatedAt,
   impersonatedBy = null,
 }: {
   children: React.ReactNode;
@@ -191,6 +205,7 @@ export function DashboardProvider({
   isAdmin?: boolean;
   userEmail?: string;
   userRole?: string;
+  userCreatedAt?: string;
   impersonatedBy?: { id: string; email: string; name: string | null } | null;
 }) {
   const [profile, setProfile] = useState<ProfileData | null>(initialProfile);
@@ -214,6 +229,7 @@ export function DashboardProvider({
   const [isAdminUser] = useState<boolean>(Boolean(isAdmin));
   const [userEmailVal] = useState<string | undefined>(userEmail);
   const [userRoleVal] = useState<string | undefined>(userRole);
+  const [userCreatedAtVal] = useState<string | undefined>(userCreatedAt);
   const [impersonatedByVal] = useState<{ id: string; email: string; name: string | null } | null>(impersonatedBy);
 
   const updateProfile = (data: Partial<ProfileData>) => {
@@ -276,6 +292,7 @@ export function DashboardProvider({
         isAdmin: isAdminUser,
         userEmail: userEmailVal,
         userRole: userRoleVal,
+        userCreatedAt: userCreatedAtVal,
         impersonatedBy: impersonatedByVal,
         isMobilePreviewOpen,
         setIsMobilePreviewOpen,
