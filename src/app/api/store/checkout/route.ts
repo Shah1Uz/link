@@ -15,6 +15,7 @@ export async function POST(req: Request) {
       customerEmail: validated.customerEmail,
       customerName: validated.customerName,
       quantity: validated.quantity,
+      couponCode: validated.couponCode,
       successUrl: validated.successUrl,
       cancelUrl: validated.cancelUrl,
       origin,

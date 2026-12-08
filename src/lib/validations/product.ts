@@ -65,6 +65,7 @@ export const checkoutRequestSchema = z.object({
   customerEmail: z.string().email("A valid email address is required for receipt and delivery"),
   customerName: z.string().max(100).optional().nullable(),
   quantity: z.number().int().min(1).max(10).default(1),
+  couponCode: z.string().trim().max(24).optional().nullable(),
   successUrl: z.string().url().optional(),
   cancelUrl: z.string().url().optional(),
 });

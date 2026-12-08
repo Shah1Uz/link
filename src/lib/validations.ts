@@ -47,6 +47,7 @@ export const RESERVED_USERNAMES = [
   "discover",
   "explore",
   "creators",
+  "s",
   "sitemap.xml",
   "robots.txt",
 ];
@@ -118,8 +119,24 @@ export const notificationPrefsSchema = z.object({
   notifyProductNews: z.boolean().optional(),
 });
 
-export const LINK_ANIMATIONS = ["none", "buzz", "wobble", "pop", "pulse"] as const;
+export const LINK_ANIMATIONS = [
+  "none",
+  "wiggle",
+  "pop",
+  "electricity",
+  "glitch",
+  "scramble",
+  "orbit",
+  "emoji",
+  "shimmer",
+  "buzz",
+  "wobble",
+  "pulse",
+] as const;
 export type LinkAnimationType = (typeof LINK_ANIMATIONS)[number];
+
+export const LINK_LAYOUT_STYLES = ["classic", "featured"] as const;
+export const LINK_PRIORITIZE_MODES = ["none", "auto-expand", "redirect"] as const;
 
 export const LINK_LOCK_TYPES = ["none", "passcode", "age", "consent"] as const;
 export type LinkLockType = (typeof LINK_LOCK_TYPES)[number];
@@ -153,9 +170,12 @@ export const linkSchema = z.object({
     }),
   description: z.string().max(200, "Description cannot exceed 200 characters").nullable().optional(),
   icon: z.string().nullable().optional(),
-  thumbnail: z.string().nullable().optional(),
+  thumbnail: z.string().max(400_000).nullable().optional(),
   displayMode: z.enum(["link", "embed"]).default("link").nullable().optional(),
+  layoutStyle: z.enum(LINK_LAYOUT_STYLES).default("classic").optional(),
   animation: z.enum(LINK_ANIMATIONS).default("none").optional(),
+  prioritizeMode: z.enum(LINK_PRIORITIZE_MODES).default("none").optional(),
+  rulesJson: z.string().max(12_000).nullable().optional(),
   lockType: z.enum(LINK_LOCK_TYPES).default("none").optional(),
   lockCode: z.string().max(64, "Maxfiy kod 64 belgidan oshmasin").nullable().optional(),
   lockMinAge: z.number().int().min(13).max(99).default(18).optional(),

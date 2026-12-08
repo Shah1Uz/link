@@ -93,6 +93,7 @@ interface PhoneMockupProps {
     icon?: string | null;
     thumbnail?: string | null;
     displayMode?: string | null;
+    layoutStyle?: string | null;
     animation?: string | null;
     lockType?: string | null;
     isLocked?: boolean;
@@ -100,6 +101,13 @@ interface PhoneMockupProps {
     clicksCount?: number;
   }>;
   mediaItems?: MediaGalleryItem[];
+  socialAccounts?: Array<{
+    id: string;
+    platform: string;
+    profileUrl: string;
+  }>;
+  socialIconsEnabled?: boolean;
+  socialIconsPosition?: "top" | "bottom";
   mediaGallery?: {
     enabled?: boolean;
     title?: string | null;
@@ -188,6 +196,9 @@ export function PhoneMockup({
     },
   ],
   mediaItems = [],
+  socialAccounts = [],
+  socialIconsEnabled = true,
+  socialIconsPosition = "top",
   mediaGallery,
   exclusiveGallery,
   messageMe,
@@ -746,6 +757,26 @@ export function PhoneMockup({
                   {bio}
                 </p>
               )}
+
+              {/* Social Icons Row — TOP */}
+              {socialIconsEnabled &&
+                socialIconsPosition === "top" &&
+                socialAccounts.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    {socialAccounts.map((acc) => (
+                      <span
+                        key={acc.id}
+                        className="flex h-7 w-7 items-center justify-center rounded-full shadow-sm"
+                      >
+                        <PlatformIcon
+                          platform={acc.platform}
+                          size={26}
+                          className="h-[26px] w-[26px] rounded-full"
+                        />
+                      </span>
+                    ))}
+                  </div>
+                )}
             </div>
 
             {/* Vinyl Disc / Album Sleeve Preview (Card Mode) */}
@@ -978,6 +1009,52 @@ export function PhoneMockup({
                 const animClass =
                   theme.animationsEnabled !== false ? getLinkAnimationClass(link.animation) : "";
 
+                if (link.layoutStyle === "featured") {
+                  return (
+                    <div
+                      key={link.id}
+                      className={`relative overflow-hidden rounded-2xl shadow-md ${animClass}`}
+                    >
+                      <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-900">
+                        {link.thumbnail ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={link.thumbnail}
+                            alt={link.title}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div
+                            className="flex h-full w-full items-center justify-center"
+                            style={{
+                              background: `linear-gradient(135deg, ${theme.accentColor || "#254f1a"} 0%, #111827 100%)`,
+                            }}
+                          >
+                            <PlatformIcon
+                              platform={link.icon || "website"}
+                              size={36}
+                              className="h-9 w-9 rounded-full"
+                            />
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                        {link.icon && (
+                          <span className="absolute left-2.5 top-2.5 rounded-full">
+                            <PlatformIcon
+                              platform={link.icon}
+                              size={20}
+                              className="h-5 w-5 rounded-full"
+                            />
+                          </span>
+                        )}
+                        <p className="absolute inset-x-3 bottom-2.5 truncate text-[12px] font-extrabold text-white drop-shadow">
+                          {link.title}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                }
+
                 return (
                   <a
                     key={link.id}
@@ -1005,11 +1082,20 @@ export function PhoneMockup({
                     }}
                   >
                     <div className="flex min-w-0 items-center gap-2.5 pr-2">
-                      {link.icon && (
+                      {link.thumbnail ? (
+                        <span className="h-6 w-6 shrink-0 overflow-hidden rounded-md border border-black/10">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={link.thumbnail}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        </span>
+                      ) : link.icon ? (
                         <div className="shrink-0">
                           <PlatformIcon platform={link.icon} size={22} className="h-[22px] w-[22px] rounded-full shadow-2xs" />
                         </div>
-                      )}
+                      ) : null}
                       <span className="truncate">{link.title}</span>
                     </div>
 
@@ -1056,6 +1142,26 @@ export function PhoneMockup({
                 />
               </div>
             )}
+
+            {/* Social Icons Row — BOTTOM */}
+            {socialIconsEnabled &&
+              socialIconsPosition === "bottom" &&
+              socialAccounts.length > 0 && (
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  {socialAccounts.map((acc) => (
+                    <span
+                      key={acc.id}
+                      className="flex h-7 w-7 items-center justify-center rounded-full shadow-sm"
+                    >
+                      <PlatformIcon
+                        platform={acc.platform}
+                        size={26}
+                        className="h-[26px] w-[26px] rounded-full"
+                      />
+                    </span>
+                  ))}
+                </div>
+              )}
 
             {/* Bottom Call to Action and Footer */}
             {theme?.showBranding && (

@@ -133,11 +133,29 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { profileId, linkId, type = "VIEW", visitorId = "anonymous", referrer, device, browser, country } = body;
+    const {
+      profileId,
+      linkId,
+      type = "VIEW",
+      visitorId = "anonymous",
+      referrer,
+      device,
+      browser,
+      country,
+      source = "profile",
+    } = body;
 
     if (!profileId) {
       return NextResponse.json({ error: "Profile ID required" }, { status: 400 });
     }
+
+    const headerCountry =
+      request.headers.get("x-vercel-ip-country") ||
+      request.headers.get("cf-ipcountry") ||
+      request.headers.get("x-country-code") ||
+      null;
+    const resolvedCountry = headerCountry || country || null;
+    const resolvedSource = source === "short_link" ? "short_link" : "profile";
 
     const event = await prisma.analyticsEvent.create({
       data: {
@@ -148,16 +166,34 @@ export async function POST(request: NextRequest) {
         referrer: referrer || null,
         device: device || "Desktop",
         browser: browser || "Chrome",
-        country: country || "United States",
+        country: resolvedCountry || "Unknown",
       },
     });
 
-    // If it was a click on a link, also increment clicksCount on the Link model
+    // If it was a click on a link, also record detailed LinkClick & increment counters
     if (type === "CLICK" && linkId) {
-      await prisma.link.update({
-        where: { id: linkId },
-        data: { clicksCount: { increment: 1 } },
-      }).catch(() => {});
+      await Promise.all([
+        prisma.link.update({
+          where: { id: linkId },
+          data: {
+            clicksCount: { increment: 1 },
+            ...(resolvedSource === "short_link"
+              ? { shortClicksCount: { increment: 1 } }
+              : {}),
+          },
+        }),
+        prisma.linkClick.create({
+          data: {
+            linkId,
+            profileId,
+            visitorId: visitorId || "anonymous",
+            source: resolvedSource,
+            referrer: referrer || null,
+            country: resolvedCountry ? resolvedCountry.toUpperCase().slice(0, 8) : null,
+            device: (device || "mobile").toLowerCase(),
+          },
+        }),
+      ]).catch(() => {});
     }
 
     return NextResponse.json({ success: true, eventId: event.id });

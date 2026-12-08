@@ -38,6 +38,17 @@ import {
   PublicMessageMeCard,
   type PublicMessageMeConfig,
 } from "./public-message-me-card";
+import {
+  PublicInteractiveBlocks,
+  type PublicContactFormConfig,
+  type PublicCountdownConfig,
+  type PublicPollConfig,
+} from "./public-interactive-blocks";
+import {
+  detectVisitorPlatformFromReferrer,
+  evaluateMessageMeRules,
+  parseMessageMeRules,
+} from "@/lib/message-me";
 import { resolveThemeSurface, themeButtonStyle, withAlpha } from "./theme-surface";
 import { getFontFamilyCss } from "@/lib/fonts-catalog";
 import { DynamicFontLoader } from "@/components/shared/dynamic-font-loader";
@@ -55,11 +66,17 @@ interface PublicProfileViewProps {
   collections: any[];
   products?: any[];
   mediaItems?: any[];
+  socialAccounts?: any[];
   exclusiveGallery?: ExclusiveGalleryConfig;
   messageMe?: PublicMessageMeConfig;
   visitorCountry?: string | null;
   viewerEmail?: string | null;
   viewerName?: string | null;
+  interactiveBlocks?: {
+    poll?: PublicPollConfig;
+    countdown?: PublicCountdownConfig;
+    contactForm?: PublicContactFormConfig;
+  };
   inPreview?: boolean;
   usdUzsRate?: number;
 }
@@ -71,11 +88,13 @@ export function PublicProfileView({
   collections: initialCollections,
   products = [],
   mediaItems: initialMediaItems = [],
+  socialAccounts = [],
   exclusiveGallery,
   messageMe,
   visitorCountry,
   viewerEmail,
   viewerName,
+  interactiveBlocks,
   inPreview = false,
   usdUzsRate,
 }: PublicProfileViewProps) {
@@ -84,6 +103,8 @@ export function PublicProfileView({
   const [links, setLinks] = useState(initialLinks);
   const [collections, setCollections] = useState(initialCollections);
   const [mediaItems, setMediaItems] = useState<any[]>(initialMediaItems);
+  const [visitorPlatform, setVisitorPlatform] = useState<string | null>(null);
+  const [visitorLanguage, setVisitorLanguage] = useState<string | null>(null);
 
   useEffect(() => {
     setProfile(initialProfile);
@@ -270,7 +291,12 @@ export function PublicProfileView({
     } catch { }
   }, [profile.id]);
 
-  const handleLinkClick = (linkId: string, _url?: string, _platform?: string | null) => {
+  const handleLinkClick = (
+    linkId: string,
+    _url?: string,
+    _platform?: string | null,
+    source: "profile" | "short_link" = "profile"
+  ) => {
     try {
       const visitorId = localStorage.getItem("biospace_visitor_id") || "anonymous";
       const device = window.innerWidth < 768 ? "Mobile" : "Desktop";
@@ -284,8 +310,9 @@ export function PublicProfileView({
           profileId: profile.id,
           linkId,
           type: "CLICK",
+          source,
           visitorId,
-          referrer: window.location.href,
+          referrer: document.referrer || window.location.href,
           device,
         }),
       }).catch(() => { });
@@ -345,14 +372,80 @@ export function PublicProfileView({
     }
   };
 
-  // Filter out scheduled links that are outside their active date window
+  // Detect visitor platform & language for per-link Rules, plus handle ?l=<linkId> short link & prioritize redirect
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const plat = detectVisitorPlatformFromReferrer(
+      document.referrer,
+      params.get("utm_source")
+    );
+    const lang = navigator.language || null;
+    setVisitorPlatform(plat);
+    setVisitorLanguage(lang);
+
+    if (inPreview) return;
+
+    // 1) Direct short tracking link: /username?l=<linkId>
+    const shortLinkId = params.get("l");
+    if (shortLinkId) {
+      const target = links.find((item) => item.id === shortLinkId && item.isEnabled);
+      if (target && !isLinkLocked(target)) {
+        handleLinkClick(target.id, target.url, target.icon, "short_link");
+        window.location.replace(formatUrlForHref(target.url, target.icon));
+        return;
+      }
+    }
+
+    // 2) Prioritize: Redirect mode (unless hidden by a visitor rule)
+    const redirectLink = links.find(
+      (item) => item.isEnabled && item.prioritizeMode === "redirect" && !isLinkLocked(item)
+    );
+    if (redirectLink) {
+      const parsedRules = parseMessageMeRules(redirectLink.rulesJson);
+      const evalRes = evaluateMessageMeRules(parsedRules, {
+        country: visitorCountry,
+        platform: plat,
+        language: lang,
+      });
+      if (!evalRes.hidden && redirectLink.url) {
+        handleLinkClick(redirectLink.id, redirectLink.url, redirectLink.icon, "profile");
+        window.location.replace(formatUrlForHref(redirectLink.url, redirectLink.icon));
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Filter out scheduled links & evaluate per-link visitor targeting rules
   const now = new Date();
-  const visibleLinks = links.filter((l) => {
-    if (!l.isEnabled) return false;
-    if (l.scheduledStart && new Date(l.scheduledStart) > now) return false;
-    if (l.scheduledEnd && new Date(l.scheduledEnd) < now) return false;
-    return true;
-  });
+  const visibleLinks = links
+    .filter((l) => {
+      if (!l.isEnabled) return false;
+      if (l.scheduledStart && new Date(l.scheduledStart) > now) return false;
+      if (l.scheduledEnd && new Date(l.scheduledEnd) < now) return false;
+      if (!inPreview && l.rulesJson) {
+        const evalRes = evaluateMessageMeRules(parseMessageMeRules(l.rulesJson), {
+          country: visitorCountry,
+          platform: visitorPlatform,
+          language: visitorLanguage,
+        });
+        if (evalRes.hidden) return false;
+      }
+      return true;
+    })
+    .map((l) => {
+      if (!inPreview && l.rulesJson) {
+        const evalRes = evaluateMessageMeRules(parseMessageMeRules(l.rulesJson), {
+          country: visitorCountry,
+          platform: visitorPlatform,
+          language: visitorLanguage,
+        });
+        if (evalRes.titleOverride) {
+          return { ...l, title: evalRes.titleOverride };
+        }
+      }
+      return l;
+    });
 
   const uncollectedLinks = visibleLinks.filter((l) => !l.collectionId);
 
@@ -442,6 +535,88 @@ export function PublicProfileView({
     const destinationUrl = locked ? "#locked" : formatUrlForHref(link.url, link.icon);
     const animClass =
       theme?.animationsEnabled !== false ? getLinkAnimationClass(link.animation) : "";
+    const isFeaturedCard =
+      link.layoutStyle === "featured" || link.prioritizeMode === "auto-expand";
+
+    if (isFeaturedCard) {
+      return (
+        <a
+          key={link.id}
+          href={destinationUrl}
+          target={locked ? undefined : "_blank"}
+          rel={locked ? undefined : "noopener noreferrer"}
+          onClick={(e) => {
+            if (locked) {
+              e.preventDefault();
+              if (!inPreview) openLockModal(link);
+              return;
+            }
+            handleLinkClick(link.id, link.url, link.icon);
+          }}
+          className={cn(
+            "group relative block w-full overflow-hidden text-left shadow-lg transition-all duration-300 ease-out-expo hover:-translate-y-0.5 hover:shadow-2xl active:scale-[0.985] no-underline cursor-pointer",
+            animClass
+          )}
+          style={{
+            ...buttonStyle,
+            borderRadius: "24px",
+            padding: 0,
+          }}
+        >
+          <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-900">
+            {link.thumbnail ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={link.thumbnail}
+                alt={link.title}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            ) : (
+              <div
+                className="flex h-full w-full items-center justify-center"
+                style={{
+                  background: `linear-gradient(135deg, ${theme?.accentColor || "#254f1a"} 0%, #111827 100%)`,
+                }}
+              >
+                <PlatformIcon
+                  platform={link.icon || "website"}
+                  size={56}
+                  className="h-14 w-14 rounded-full shadow-lg"
+                />
+              </div>
+            )}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+            {link.icon && (
+              <span className="absolute left-3.5 top-3.5 rounded-full shadow-md">
+                <PlatformIcon
+                  platform={link.icon}
+                  size={30}
+                  className="h-[30px] w-[30px] rounded-full"
+                />
+              </span>
+            )}
+            <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-2 text-white">
+              <div className="min-w-0">
+                <p className="truncate text-[16px] font-extrabold leading-tight tracking-tight drop-shadow">
+                  {link.title}
+                </p>
+                {link.description && (
+                  <p className="mt-0.5 line-clamp-1 text-[12px] font-medium text-white/80">
+                    {link.description}
+                  </p>
+                )}
+              </div>
+              {locked && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-bold backdrop-blur-md">
+                  <Lock className="h-3 w-3" />
+                  Locked
+                </span>
+              )}
+            </div>
+          </div>
+        </a>
+      );
+    }
 
     return (
       <a
@@ -478,11 +653,20 @@ export function PublicProfileView({
         />
 
         <span className="flex min-w-0 items-center gap-3.5">
-          {link.icon && (
+          {link.thumbnail ? (
+            <span className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-black/10 shadow-xs transition-transform duration-300 group-hover:scale-105">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={link.thumbnail}
+                alt={link.title}
+                className="h-full w-full object-cover"
+              />
+            </span>
+          ) : link.icon ? (
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-105">
               <PlatformIcon platform={link.icon} size={32} className="h-8 w-8 rounded-full shadow-xs" />
             </span>
-          )}
+          ) : null}
           <span className="min-w-0">
             <span className="block truncate leading-snug tracking-[-0.01em]">{link.title}</span>
             {link.description && (
@@ -1103,6 +1287,31 @@ export function PublicProfileView({
             </p>
           )}
 
+          {/* Social Icons Row — TOP position */}
+          {profile?.socialIconsEnabled !== false &&
+            (profile?.socialIconsPosition || "top") === "top" &&
+            socialAccounts.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                {socialAccounts.map((acc: any) => (
+                  <a
+                    key={acc.id}
+                    href={formatUrlForHref(acc.profileUrl, acc.platform)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={acc.platform}
+                    aria-label={acc.platform}
+                    className="flex h-10 w-10 items-center justify-center rounded-full shadow-md transition-transform duration-200 hover:scale-110 active:scale-95"
+                  >
+                    <PlatformIcon
+                      platform={acc.platform}
+                      size={38}
+                      className="h-[38px] w-[38px] rounded-full"
+                    />
+                  </a>
+                ))}
+              </div>
+            )}
+
           <div
             aria-hidden="true"
             className="mb-1 mt-6 h-px w-28 bg-gradient-to-r from-transparent via-[var(--ts-border-strong)] to-transparent"
@@ -1375,8 +1584,45 @@ export function PublicProfileView({
             {/* Email Newsletter Subscription Block (Phase 03) */}
             <PublicNewsletterBlock profile={profile} theme={theme} />
 
+            {/* Interactive Blocks: Countdown, Poll & Contact Lead Form */}
+            {interactiveBlocks && (
+              <PublicInteractiveBlocks
+                profileId={profile.id}
+                theme={theme}
+                poll={interactiveBlocks.poll}
+                countdown={interactiveBlocks.countdown}
+                contactForm={interactiveBlocks.contactForm}
+                inPreview={inPreview}
+              />
+            )}
+
             {/* Appointment Booking Block (Phase 04) */}
             <PublicBookingSection profile={profile} theme={theme} />
+
+            {/* Social Icons Row — BOTTOM position */}
+            {profile?.socialIconsEnabled !== false &&
+              profile?.socialIconsPosition === "bottom" &&
+              socialAccounts.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-4">
+                  {socialAccounts.map((acc: any) => (
+                    <a
+                      key={acc.id}
+                      href={formatUrlForHref(acc.profileUrl, acc.platform)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={acc.platform}
+                      aria-label={acc.platform}
+                      className="flex h-10 w-10 items-center justify-center rounded-full shadow-md transition-transform duration-200 hover:scale-110 active:scale-95"
+                    >
+                      <PlatformIcon
+                        platform={acc.platform}
+                        size={38}
+                        className="h-[38px] w-[38px] rounded-full"
+                      />
+                    </a>
+                  ))}
+                </div>
+              )}
           </div>
         )}
 

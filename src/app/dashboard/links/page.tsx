@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmModal } from "@/components/shared/confirm-modal";
 import { PlatformIcon } from "@/components/shared/platform-icon";
+import { SocialIconsManager } from "@/components/dashboard/social-icons-manager";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useDashboard, LinkItem } from "@/context/dashboard-context";
 import { useI18n } from "@/components/i18n-provider";
@@ -39,6 +40,7 @@ import { TikTokEmbed } from "@/components/shared/tiktok-embed";
 import {
   Plus,
   Pin,
+  BarChart3,
   Trash2,
   Edit2,
   ExternalLink,
@@ -655,6 +657,8 @@ export default function LinksManagementPage() {
       />
 
       <div className="mx-auto w-full max-w-4xl space-y-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <SocialIconsManager />
+
         {links.length === 0 ? (
           <EmptyState
             icon={Link2}
@@ -879,6 +883,15 @@ export default function LinksManagementPage() {
                             <span>{link.displayMode === "embed" ? "Video Feed" : "Button"}</span>
                           </button>
                         )}
+
+                        <Link
+                          href={`/dashboard/links/${link.id}`}
+                          className="inline-flex h-8 items-center gap-1 rounded-full border border-purple-500/25 bg-purple-500/10 px-2.5 text-[11px] font-bold text-purple-600 transition-colors hover:bg-purple-500/20 dark:text-purple-300"
+                          title="Open Link Studio (Details, Power-ups, Rules & Insights)"
+                        >
+                          <BarChart3 className="h-3 w-3" />
+                          <span className="hidden sm:inline">Studio</span>
+                        </Link>
 
                         <Button
                           variant="ghost"

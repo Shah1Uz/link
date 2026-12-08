@@ -49,6 +49,8 @@ export interface ProfileData {
   messageMePromoCompleted?: boolean;
   messageMePromoDismissedAt?: string | null;
   messageMeLastActiveAt?: string | null;
+  socialIconsEnabled?: boolean;
+  socialIconsPosition?: string | null;
   _count?: {
     exclusivePhotos?: number;
   };
@@ -114,7 +116,10 @@ export interface LinkItem {
   icon: string | null;
   thumbnail: string | null;
   displayMode?: string | null;
+  layoutStyle?: string | null;
   animation?: string | null;
+  prioritizeMode?: string | null;
+  rulesJson?: string | null;
   lockType?: string | null;
   lockCode?: string | null;
   lockMinAge?: number | null;
@@ -136,12 +141,22 @@ export interface CollectionItem {
   isCollapsed: boolean;
 }
 
+export interface SocialAccountItem {
+  id: string;
+  platform: string;
+  username: string;
+  profileUrl: string;
+  position: number;
+  isEnabled: boolean;
+}
+
 interface DashboardContextType {
   profile: ProfileData | null;
   theme: ThemeData | null;
   links: LinkItem[];
   collections: CollectionItem[];
   mediaItems: MediaGalleryItem[];
+  socialAccounts: SocialAccountItem[];
   subscriptionTier: "FREE" | "PRO";
   isAdmin?: boolean;
   userEmail?: string;
@@ -157,6 +172,7 @@ interface DashboardContextType {
   setLinks: React.Dispatch<React.SetStateAction<LinkItem[]>>;
   setCollections: React.Dispatch<React.SetStateAction<CollectionItem[]>>;
   setMediaItems: React.Dispatch<React.SetStateAction<MediaGalleryItem[]>>;
+  setSocialAccounts: React.Dispatch<React.SetStateAction<SocialAccountItem[]>>;
   refreshData: () => Promise<void>;
   refreshDashboardData?: () => Promise<void>;
 }
@@ -188,6 +204,7 @@ export function DashboardProvider({
   initialLinks,
   initialCollections,
   initialMediaItems = [],
+  initialSocialAccounts = [],
   initialTier = "FREE",
   isAdmin = false,
   userEmail,
@@ -201,6 +218,7 @@ export function DashboardProvider({
   initialLinks: LinkItem[];
   initialCollections: CollectionItem[];
   initialMediaItems?: MediaGalleryItem[];
+  initialSocialAccounts?: SocialAccountItem[];
   initialTier?: "FREE" | "PRO";
   isAdmin?: boolean;
   userEmail?: string;
@@ -213,6 +231,7 @@ export function DashboardProvider({
   const [links, setLinks] = useState<LinkItem[]>(initialLinks);
   const [collections, setCollections] = useState<CollectionItem[]>(initialCollections);
   const [mediaItems, setMediaItems] = useState<MediaGalleryItem[]>(initialMediaItems);
+  const [socialAccounts, setSocialAccounts] = useState<SocialAccountItem[]>(initialSocialAccounts);
   const [subscriptionTier, setSubscriptionTier] = useState<"FREE" | "PRO">(initialTier);
   const [isMobilePreviewOpen, setIsMobilePreviewOpenState] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpenState] = useState(false);
@@ -288,6 +307,7 @@ export function DashboardProvider({
         links,
         collections,
         mediaItems,
+        socialAccounts,
         subscriptionTier,
         isAdmin: isAdminUser,
         userEmail: userEmailVal,
@@ -303,6 +323,7 @@ export function DashboardProvider({
         setLinks,
         setCollections,
         setMediaItems,
+        setSocialAccounts,
         refreshData,
         refreshDashboardData: refreshData,
       }}

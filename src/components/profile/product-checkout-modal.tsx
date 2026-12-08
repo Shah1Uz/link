@@ -67,6 +67,14 @@ export function ProductCheckoutModal({
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerName, setCustomerName] = useState("");
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    label: string;
+    discountAmount: number;
+    finalPrice: number;
+  } | null>(null);
+  const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<any | null>(null);
 
@@ -153,6 +161,7 @@ export function ProductCheckoutModal({
           customerEmail: customerEmail.trim(),
           customerName: customerName.trim() || null,
           quantity: 1,
+          couponCode: appliedCoupon?.code || null,
         }),
       });
 
@@ -457,6 +466,75 @@ export function ProductCheckoutModal({
                 />
               </div>
 
+              {product.price > 0 && (
+                <div>
+                  <label
+                    htmlFor="checkout-modal-coupon"
+                    className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-zinc-300"
+                  >
+                    Promo Code <span className="font-normal lowercase text-zinc-500">(optional)</span>
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="checkout-modal-coupon"
+                      type="text"
+                      placeholder="SAVE20"
+                      value={couponInput}
+                      onChange={(e) => {
+                        setCouponInput(e.target.value.toUpperCase());
+                        if (appliedCoupon) setAppliedCoupon(null);
+                      }}
+                      className="h-10 flex-1 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 font-mono text-xs font-bold uppercase text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={isValidatingCoupon || !couponInput.trim()}
+                      onClick={async () => {
+                        if (!couponInput.trim()) return;
+                        setIsValidatingCoupon(true);
+                        try {
+                          const res = await fetch("/api/store/coupons/validate", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              profileId: seller.id,
+                              code: couponInput.trim(),
+                              subtotal: product.price,
+                            }),
+                          });
+                          const json = await res.json();
+                          if (!res.ok || !json.valid) {
+                            setAppliedCoupon(null);
+                            toast.error(json.error || "Invalid promo code");
+                            return;
+                          }
+                          setAppliedCoupon({
+                            code: json.code,
+                            label: json.label,
+                            discountAmount: json.discountAmount,
+                            finalPrice: json.finalPrice,
+                          });
+                          toast.success(`Promo code applied: ${json.label}`);
+                        } catch {
+                          toast.error("Could not validate promo code");
+                        } finally {
+                          setIsValidatingCoupon(false);
+                        }
+                      }}
+                      className="h-10 shrink-0 rounded-xl border border-white/15 bg-white/10 px-4 text-xs font-bold text-white transition-colors hover:bg-white/15 disabled:opacity-50"
+                    >
+                      {isValidatingCoupon ? "..." : "Apply"}
+                    </button>
+                  </div>
+                  {appliedCoupon && (
+                    <p className="mt-1.5 text-[11px] font-bold text-emerald-400">
+                      ✓ {appliedCoupon.code} ({appliedCoupon.label}) applied! New total:{" "}
+                      {formatCurrency(appliedCoupon.finalPrice, product.currency)}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="pt-2">
                 <button
                   type="submit"
@@ -472,9 +550,12 @@ export function ProductCheckoutModal({
                     <>
                       <CreditCard className="h-4 w-4" />
                       <span>
-                        {product.price === 0
+                        {(appliedCoupon ? appliedCoupon.finalPrice : product.price) === 0
                           ? "Get Instant Free Download"
-                          : `Purchase for ${formatCurrency(product.price, product.currency)}`}
+                          : `Purchase for ${formatCurrency(
+                              appliedCoupon ? appliedCoupon.finalPrice : product.price,
+                              product.currency
+                            )}`}
                       </span>
                       <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                     </>

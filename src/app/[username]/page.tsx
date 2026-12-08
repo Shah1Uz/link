@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
 import { PublicProfileView } from "@/components/profile/public-profile-view";
+import { ProfileTrackingPixels } from "@/components/profile/profile-tracking-pixels";
 import { AuctionUsernameLanding } from "@/components/profile/auction-username-landing";
 import { isReservedUsername } from "@/lib/validations";
 import { isPremiumTier, sanitizePublicLinks } from "@/lib/utils";
@@ -53,6 +54,13 @@ const PUBLIC_PROFILE_INCLUDE = {
   mediaItems: {
     where: { isEnabled: true },
     orderBy: [{ position: "asc" as const }, { createdAt: "desc" as const }],
+  },
+  socialAccounts: {
+    where: { isEnabled: true },
+    orderBy: [{ position: "asc" as const }, { connectedAt: "asc" as const }],
+  },
+  pollOptions: {
+    orderBy: { position: "asc" as const },
   },
   _count: {
     select: {
@@ -160,43 +168,57 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const name = profile.displayName || `@${profile.username}`;
+  const customTitle = profile.seoTitle?.trim() || `${name} (@${profile.username}) — BioSpace`;
   const description =
+    profile.seoDescription?.trim() ||
     profile.bio?.trim() ||
     `${name} (@${profile.username}) — rasmiy BioSpace sahifasi. Barcha ijtimoiy tarmoq havolalari, loyihalar va aloqa bir joyda.`;
   const canonicalUrl = `${baseUrl}/${encodeURIComponent(profile.username)}`;
+  const customOgImage = profile.seoImageUrl
+    ? profile.seoImageUrl.startsWith("data:")
+      ? `${baseUrl}/api/og/${encodeURIComponent(profile.username)}`
+      : toAbsoluteUrl(profile.seoImageUrl)
+    : null;
   const ogImage =
+    customOgImage ||
     toAbsoluteUrl(profile.avatarUrl || profile.bannerUrl) ||
     `${baseUrl}/opengraph-image`;
+  const allowIndex = !profile.seoNoIndex;
 
   return {
-    title: `${name} (@${profile.username}) — BioSpace`,
+    title: customTitle,
     description,
     alternates: {
       canonical: canonicalUrl,
     },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-video-preview": -1,
-        "max-image-preview": "large",
-        "max-snippet": -1,
-      },
-    },
+    robots: allowIndex
+      ? {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            "max-video-preview": -1,
+            "max-image-preview": "large",
+            "max-snippet": -1,
+          },
+        }
+      : {
+          index: false,
+          follow: false,
+        },
     openGraph: {
       type: "profile",
       url: canonicalUrl,
       siteName: "BioSpace",
       username: profile.username,
-      title: `${name} (@${profile.username})`,
+      title: profile.seoTitle?.trim() || `${name} (@${profile.username})`,
       description,
       images: [{ url: ogImage, alt: `${name} profile preview` }],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${name} (@${profile.username})`,
+      title: profile.seoTitle?.trim() || `${name} (@${profile.username})`,
       description,
       images: [ogImage],
     },
@@ -265,30 +287,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
     if (alias?.isAttached) {
       profile = await prisma.profile.findUnique({
         where: { userId: alias.userId },
-        include: {
-          user: { select: { subscriptionTier: true, isBanned: true, isSuspended: true } },
-          theme: true,
-          links: {
-            where: { isEnabled: true },
-            orderBy: [{ isPinned: "desc" }, { position: "asc" }],
-          },
-          collections: {
-            orderBy: { position: "asc" },
-          },
-          products: {
-            where: { isEnabled: true },
-            orderBy: { position: "asc" },
-          },
-          mediaItems: {
-            where: { isEnabled: true },
-            orderBy: [{ position: "asc" }, { createdAt: "desc" }],
-          },
-          _count: {
-            select: {
-              exclusivePhotos: true,
-            },
-          },
-        },
+        include: PUBLIC_PROFILE_INCLUDE,
       });
     }
   }
@@ -421,6 +420,11 @@ export default async function PublicProfilePage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(profileJsonLd) }}
       />
+      <ProfileTrackingPixels
+        metaPixelId={profile.metaPixelId}
+        tiktokPixelId={profile.tiktokPixelId}
+        googleAnalyticsId={profile.googleAnalyticsId}
+      />
       <PublicProfileView
         profile={sanitizedProfile}
         theme={theme}
@@ -428,6 +432,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         collections={profile.collections}
         products={profile.products}
         mediaItems={(profile.mediaItems || []).map(serializePublicMediaItem)}
+        socialAccounts={profile.socialAccounts || []}
         exclusiveGallery={{
           enabled: Boolean(profile.exclusiveGalleryEnabled),
           title: profile.exclusiveGalleryTitle || "unlock exclusive photos",
@@ -451,6 +456,31 @@ export default async function PublicProfilePage({ params }: PageProps) {
         visitorCountry={visitorCountry}
         viewerEmail={viewer?.email || null}
         viewerName={viewer?.name || null}
+        interactiveBlocks={{
+          poll: {
+            enabled: Boolean(profile.pollEnabled),
+            question: profile.pollQuestion || "What should I create next?",
+            options: (profile.pollOptions || []).map((o) => ({
+              id: o.id,
+              label: o.label,
+              votesCount: o.votesCount,
+            })),
+          },
+          countdown: {
+            enabled: Boolean(profile.countdownEnabled),
+            title: profile.countdownTitle || "Dropping soon",
+            targetAt: profile.countdownTargetAt?.toISOString() || null,
+            ctaLabel: profile.countdownCtaLabel || null,
+            ctaUrl: profile.countdownCtaUrl || null,
+          },
+          contactForm: {
+            enabled: Boolean(profile.contactFormEnabled),
+            title: profile.contactFormTitle || "Work with me",
+            subtitle: profile.contactFormSubtitle || null,
+            buttonText: profile.contactFormButtonText || "Send inquiry",
+            askPhone: profile.contactFormAskPhone !== false,
+          },
+        }}
         usdUzsRate={liveMarket?.usdUzsRate}
       />
     </>

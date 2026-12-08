@@ -34,11 +34,12 @@ export async function createStoreCheckoutSession(params: {
   customerEmail: string;
   customerName?: string | null;
   quantity?: number;
+  couponCode?: string | null;
   successUrl?: string;
   cancelUrl?: string;
   origin?: string;
 }): Promise<CheckoutResult> {
-  const { productId, customerEmail, customerName, quantity = 1, successUrl, cancelUrl, origin } = params;
+  const { productId, customerEmail, customerName, quantity = 1, couponCode, successUrl, cancelUrl, origin } = params;
 
   // 1. Fetch product & seller profile
   const product = await prisma.product.findUnique({
@@ -61,8 +62,36 @@ export async function createStoreCheckoutSession(params: {
   }
 
   const basePrice = product.price;
-  const totalPrice = basePrice * quantity;
+  let totalPrice = basePrice * quantity;
   const currency = product.currency || "USD";
+
+  // Apply valid store promo coupon if provided
+  if (couponCode?.trim()) {
+    const cleanCode = couponCode.trim().toUpperCase();
+    const coupon = await prisma.storeCoupon.findUnique({
+      where: { profileId_code: { profileId: product.profileId, code: cleanCode } },
+    });
+    const isValidCoupon =
+      coupon &&
+      coupon.isEnabled &&
+      (!coupon.expiresAt || coupon.expiresAt >= new Date()) &&
+      (coupon.maxUses === null || coupon.usedCount < coupon.maxUses);
+
+    if (isValidCoupon) {
+      const disc =
+        coupon.discountType === "PERCENT"
+          ? (totalPrice * coupon.discountValue) / 100
+          : coupon.discountValue;
+      totalPrice = Math.max(0, Number((totalPrice - disc).toFixed(2)));
+      await prisma.storeCoupon
+        .update({
+          where: { id: coupon.id },
+          data: { usedCount: { increment: 1 } },
+        })
+        .catch(() => {});
+    }
+  }
+
   const uniqueOrderNumber = `ORD-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
 
   // 2. Free product handling ($0.00)

@@ -68,6 +68,7 @@ export const DASHBOARD_NAV_GROUPS: DashboardNavGroup[] = [
       { href: "/dashboard/messages", label: "Message me", icon: MessageCircle, badge: "NEW" },
       { href: "/dashboard/media", label: "Media Gallery", icon: Images, badge: "NEW" },
       { href: "/dashboard/exclusive", label: "Exclusive Photos", icon: Lock, badge: "NEW" },
+      { href: "/dashboard/blocks", label: "Interactive Blocks", icon: Sparkles, badge: "NEW" },
       { href: "/dashboard/stories", label: "Stories (24h)", icon: Sparkles, badge: "NEW" },
       { href: "/dashboard/collections", label: "Collections", icon: FolderTree },
     ],
@@ -85,6 +86,7 @@ export const DASHBOARD_NAV_GROUPS: DashboardNavGroup[] = [
     label: "Grow",
     items: [
       { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/dashboard/short-links", label: "Short Links & SEO", icon: Link2, badge: "NEW" },
       { href: "/dashboard/audience", label: "Audience", icon: Users },
       { href: "/dashboard/bookings", label: "Bookings", icon: Calendar, badge: "NEW" },
       { href: "/dashboard/store", label: "Store", icon: ShoppingBag, badge: "SHOP" },

@@ -34,9 +34,23 @@ export function getLinkAnimationClass(animation?: string | null): string {
     case "wobble":
       return "animate-link-wobble";
     case "pop":
-      return "animate-link-pop";
+      return "animate-mm-pop";
     case "pulse":
       return "animate-link-pulse";
+    case "wiggle":
+      return "animate-mm-wiggle";
+    case "electricity":
+      return "animate-mm-electricity";
+    case "glitch":
+      return "animate-mm-glitch";
+    case "scramble":
+      return "animate-mm-scramble";
+    case "orbit":
+      return "animate-mm-orbit";
+    case "emoji":
+      return "animate-mm-emoji";
+    case "shimmer":
+      return "animate-mm-shimmer";
     default:
       return "";
   }

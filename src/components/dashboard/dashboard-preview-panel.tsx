@@ -15,6 +15,7 @@ export function DashboardPreviewPanel() {
     theme,
     links,
     mediaItems,
+    socialAccounts,
     subscriptionTier,
     isMobilePreviewOpen,
     setIsMobilePreviewOpen,
@@ -31,6 +32,7 @@ export function DashboardPreviewPanel() {
 
   const enabledLinks = links.filter((l) => l.isEnabled);
   const enabledMedia = (mediaItems || []).filter((m) => m.isEnabled !== false);
+  const enabledSocials = (socialAccounts || []).filter((s) => s.isEnabled !== false);
   const mediaGalleryConfig = {
     enabled: profile?.mediaGalleryEnabled !== false,
     title: profile?.mediaGalleryTitle || "Media",
@@ -157,11 +159,15 @@ export function DashboardPreviewPanel() {
                 icon: l.icon,
                 thumbnail: l.thumbnail,
                 displayMode: l.displayMode,
+                layoutStyle: l.layoutStyle,
                 animation: l.animation,
                 lockType: l.lockType,
                 isPinned: l.isPinned,
                 clicksCount: l.clicksCount,
               }))}
+              socialAccounts={enabledSocials}
+              socialIconsEnabled={profile?.socialIconsEnabled !== false}
+              socialIconsPosition={profile?.socialIconsPosition === "bottom" ? "bottom" : "top"}
               mediaItems={enabledMedia}
               mediaGallery={mediaGalleryConfig}
               exclusiveGallery={exclusiveGalleryConfig}
@@ -228,11 +234,15 @@ export function DashboardPreviewPanel() {
                   icon: l.icon,
                   thumbnail: l.thumbnail,
                   displayMode: l.displayMode,
+                  layoutStyle: l.layoutStyle,
                   animation: l.animation,
                   lockType: l.lockType,
                   isPinned: l.isPinned,
                   clicksCount: l.clicksCount,
                 }))}
+                socialAccounts={enabledSocials}
+                socialIconsEnabled={profile?.socialIconsEnabled !== false}
+                socialIconsPosition={profile?.socialIconsPosition === "bottom" ? "bottom" : "top"}
                 mediaItems={enabledMedia}
                 mediaGallery={mediaGalleryConfig}
                 exclusiveGallery={exclusiveGalleryConfig}

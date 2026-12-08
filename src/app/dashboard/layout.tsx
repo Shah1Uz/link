@@ -40,6 +40,9 @@ export default async function DashboardLayout({
       mediaItems: {
         orderBy: [{ position: "asc" }, { createdAt: "desc" }],
       },
+      socialAccounts: {
+        orderBy: [{ position: "asc" }, { connectedAt: "asc" }],
+      },
       _count: {
         select: {
           exclusivePhotos: true,
@@ -66,6 +69,9 @@ export default async function DashboardLayout({
           mediaItems: {
             orderBy: [{ position: "asc" }, { createdAt: "desc" }],
           },
+          socialAccounts: {
+            orderBy: [{ position: "asc" }, { connectedAt: "asc" }],
+          },
           _count: {
             select: {
               exclusivePhotos: true,
@@ -90,6 +96,7 @@ export default async function DashboardLayout({
       initialLinks={(profile?.links as any) || []}
       initialCollections={(profile?.collections as any) || []}
       initialMediaItems={((profile?.mediaItems as any) || []).map(serializePublicMediaItem)}
+      initialSocialAccounts={(profile?.socialAccounts as any) || []}
       initialTier={user.subscriptionTier as "FREE" | "PRO"}
       isAdmin={isAdmin}
       userEmail={user.email}

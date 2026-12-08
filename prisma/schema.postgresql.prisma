@@ -181,6 +181,33 @@ model Profile {
   messageMeClicksCount      Int       @default(0)
   messageMeShortClicksCount Int       @default(0)
   messageMeLastActiveAt     DateTime?
+  socialIconsEnabled        Boolean   @default(true)
+  socialIconsPosition       String    @default("top") // top | bottom
+  // Marketing Tracking Pixels & Custom SEO
+  metaPixelId               String?
+  tiktokPixelId             String?
+  googleAnalyticsId         String?
+  seoTitle                  String?
+  seoDescription            String?
+  seoImageUrl               String?
+  seoNoIndex                Boolean   @default(false)
+  // Phase 3 Interactive Blocks (Poll, Countdown, Contact Form, Store Coupons)
+  pollEnabled               Boolean   @default(false)
+  pollQuestion              String?   @default("What should I create next?")
+  pollOptions               PollOption[]
+  countdownEnabled          Boolean   @default(false)
+  countdownTitle            String?   @default("Dropping soon")
+  countdownTargetAt         DateTime?
+  countdownCtaLabel         String?
+  countdownCtaUrl           String?
+  contactFormEnabled        Boolean   @default(false)
+  contactFormTitle          String?   @default("Work with me")
+  contactFormSubtitle       String?   @default("Send a collaboration or business inquiry.")
+  contactFormButtonText     String?   @default("Send inquiry")
+  contactFormAskPhone       Boolean   @default(true)
+  contactSubmissions        ContactSubmission[]
+  storeCoupons              StoreCoupon[]
+  shortLinks                ShortLink[]
   profileMessages           ProfileMessage[]
   messageMeClicks           MessageMeClick[]
 
@@ -198,9 +225,12 @@ model Link {
   description    String?
   icon           String?
   thumbnail      String?
-  displayMode    String      @default("link") // "link" | "embed"
-  animation      String      @default("none") // "none" | "buzz" | "wobble" | "pop" | "pulse"
-  lockType       String      @default("none") // "none" | "passcode" | "age" | "consent"
+  displayMode    String      @default("link")    // "link" | "embed"
+  layoutStyle    String      @default("classic") // "classic" | "featured"
+  animation      String      @default("none")    // "none" | "wiggle" | "pop" | "electricity" | "glitch" | "scramble" | "orbit" | "emoji" | "shimmer" | "buzz" | "wobble" | "pulse"
+  prioritizeMode String      @default("none")    // "none" | "auto-expand" | "redirect"
+  rulesJson      String?
+  lockType       String      @default("none")    // "none" | "passcode" | "age" | "consent"
   lockCode       String?
   lockMinAge     Int         @default(18)
   lockMessage    String?
@@ -209,7 +239,8 @@ model Link {
   position       Int         @default(0)
   scheduledStart DateTime?
   scheduledEnd   DateTime?
-  clicksCount    Int         @default(0)
+  clicksCount      Int       @default(0)
+  shortClicksCount Int       @default(0)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
@@ -316,12 +347,14 @@ model SocialAccount {
   id          String   @id @default(cuid())
   profileId   String
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  platform    String   // youtube, instagram, twitter, github, spotify, tiktok
+  platform    String   // youtube, instagram, tiktok, telegram, facebook, whatsapp, etc.
   username    String
   profileUrl  String
+  position    Int      @default(0)
+  isEnabled   Boolean  @default(true)
   connectedAt DateTime @default(now())
 
-  @@index([profileId])
+  @@index([profileId, position])
 }
 
 model CustomDomain {
@@ -405,7 +438,9 @@ model LinkClick {
   profileId String
   profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   visitorId String
+  source    String   @default("profile") // profile | short_link
   referrer  String?
+  country   String?
   device    String?
   createdAt DateTime @default(now())
 
@@ -1444,6 +1479,77 @@ model MessageMeClick {
   createdAt DateTime @default(now())
 
   @@index([profileId, createdAt])
+}
+
+// ==========================================
+// 23. SHORT LINKS & UTM TRACKING
+// ==========================================
+
+model ShortLink {
+  id          String    @id @default(cuid())
+  profileId   String
+  profile     Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  slug        String    @unique
+  title       String?
+  targetUrl   String
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  clicksCount Int       @default(0)
+  isEnabled   Boolean   @default(true)
+  lastClickAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([profileId, createdAt])
+}
+
+// ==========================================
+// 24. INTERACTIVE BLOCKS & STORE COUPONS
+// ==========================================
+
+model PollOption {
+  id         String   @id @default(cuid())
+  profileId  String
+  profile    Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  label      String
+  votesCount Int      @default(0)
+  position   Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([profileId, position])
+}
+
+model ContactSubmission {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  phone     String?
+  subject   String?
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([profileId, createdAt])
+}
+
+model StoreCoupon {
+  id            String    @id @default(cuid())
+  profileId     String
+  profile       Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  code          String
+  discountType  String    @default("PERCENT") // PERCENT | FIXED
+  discountValue Float
+  maxUses       Int?
+  usedCount     Int       @default(0)
+  expiresAt     DateTime?
+  isEnabled     Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+
+  @@unique([profileId, code])
+  @@index([profileId])
 }
 
 
