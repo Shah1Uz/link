@@ -150,6 +150,36 @@ export interface SocialAccountItem {
   isEnabled: boolean;
 }
 
+export interface WorkspaceItem {
+  profileId: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  category: string;
+  isPublished: boolean;
+  role: "OWNER" | "ADMIN" | "EDITOR" | "VIEWER";
+  isPrimary: boolean;
+  isSharedTeam: boolean;
+  linksCount: number;
+  viewsCount: number;
+  membersCount: number;
+  ownerEmail?: string | null;
+  ownerName?: string | null;
+}
+
+export interface ActiveWorkspaceState {
+  actingUserId: string;
+  actingUserEmail: string;
+  actingUserName: string | null;
+  primaryProfileId: string | null;
+  primaryUsername: string | null;
+  role: "OWNER" | "ADMIN" | "EDITOR" | "VIEWER";
+  isPrimary: boolean;
+  isSharedTeam: boolean;
+  profileId: string;
+  username: string;
+}
+
 interface DashboardContextType {
   profile: ProfileData | null;
   theme: ThemeData | null;
@@ -157,6 +187,8 @@ interface DashboardContextType {
   collections: CollectionItem[];
   mediaItems: MediaGalleryItem[];
   socialAccounts: SocialAccountItem[];
+  workspaces: WorkspaceItem[];
+  activeWorkspace: ActiveWorkspaceState | null;
   subscriptionTier: "FREE" | "PRO";
   isAdmin?: boolean;
   userEmail?: string;
@@ -173,6 +205,8 @@ interface DashboardContextType {
   setCollections: React.Dispatch<React.SetStateAction<CollectionItem[]>>;
   setMediaItems: React.Dispatch<React.SetStateAction<MediaGalleryItem[]>>;
   setSocialAccounts: React.Dispatch<React.SetStateAction<SocialAccountItem[]>>;
+  setWorkspaces: React.Dispatch<React.SetStateAction<WorkspaceItem[]>>;
+  switchWorkspace: (profileId: string | null) => Promise<void>;
   refreshData: () => Promise<void>;
   refreshDashboardData?: () => Promise<void>;
 }
@@ -205,6 +239,8 @@ export function DashboardProvider({
   initialCollections,
   initialMediaItems = [],
   initialSocialAccounts = [],
+  initialWorkspaces = [],
+  initialActiveWorkspace = null,
   initialTier = "FREE",
   isAdmin = false,
   userEmail,
@@ -219,6 +255,8 @@ export function DashboardProvider({
   initialCollections: CollectionItem[];
   initialMediaItems?: MediaGalleryItem[];
   initialSocialAccounts?: SocialAccountItem[];
+  initialWorkspaces?: WorkspaceItem[];
+  initialActiveWorkspace?: ActiveWorkspaceState | null;
   initialTier?: "FREE" | "PRO";
   isAdmin?: boolean;
   userEmail?: string;
@@ -232,6 +270,8 @@ export function DashboardProvider({
   const [collections, setCollections] = useState<CollectionItem[]>(initialCollections);
   const [mediaItems, setMediaItems] = useState<MediaGalleryItem[]>(initialMediaItems);
   const [socialAccounts, setSocialAccounts] = useState<SocialAccountItem[]>(initialSocialAccounts);
+  const [workspaces, setWorkspaces] = useState<WorkspaceItem[]>(initialWorkspaces);
+  const [activeWorkspace] = useState<ActiveWorkspaceState | null>(initialActiveWorkspace);
   const [subscriptionTier, setSubscriptionTier] = useState<"FREE" | "PRO">(initialTier);
   const [isMobilePreviewOpen, setIsMobilePreviewOpenState] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpenState] = useState(false);
@@ -299,6 +339,17 @@ export function DashboardProvider({
     }
   };
 
+  const switchWorkspace = async (profileId: string | null) => {
+    const res = await fetch("/api/workspaces/switch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profileId }),
+    });
+    if (res.ok && typeof window !== "undefined") {
+      window.location.reload();
+    }
+  };
+
   return (
     <DashboardContext.Provider
       value={{
@@ -308,6 +359,8 @@ export function DashboardProvider({
         collections,
         mediaItems,
         socialAccounts,
+        workspaces,
+        activeWorkspace,
         subscriptionTier,
         isAdmin: isAdminUser,
         userEmail: userEmailVal,
@@ -324,6 +377,8 @@ export function DashboardProvider({
         setCollections,
         setMediaItems,
         setSocialAccounts,
+        setWorkspaces,
+        switchWorkspace,
         refreshData,
         refreshDashboardData: refreshData,
       }}

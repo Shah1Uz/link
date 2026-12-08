@@ -56,6 +56,14 @@ model User {
   usernameBids           UsernameBid[]
   payoutAccount          CreatorPayoutAccount?
   cardPayoutRequests     CardPayoutRequest[]
+  // Phase 4: Multi-Profile & Team Collaboration
+  parentOwnerId          String?
+  parentOwner            User?              @relation("ManagedProfiles", fields: [parentOwnerId], references: [id], onDelete: Cascade)
+  managedSubUsers        User[]             @relation("ManagedProfiles")
+  profileMemberships     ProfileMember[]    @relation("ProfileMemberUser")
+  sentProfileInvites     ProfileMember[]    @relation("ProfileMemberInviter")
+
+  @@index([parentOwnerId])
 }
 
 model ActivityLog {
@@ -210,6 +218,7 @@ model Profile {
   shortLinks                ShortLink[]
   profileMessages           ProfileMessage[]
   messageMeClicks           MessageMeClick[]
+  members                   ProfileMember[]
 
   @@index([username])
 }
@@ -834,6 +843,27 @@ model TeamMember {
   @@unique([teamId, userId])
   @@index([teamId])
   @@index([userId])
+}
+
+model ProfileMember {
+  id           String    @id @default(cuid())
+  profileId    String
+  profile      Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  userId       String?
+  user         User?     @relation("ProfileMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedEmail String
+  role         String    @default("EDITOR")  // ADMIN | EDITOR | VIEWER
+  status       String    @default("PENDING") // PENDING | ACTIVE
+  inviteToken  String    @unique
+  invitedById  String?
+  invitedBy    User?     @relation("ProfileMemberInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
+  acceptedAt   DateTime?
+
+  @@unique([profileId, invitedEmail])
+  @@index([profileId])
+  @@index([userId])
+  @@index([invitedEmail])
 }
 
 model APIKey {

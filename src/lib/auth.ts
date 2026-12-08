@@ -6,6 +6,83 @@ import { prisma } from "./prisma";
 import { isReservedUsername } from "./validations";
 
 export const IMPERSONATION_COOKIE_NAME = "biospace_impersonate";
+export const ACTIVE_PROFILE_COOKIE_NAME = "biospace_active_profile";
+
+export type WorkspaceRole = "OWNER" | "ADMIN" | "EDITOR" | "VIEWER";
+
+export interface ActiveWorkspaceInfo {
+  actingUserId: string;
+  actingUserEmail: string;
+  actingUserName: string | null;
+  primaryProfileId: string | null;
+  primaryUsername: string | null;
+  role: WorkspaceRole;
+  isPrimary: boolean;
+  isSharedTeam: boolean;
+  profileId: string;
+  username: string;
+}
+
+export interface AccessibleWorkspaceItem {
+  profileId: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  category: string;
+  isPublished: boolean;
+  role: WorkspaceRole;
+  isPrimary: boolean;
+  isSharedTeam: boolean;
+  linksCount: number;
+  viewsCount: number;
+  membersCount: number;
+  ownerEmail?: string | null;
+  ownerName?: string | null;
+}
+
+export function createActiveProfileToken(
+  actingUserId: string,
+  targetProfileId: string,
+  ttlMs = 30 * 24 * 3600 * 1000
+): string {
+  const expiresAt = Date.now() + ttlMs;
+  const payload = `${targetProfileId}.${actingUserId}.${expiresAt}`;
+  const sig = crypto
+    .createHmac("sha256", getImpersonationSecret())
+    .update(`workspace:${payload}`)
+    .digest("hex");
+  return `${payload}.${sig}`;
+}
+
+export function verifyActiveProfileToken(
+  token: string,
+  expectedActingUserId: string
+): { targetProfileId: string; actingUserId: string; expiresAt: number } | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 4) return null;
+    const [targetProfileId, actingUserId, expiresAtStr, sigHex] = parts;
+    if (!targetProfileId || !actingUserId || !expiresAtStr || !sigHex) return null;
+    if (actingUserId !== expectedActingUserId) return null;
+
+    const expiresAt = Number(expiresAtStr);
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return null;
+
+    const expectedSig = crypto
+      .createHmac("sha256", getImpersonationSecret())
+      .update(`workspace:${targetProfileId}.${actingUserId}.${expiresAtStr}`)
+      .digest("hex");
+
+    const sigBuf = Buffer.from(sigHex, "hex");
+    const expectedBuf = Buffer.from(expectedSig, "hex");
+    if (sigBuf.length !== expectedBuf.length) return null;
+    if (!crypto.timingSafeEqual(sigBuf, expectedBuf)) return null;
+
+    return { targetProfileId, actingUserId, expiresAt };
+  } catch {
+    return null;
+  }
+}
 
 function getImpersonationSecret(): string {
   return (
@@ -77,6 +154,7 @@ export interface AuthenticatedUser {
     email: string;
     name: string | null;
   } | null;
+  activeWorkspace?: ActiveWorkspaceInfo | null;
   profile?: {
     id: string;
     username: string;
@@ -543,7 +621,10 @@ async function resolveBaseAuthenticatedUser(): Promise<AuthenticatedUser | null>
 }
 
 const getAuthenticatedUserCached = cache(
-  async (ignoreImpersonation: boolean): Promise<AuthenticatedUser | null> => {
+  async (
+    ignoreImpersonation: boolean,
+    ignoreWorkspaceSwitch: boolean
+  ): Promise<AuthenticatedUser | null> => {
     const baseUser = await resolveBaseAuthenticatedUser();
     if (!baseUser) return null;
 
@@ -582,14 +663,206 @@ const getAuthenticatedUserCached = cache(
       }
     }
 
+    if (!ignoreImpersonation && !ignoreWorkspaceSwitch) {
+      try {
+        const cookieStore = await cookies();
+        const wsToken = cookieStore.get(ACTIVE_PROFILE_COOKIE_NAME)?.value;
+        if (wsToken) {
+          const parsed = verifyActiveProfileToken(wsToken, baseUser.id);
+          if (parsed && parsed.targetProfileId !== baseUser.profile?.id) {
+            const targetProfile = await prisma.profile.findUnique({
+              where: { id: parsed.targetProfileId },
+              include: {
+                user: true,
+              },
+            });
+
+            if (targetProfile && targetProfile.user) {
+              let resolvedRole: WorkspaceRole | null = null;
+              let isSharedTeam = false;
+
+              if (targetProfile.user.parentOwnerId === baseUser.id) {
+                resolvedRole = "OWNER";
+              } else {
+                const membership = await prisma.profileMember.findFirst({
+                  where: {
+                    profileId: targetProfile.id,
+                    userId: baseUser.id,
+                    status: "ACTIVE",
+                  },
+                });
+                if (membership) {
+                  const r = membership.role.toUpperCase();
+                  resolvedRole =
+                    r === "ADMIN" || r === "EDITOR" || r === "VIEWER" ? r : "EDITOR";
+                  isSharedTeam = true;
+                }
+              }
+
+              if (resolvedRole) {
+                const tierRank = (t: string | null | undefined) =>
+                  t === "BUSINESS" ? 2 : t === "PRO" ? 1 : 0;
+                const effectiveTier =
+                  tierRank(baseUser.subscriptionTier) >=
+                  tierRank(targetProfile.user.subscriptionTier)
+                    ? baseUser.subscriptionTier
+                    : (targetProfile.user.subscriptionTier as "FREE" | "PRO" | "BUSINESS");
+
+                return {
+                  ...(targetProfile.user as unknown as AuthenticatedUser),
+                  // Never inherit admin permissions from a switched profile owner; preserve acting user's role.
+                  role: baseUser.role,
+                  subscriptionTier: effectiveTier,
+                  profile: targetProfile as unknown as AuthenticatedUser["profile"],
+                  activeWorkspace: {
+                    actingUserId: baseUser.id,
+                    actingUserEmail: baseUser.email,
+                    actingUserName: baseUser.name,
+                    primaryProfileId: baseUser.profile?.id || null,
+                    primaryUsername: baseUser.profile?.username || null,
+                    role: resolvedRole,
+                    isPrimary: false,
+                    isSharedTeam,
+                    profileId: targetProfile.id,
+                    username: targetProfile.username,
+                  },
+                };
+              }
+            }
+          }
+        }
+      } catch {
+        // Ignore workspace cookie errors in non-request contexts
+      }
+    }
+
     return baseUser;
   }
 );
 
 export async function getAuthenticatedUser(options?: {
   ignoreImpersonation?: boolean;
+  ignoreWorkspaceSwitch?: boolean;
 }): Promise<AuthenticatedUser | null> {
-  return getAuthenticatedUserCached(Boolean(options?.ignoreImpersonation));
+  return getAuthenticatedUserCached(
+    Boolean(options?.ignoreImpersonation),
+    Boolean(options?.ignoreWorkspaceSwitch)
+  );
+}
+
+/**
+ * Lists all BioSpace profiles accessible to the real logged-in user:
+ * 1. Primary personal profile
+ * 2. Secondary profiles owned via parentOwnerId
+ * 3. Shared team profiles via active ProfileMember rows
+ */
+export async function getAccessibleWorkspacesForUser(
+  actingUserId: string
+): Promise<AccessibleWorkspaceItem[]> {
+  const [primaryProfile, ownedSubUsers, activeMemberships] = await Promise.all([
+    prisma.profile.findUnique({
+      where: { userId: actingUserId },
+      include: {
+        _count: { select: { links: true, profileViews: true, members: true } },
+      },
+    }),
+    prisma.user.findMany({
+      where: { parentOwnerId: actingUserId },
+      orderBy: { createdAt: "asc" },
+      include: {
+        profile: {
+          include: {
+            _count: { select: { links: true, profileViews: true, members: true } },
+          },
+        },
+      },
+    }),
+    prisma.profileMember.findMany({
+      where: { userId: actingUserId, status: "ACTIVE" },
+      orderBy: { createdAt: "asc" },
+      include: {
+        profile: {
+          include: {
+            user: {
+              select: {
+                email: true,
+                name: true,
+                parentOwner: { select: { email: true, name: true } },
+              },
+            },
+            _count: { select: { links: true, profileViews: true, members: true } },
+          },
+        },
+      },
+    }),
+  ]);
+
+  const items: AccessibleWorkspaceItem[] = [];
+  const seen = new Set<string>();
+
+  if (primaryProfile) {
+    seen.add(primaryProfile.id);
+    items.push({
+      profileId: primaryProfile.id,
+      username: primaryProfile.username,
+      displayName: primaryProfile.displayName,
+      avatarUrl: primaryProfile.avatarUrl,
+      category: primaryProfile.category,
+      isPublished: primaryProfile.isPublished,
+      role: "OWNER",
+      isPrimary: true,
+      isSharedTeam: false,
+      linksCount: primaryProfile._count.links,
+      viewsCount: primaryProfile._count.profileViews,
+      membersCount: primaryProfile._count.members,
+    });
+  }
+
+  for (const sub of ownedSubUsers) {
+    if (!sub.profile || seen.has(sub.profile.id)) continue;
+    seen.add(sub.profile.id);
+    items.push({
+      profileId: sub.profile.id,
+      username: sub.profile.username,
+      displayName: sub.profile.displayName,
+      avatarUrl: sub.profile.avatarUrl,
+      category: sub.profile.category,
+      isPublished: sub.profile.isPublished,
+      role: "OWNER",
+      isPrimary: false,
+      isSharedTeam: false,
+      linksCount: sub.profile._count.links,
+      viewsCount: sub.profile._count.profileViews,
+      membersCount: sub.profile._count.members,
+    });
+  }
+
+  for (const m of activeMemberships) {
+    if (!m.profile || seen.has(m.profile.id)) continue;
+    seen.add(m.profile.id);
+    const r = m.role.toUpperCase();
+    const role: WorkspaceRole =
+      r === "ADMIN" || r === "EDITOR" || r === "VIEWER" ? r : "EDITOR";
+    const ownerObj = m.profile.user?.parentOwner || m.profile.user;
+    items.push({
+      profileId: m.profile.id,
+      username: m.profile.username,
+      displayName: m.profile.displayName,
+      avatarUrl: m.profile.avatarUrl,
+      category: m.profile.category,
+      isPublished: m.profile.isPublished,
+      role,
+      isPrimary: false,
+      isSharedTeam: true,
+      linksCount: m.profile._count.links,
+      viewsCount: m.profile._count.profileViews,
+      membersCount: m.profile._count.members,
+      ownerEmail: ownerObj?.email || null,
+      ownerName: ownerObj?.name || null,
+    });
+  }
+
+  return items;
 }
 
 /**

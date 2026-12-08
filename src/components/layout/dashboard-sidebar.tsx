@@ -36,6 +36,7 @@ import { openPlatformTour } from "@/lib/tour-bus";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/shared/copy-button";
+import { ProfileSwitcher } from "@/components/dashboard/profile-switcher";
 import { useDashboard } from "@/context/dashboard-context";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useI18n } from "@/components/i18n-provider";
@@ -101,7 +102,10 @@ export const DASHBOARD_NAV_GROUPS: DashboardNavGroup[] = [
   },
   {
     label: "Account",
-    items: [{ href: "/dashboard/settings", label: "Settings", icon: Settings }],
+    items: [
+      { href: "/dashboard/team", label: "Profiles & Team", icon: Users, badge: "NEW" },
+      { href: "/dashboard/settings", label: "Settings", icon: Settings },
+    ],
   },
 ];
 
@@ -252,6 +256,7 @@ export function DashboardSidebar() {
     try {
       const cookieNames = [
         "biospace_session",
+        "biospace_active_profile",
         "__session",
         "__client_uat",
         "__clerk_db_jwt",
@@ -304,6 +309,9 @@ export function DashboardSidebar() {
 
       {/* Scrollable body */}
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-3 py-4 scrollbar-none">
+        {/* Multi-Profile & Team Switcher */}
+        <ProfileSwitcher />
+
         {/* Public URL — Signature Forest Green Card */}
         <div className="rounded-[1.5rem] bg-[#254f1a] p-3.5 text-white shadow-sm">
           <div className="flex items-center justify-between">

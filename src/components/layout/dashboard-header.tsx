@@ -48,7 +48,7 @@ const SECTIONS = [
   { test: /^\/dashboard\/(appearance|music|templates|qr)/, key: "designStudio" as const },
   { test: /^\/dashboard\/ai/, key: "aiStudio" as const },
   { test: /^\/dashboard\/(analytics|short-links|audience|bookings|store|card|domains|usernames)/, key: "growth" as const },
-  { test: /^\/dashboard\/(settings|upgrade)/, key: "account" as const },
+  { test: /^\/dashboard\/(settings|upgrade|team)/, key: "account" as const },
 ];
 
 /** Reactively closes a popover when the pointer leaves it or Escape is pressed. */

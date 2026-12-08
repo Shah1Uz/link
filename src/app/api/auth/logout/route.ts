@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 const SESSION_COOKIES = [
   "biospace_session",
   "biospace_impersonate",
+  "biospace_active_profile",
   "__session",
   "__client_uat",
   "__clerk_db_jwt",
@@ -16,7 +17,10 @@ function applyLogoutCookies(response: NextResponse) {
       path: "/",
       maxAge: 0,
       expires: new Date(0),
-      httpOnly: name === "biospace_session" || name === "biospace_impersonate",
+      httpOnly:
+        name === "biospace_session" ||
+        name === "biospace_impersonate" ||
+        name === "biospace_active_profile",
       sameSite: "lax",
     });
   });

@@ -1,6 +1,11 @@
 import React from "react";
 import { redirect } from "next/navigation";
-import { getAuthenticatedUser, ensureUserProfile, isEmailInAdminAllowlist } from "@/lib/auth";
+import {
+  getAuthenticatedUser,
+  getAccessibleWorkspacesForUser,
+  ensureUserProfile,
+  isEmailInAdminAllowlist,
+} from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DashboardProvider } from "@/context/dashboard-context";
 import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
@@ -10,6 +15,7 @@ import { ClerkProfileAutoSync } from "@/components/auth/clerk-auto-sync";
 import { DashboardTourWrapper } from "@/components/dashboard/dashboard-tour-wrapper";
 import { MessageMePromoModal } from "@/components/dashboard/message-me-promo-modal";
 import { ImpersonationBanner } from "@/components/dashboard/impersonation-banner";
+import { WorkspaceBanner } from "@/components/dashboard/workspace-banner";
 import { serializePublicMediaItem } from "@/lib/media-gallery";
 
 export const dynamic = "force-dynamic";
@@ -82,11 +88,16 @@ export default async function DashboardLayout({
     }
   }
 
+  const actingUserId = user.activeWorkspace?.actingUserId || user.id;
+  const actingEmail = user.activeWorkspace?.actingUserEmail || user.email;
+
+  const workspaces = await getAccessibleWorkspacesForUser(actingUserId);
+
   const isAdmin = Boolean(
     user.role === "SUPER_ADMIN" ||
     user.role === "ADMIN" ||
-    user.email.toLowerCase() === "shahuztech@gmail.com" ||
-    isEmailInAdminAllowlist(user.email)
+    actingEmail.toLowerCase() === "shahuztech@gmail.com" ||
+    isEmailInAdminAllowlist(actingEmail)
   );
 
   return (
@@ -97,9 +108,11 @@ export default async function DashboardLayout({
       initialCollections={(profile?.collections as any) || []}
       initialMediaItems={((profile?.mediaItems as any) || []).map(serializePublicMediaItem)}
       initialSocialAccounts={(profile?.socialAccounts as any) || []}
+      initialWorkspaces={workspaces}
+      initialActiveWorkspace={user.activeWorkspace || null}
       initialTier={user.subscriptionTier as "FREE" | "PRO"}
       isAdmin={isAdmin}
-      userEmail={user.email}
+      userEmail={actingEmail}
       userRole={user.role}
       userCreatedAt={(profile?.user?.createdAt || profile?.createdAt)?.toISOString()}
       impersonatedBy={user.impersonatedBy || null}
@@ -114,6 +127,7 @@ export default async function DashboardLayout({
         {/* Center Main Editing Area */}
         <div className="relative z-10 flex min-w-0 w-full max-w-full flex-1 flex-col overflow-x-hidden">
           <ImpersonationBanner />
+          <WorkspaceBanner />
           <main className="flex-1 min-w-0 w-full max-w-full overflow-x-clip pb-28 lg:pb-16">{children}</main>
         </div>
 
