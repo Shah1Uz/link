@@ -1007,7 +1007,7 @@ export function PhoneMockup({
                     <div className="flex min-w-0 items-center gap-2.5 pr-2">
                       {link.icon && (
                         <div className="shrink-0">
-                          <PlatformIcon platform={link.icon} size={16} />
+                          <PlatformIcon platform={link.icon} size={22} className="h-[22px] w-[22px] rounded-full shadow-2xs" />
                         </div>
                       )}
                       <span className="truncate">{link.title}</span>

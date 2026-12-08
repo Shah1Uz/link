@@ -58,6 +58,8 @@ interface PublicProfileViewProps {
   exclusiveGallery?: ExclusiveGalleryConfig;
   messageMe?: PublicMessageMeConfig;
   visitorCountry?: string | null;
+  viewerEmail?: string | null;
+  viewerName?: string | null;
   inPreview?: boolean;
   usdUzsRate?: number;
 }
@@ -72,6 +74,8 @@ export function PublicProfileView({
   exclusiveGallery,
   messageMe,
   visitorCountry,
+  viewerEmail,
+  viewerName,
   inPreview = false,
   usdUzsRate,
 }: PublicProfileViewProps) {
@@ -475,11 +479,8 @@ export function PublicProfileView({
 
         <span className="flex min-w-0 items-center gap-3.5">
           {link.icon && (
-            <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105"
-              style={{ backgroundColor: withAlpha(theme?.buttonTextColor || "#042f2e", 0.12) }}
-            >
-              <PlatformIcon platform={link.icon} size={17} className="h-[17px] w-[17px]" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-105">
+              <PlatformIcon platform={link.icon} size={32} className="h-8 w-8 rounded-full shadow-xs" />
             </span>
           )}
           <span className="min-w-0">
@@ -1216,6 +1217,8 @@ export function PublicProfileView({
                 avatarUrl={profile.avatarUrl}
                 config={messageMe}
                 visitorCountry={visitorCountry}
+                viewerEmail={viewerEmail}
+                viewerName={viewerName}
                 buttonStyle={themeButtonStyle(theme)}
                 buttonRadius={theme?.buttonRadius || "16px"}
                 inPreview={inPreview}

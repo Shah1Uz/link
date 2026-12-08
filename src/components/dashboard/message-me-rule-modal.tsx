@@ -23,6 +23,7 @@ import {
   type LinkRuleConditionType,
   type LinkRuleOperator,
 } from "@/lib/message-me";
+import { PlatformIcon } from "@/components/shared/platform-icon";
 
 interface MessageMeRuleModalProps {
   isOpen: boolean;
@@ -293,16 +294,12 @@ export function MessageMeRuleModal({
                         key={val}
                         className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[12px] font-semibold text-zinc-900"
                       >
-                        {opt?.color && (
-                          <span
-                            className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-black text-white"
-                            style={{
-                              backgroundColor: opt.color,
-                              color: opt.id === "snapchat" ? "#111" : "#fff",
-                            }}
-                          >
-                            {opt.short}
-                          </span>
+                        {conditionType === "platform" && (
+                          <PlatformIcon
+                            platform={val}
+                            size={16}
+                            className="h-4 w-4 rounded-full"
+                          />
                         )}
                         <span>{opt?.label || val}</span>
                         <button
@@ -349,16 +346,12 @@ export function MessageMeRuleModal({
                         >
                           {checked && <Check className="h-3 w-3" />}
                         </span>
-                        {opt.color && (
-                          <span
-                            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-black"
-                            style={{
-                              backgroundColor: opt.color,
-                              color: opt.id === "snapchat" ? "#111" : "#fff",
-                            }}
-                          >
-                            {opt.short}
-                          </span>
+                        {conditionType === "platform" && (
+                          <PlatformIcon
+                            platform={opt.id}
+                            size={20}
+                            className="h-5 w-5 shrink-0 rounded-full"
+                          />
                         )}
                         <span className="truncate">{opt.label}</span>
                       </button>

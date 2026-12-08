@@ -82,9 +82,13 @@ export type PlatformType =
   | "tiktok"
   | "youtube"
   | "telegram"
+  | "facebook"
+  | "messenger"
+  | "threads"
   | "twitter"
   | "linkedin"
   | "whatsapp"
+  | "whatsapp_business"
   | "snapchat"
   | "twitch"
   | "discord"
@@ -105,6 +109,9 @@ export function detectPlatformFromUrl(url: string): PlatformType {
 
   if (lower.startsWith("mailto:")) return "email";
   if (lower.startsWith("tel:")) return "phone";
+  if (lower.includes("messenger.com") || lower.includes("m.me/")) return "messenger";
+  if (lower.includes("facebook.com") || lower.includes("fb.com") || lower.includes("fb.me")) return "facebook";
+  if (lower.includes("threads.net") || lower.includes("threads.com")) return "threads";
   if (lower.includes("instagram.com")) return "instagram";
   if (lower.includes("tiktok.com")) return "tiktok";
   if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "youtube";
@@ -115,7 +122,7 @@ export function detectPlatformFromUrl(url: string): PlatformType {
   if (lower.includes("snapchat.com")) return "snapchat";
   if (lower.includes("twitch.tv")) return "twitch";
   if (lower.includes("discord.gg") || lower.includes("discord.com")) return "discord";
-  if (lower.includes("pinterest.com")) return "pinterest";
+  if (lower.includes("pinterest.com") || lower.includes("pin.it")) return "pinterest";
   if (lower.includes("spotify.com")) return "spotify";
   if (lower.includes("music.apple.com")) return "applemusic";
   if (lower.includes("github.com")) return "github";

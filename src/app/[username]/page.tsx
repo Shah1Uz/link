@@ -449,6 +449,8 @@ export default async function PublicProfilePage({ params }: PageProps) {
           lastActiveAt: profile.messageMeLastActiveAt?.toISOString() || null,
         }}
         visitorCountry={visitorCountry}
+        viewerEmail={viewer?.email || null}
+        viewerName={viewer?.name || null}
         usdUzsRate={liveMarket?.usdUzsRate}
       />
     </>

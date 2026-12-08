@@ -65,19 +65,30 @@ import {
 import { toast } from "sonner";
 
 const PLATFORM_OPTIONS = [
-  { value: "website", label: "Website (Globe)", icon: "website", color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" },
-  { value: "youtube", label: "YouTube", icon: "youtube", color: "text-red-500 bg-red-500/10 border-red-500/20" },
+  { value: "website", label: "Website", icon: "website", color: "text-sky-500 bg-sky-500/10 border-sky-500/20" },
   { value: "instagram", label: "Instagram", icon: "instagram", color: "text-pink-500 bg-pink-500/10 border-pink-500/20" },
-  { value: "tiktok", label: "TikTok", icon: "tiktok", color: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" },
-  { value: "twitter", label: "X / Twitter", icon: "twitter", color: "text-zinc-300 bg-zinc-500/10 border-zinc-500/20" },
   { value: "telegram", label: "Telegram", icon: "telegram", color: "text-sky-400 bg-sky-500/10 border-sky-500/20" },
+  { value: "youtube", label: "YouTube", icon: "youtube", color: "text-red-500 bg-red-500/10 border-red-500/20" },
+  { value: "tiktok", label: "TikTok", icon: "tiktok", color: "text-cyan-400 bg-zinc-500/10 border-zinc-500/20" },
+  { value: "facebook", label: "Facebook", icon: "facebook", color: "text-blue-500 bg-blue-500/10 border-blue-500/20" },
+  { value: "whatsapp", label: "WhatsApp", icon: "whatsapp", color: "text-green-500 bg-green-500/10 border-green-500/20" },
+  { value: "whatsapp_business", label: "WhatsApp Business", icon: "whatsapp_business", color: "text-green-500 bg-green-500/10 border-green-500/20" },
+  { value: "messenger", label: "Messenger", icon: "messenger", color: "text-purple-500 bg-purple-500/10 border-purple-500/20" },
+  { value: "twitter", label: "X / Twitter", icon: "twitter", color: "text-zinc-300 bg-zinc-500/10 border-zinc-500/20" },
+  { value: "threads", label: "Threads", icon: "threads", color: "text-zinc-300 bg-zinc-500/10 border-zinc-500/20" },
+  { value: "linkedin", label: "LinkedIn", icon: "linkedin", color: "text-blue-500 bg-blue-500/10 border-blue-500/20" },
+  { value: "snapchat", label: "Snapchat", icon: "snapchat", color: "text-yellow-500 bg-yellow-500/10 border-yellow-500/20" },
+  { value: "pinterest", label: "Pinterest", icon: "pinterest", color: "text-red-500 bg-red-500/10 border-red-500/20" },
+  { value: "spotify", label: "Spotify", icon: "spotify", color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" },
+  { value: "applemusic", label: "Apple Music", icon: "applemusic", color: "text-rose-500 bg-rose-500/10 border-rose-500/20" },
+  { value: "discord", label: "Discord", icon: "discord", color: "text-indigo-500 bg-indigo-500/10 border-indigo-500/20" },
+  { value: "twitch", label: "Twitch", icon: "twitch", color: "text-purple-500 bg-purple-500/10 border-purple-500/20" },
   { value: "github", label: "GitHub", icon: "github", color: "text-zinc-200 bg-zinc-500/10 border-zinc-500/20" },
-  { value: "spotify", label: "Spotify", icon: "spotify", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20" },
-  { value: "linkedin", label: "LinkedIn", icon: "linkedin", color: "text-blue-400 bg-blue-500/10 border-blue-500/20" },
-  { value: "discord", label: "Discord", icon: "discord", color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20" },
-  { value: "whatsapp", label: "WhatsApp", icon: "whatsapp", color: "text-green-400 bg-green-500/10 border-green-500/20" },
-  { value: "email", label: "Email", icon: "email", color: "text-amber-400 bg-amber-500/10 border-amber-500/20" },
-  { value: "phone", label: "Phone", icon: "phone", color: "text-teal-400 bg-teal-500/10 border-teal-500/20" },
+  { value: "behance", label: "Behance", icon: "behance", color: "text-blue-500 bg-blue-500/10 border-blue-500/20" },
+  { value: "dribbble", label: "Dribbble", icon: "dribbble", color: "text-pink-500 bg-pink-500/10 border-pink-500/20" },
+  { value: "medium", label: "Medium", icon: "medium", color: "text-zinc-300 bg-zinc-500/10 border-zinc-500/20" },
+  { value: "email", label: "Email", icon: "email", color: "text-blue-500 bg-blue-500/10 border-blue-500/20" },
+  { value: "phone", label: "Phone", icon: "phone", color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" },
 ];
 
 function toDatetimeLocal(value?: string | null) {
@@ -610,7 +621,7 @@ export default function LinksManagementPage() {
               onClick={() => openCreateModal("embed", "instagram")}
               className="w-full justify-center gap-1.5 rounded-xl text-xs font-semibold border-pink-500/30 hover:border-pink-500 hover:bg-pink-500/10 text-pink-600 dark:text-pink-400 sm:w-auto"
             >
-              <Instagram className="h-3.5 w-3.5 shrink-0 text-pink-500" />
+              <PlatformIcon platform="instagram" size={16} className="h-4 w-4 shrink-0 rounded-full" />
               <span className="truncate">+ Instagram</span>
             </Button>
             <Button
@@ -619,7 +630,7 @@ export default function LinksManagementPage() {
               onClick={() => openCreateModal("embed", "tiktok")}
               className="w-full justify-center gap-1.5 rounded-xl text-xs font-semibold border-cyan-500/30 hover:border-cyan-500 hover:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 sm:w-auto"
             >
-              <PlatformIcon platform="tiktok" size={13} className="shrink-0 text-cyan-500" />
+              <PlatformIcon platform="tiktok" size={16} className="h-4 w-4 shrink-0 rounded-full" />
               <span className="truncate">+ TikTok</span>
             </Button>
             <Button
@@ -628,7 +639,7 @@ export default function LinksManagementPage() {
               onClick={() => openCreateModal("embed", "youtube")}
               className="w-full justify-center gap-1.5 rounded-xl text-xs font-semibold border-rose-500/30 hover:border-rose-500 hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 sm:w-auto"
             >
-              <Video className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+              <PlatformIcon platform="youtube" size={16} className="h-4 w-4 shrink-0 rounded-full" />
               <span className="truncate">+ YouTube</span>
             </Button>
             <Button
@@ -733,8 +744,8 @@ export default function LinksManagementPage() {
                           </button>
                         </div>
 
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface/60 text-foreground">
-                          <PlatformIcon platform={link.icon || "website"} size={18} />
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
+                          <PlatformIcon platform={link.icon || "website"} size={34} className="h-[34px] w-[34px] rounded-full shadow-xs" />
                         </span>
 
                         <div className="min-w-0 flex-1">
@@ -1302,15 +1313,8 @@ export default function LinksManagementPage() {
                       }}
                       className="h-11 w-full rounded-xl border border-zinc-200/90 bg-white/90 px-3 flex items-center justify-between text-sm font-medium text-foreground shadow-xs transition-all hover:border-zinc-300 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/20 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                     >
-                      <span className="flex items-center gap-2 truncate">
-                        <span
-                          className={cn(
-                            "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border",
-                            currentPlatform.color
-                          )}
-                        >
-                          <PlatformIcon platform={currentPlatform.value} size={13} />
-                        </span>
+                      <span className="flex items-center gap-2.5 truncate">
+                        <PlatformIcon platform={currentPlatform.value} size={22} className="h-[22px] w-[22px] shrink-0 rounded-full" />
                         <span className="truncate text-xs font-semibold">{currentPlatform.label}</span>
                       </span>
                       <ChevronDown
@@ -1342,15 +1346,8 @@ export default function LinksManagementPage() {
                                     : "text-foreground hover:bg-zinc-100 dark:hover:bg-white/10"
                                 )}
                               >
-                                <span className="flex items-center gap-2 truncate">
-                                  <span
-                                    className={cn(
-                                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border",
-                                      item.color
-                                    )}
-                                  >
-                                    <PlatformIcon platform={item.value} size={13} />
-                                  </span>
+                                <span className="flex items-center gap-2.5 truncate">
+                                  <PlatformIcon platform={item.value} size={22} className="h-[22px] w-[22px] shrink-0 rounded-full" />
                                   <span className="truncate">{item.label}</span>
                                 </span>
                                 {isSelected && (

@@ -166,9 +166,9 @@ export function LinktreeShowcaseSections() {
                       {["youtube", "instagram", "telegram"].map((plat) => (
                         <span
                           key={plat}
-                          className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm"
+                          className="flex h-7 w-7 items-center justify-center rounded-full shadow-sm"
                         >
-                          <PlatformIcon platform={plat} className="h-3.5 w-3.5" />
+                          <PlatformIcon platform={plat} size={26} className="h-[26px] w-[26px] rounded-full" />
                         </span>
                       ))}
                     </div>

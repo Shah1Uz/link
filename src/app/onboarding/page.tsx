@@ -737,7 +737,7 @@ export default function OnboardingPage() {
                           htmlFor={`onboarding-${field.key}`}
                           className="flex items-center gap-1.5 normal-case tracking-normal text-foreground"
                         >
-                          <PlatformIcon platform={field.platform} size={14} />
+                          <PlatformIcon platform={field.platform} size={18} className="h-[18px] w-[18px] rounded-full" />
                           <span>{field.label}</span>
                         </Label>
                         <Input
