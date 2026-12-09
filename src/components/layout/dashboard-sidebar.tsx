@@ -30,6 +30,7 @@ import {
   Music,
   LogOut,
   HelpCircle,
+  Contact2,
   type LucideIcon,
 } from "lucide-react";
 import { openPlatformTour } from "@/lib/tour-bus";
@@ -67,6 +68,7 @@ export const DASHBOARD_NAV_GROUPS: DashboardNavGroup[] = [
       { href: "/dashboard/bio", label: "My Bio Page", icon: User },
       { href: "/dashboard/links", label: "Links", icon: Link2 },
       { href: "/dashboard/messages", label: "Message me", icon: MessageCircle, badge: "NEW" },
+      { href: "/dashboard/contact-drop", label: "Contact Drop", icon: Contact2, badge: "NEW" },
       { href: "/dashboard/media", label: "Media Gallery", icon: Images, badge: "NEW" },
       { href: "/dashboard/exclusive", label: "Exclusive Photos", icon: Lock, badge: "NEW" },
       { href: "/dashboard/blocks", label: "Interactive Blocks", icon: Sparkles, badge: "NEW" },

@@ -14,6 +14,7 @@ import {
   X,
   Loader2,
   CheckCircle2,
+  Contact2,
 } from "lucide-react";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
@@ -29,6 +30,7 @@ import { PublicBookingSection } from "./public-booking-section";
 import { SpotifyMusicPlayer } from "./spotify-music-player";
 import { ProfileSticker } from "./profile-sticker";
 import { PublicCreatorCard } from "./public-creator-card";
+import { ContactDropOverlay } from "./contact-drop-overlay";
 import { PublicMediaGallery } from "./public-media-gallery";
 import {
   PublicExclusiveGallery,
@@ -207,6 +209,18 @@ export function PublicProfileView({
   const [storiesLoading, setStoriesLoading] = useState(false);
   const [storiesList, setStoriesList] = useState<StorySlideItem[]>([]);
   const [storiesIsOwner, setStoriesIsOwner] = useState(false);
+  const [contactDropOpen, setContactDropOpen] = useState(false);
+  const [contactDropSessionToken, setContactDropSessionToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (inPreview || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const dropParam = params.get("drop");
+    if (dropParam) {
+      setContactDropSessionToken(dropParam === "1" ? null : dropParam);
+      setContactDropOpen(true);
+    }
+  }, [inPreview]);
   const [storyGateOpen, setStoryGateOpen] = useState(false);
   const [storyGateCode, setStoryGateCode] = useState<string>("UNAUTHENTICATED");
   const [storyGateMessage, setStoryGateMessage] = useState<string>("");
@@ -1261,9 +1275,10 @@ export function PublicProfileView({
             @{profile.username}
           </p>
 
-          {/* Secondary collectible handles + Telegram-style Balans pill (opens 3D Donate Card) */}
+          {/* Secondary collectible handles + Balans pill + Share Contact (NameDrop) pill */}
           {((Array.isArray(profile.secondaryUsernames) && profile.secondaryUsernames.length > 0) ||
-            profile?.cardEnabled) && (
+            profile?.cardEnabled ||
+            profile?.contactDropEnabled !== false) && (
             <div className="mt-2 flex max-w-full flex-wrap items-center justify-center gap-1.5">
               {Array.isArray(profile.secondaryUsernames) &&
                 profile.secondaryUsernames.map((alias: any) => (
@@ -1283,6 +1298,21 @@ export function PublicProfileView({
                   inPreview={inPreview}
                   pillTextColor={withAlpha(themeText, 0.94)}
                 />
+              )}
+              {profile?.contactDropEnabled !== false && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setContactDropSessionToken(null);
+                    setContactDropOpen(true);
+                  }}
+                  aria-label="Share Your Contact"
+                  className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/25 px-2.5 py-0.5 text-[10.5px] font-bold backdrop-blur-md transition-all duration-200 hover:scale-[1.04] hover:border-white/40 hover:bg-black/40 active:scale-[0.97] cursor-pointer"
+                  style={{ color: withAlpha(themeText, 0.94) }}
+                >
+                  <Contact2 className="h-3 w-3 text-sky-400" />
+                  <span>Share Contact</span>
+                </button>
               )}
             </div>
           )}
@@ -1891,6 +1921,23 @@ export function PublicProfileView({
         onClose={() => setReportModalOpen(false)}
         profileId={profile.id}
         linkId={selectedReportLinkId}
+      />
+
+      {/* NameDrop-style Contact Drop Overlay */}
+      <ContactDropOverlay
+        open={contactDropOpen}
+        onClose={() => setContactDropOpen(false)}
+        mode="visitor"
+        sessionToken={contactDropSessionToken}
+        profile={{
+          username: profile.username,
+          displayName: profile.displayName,
+          avatarUrl: profile.avatarUrl,
+          bio: profile.bio,
+          contactDropPhone: profile.contactDropPhone,
+          contactDropEmail: profile.contactDropEmail,
+          contactDropRole: profile.contactDropRole,
+        }}
       />
 
       {/* Spotify Floating Music Player */}
