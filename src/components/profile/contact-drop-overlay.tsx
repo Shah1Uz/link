@@ -5,15 +5,12 @@ import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowUpRight,
   Check,
   ChevronDown,
   Copy,
-  Download,
-  ExternalLink,
   Hash,
   Loader2,
-  Mail,
-  Phone,
   QrCode,
   Send,
   Sparkles,
@@ -60,16 +57,17 @@ interface ViewerBioProfile {
   instagram: string | null;
 }
 
-/** Synthesizes a subtle, crystalline iOS NameDrop-inspired harmonic chime via Web Audio API. */
+/** Synthesizes a subtle crystalline iOS NameDrop-inspired harmonic chime via Web Audio API. */
 function playNameDropChime() {
   if (typeof window === "undefined") return;
   try {
     const AudioCtx =
-      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 - E5 - G5 - C6 crystalline swell
+    const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -99,19 +97,9 @@ function triggerHaptic(pattern: number | number[] = [16, 42, 26]) {
   }
 }
 
-function triggerVCardDownload(url: string) {
-  if (typeof window === "undefined") return;
-  const link = document.createElement("a");
-  link.href = url;
-  link.rel = "noopener noreferrer";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
-
 /**
  * Iconic iOS 17 NameDrop Liquid Light Wave erupting from the top-center edge (Dynamic Island)
- * and rippling down across the screen with golden-white, sky-cyan, and violet plasma luminescence.
+ * and rippling downward across the entire screen.
  */
 function NameDropLiquidWave({ burstKey }: { burstKey: number }) {
   return (
@@ -120,7 +108,6 @@ function NameDropLiquidWave({ burstKey }: { burstKey: number }) {
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
     >
-      {/* Intense Top-Center Core Plasma Flare */}
       <motion.div
         initial={{ scale: 0.12, opacity: 0, y: -90 }}
         animate={{
@@ -136,7 +123,6 @@ function NameDropLiquidWave({ burstKey }: { burstKey: number }) {
         }}
       />
 
-      {/* Expanding Luminous Curved Ripple Ring 1 */}
       <motion.div
         initial={{ scale: 0.1, opacity: 0.95, y: -120 }}
         animate={{ scale: 3.6, opacity: 0, y: 180 }}
@@ -144,7 +130,6 @@ function NameDropLiquidWave({ burstKey }: { burstKey: number }) {
         className="absolute left-1/2 top-0 h-[280px] w-[280px] -translate-x-1/2 rounded-full border-[14px] border-white/75 blur-[18px]"
       />
 
-      {/* Expanding Iridescent Cyan-Violet Ripple Ring 2 */}
       <motion.div
         initial={{ scale: 0.08, opacity: 0.85, y: -100 }}
         animate={{ scale: 4.1, opacity: 0, y: 240 }}
@@ -152,7 +137,6 @@ function NameDropLiquidWave({ burstKey }: { burstKey: number }) {
         className="absolute left-1/2 top-0 h-[280px] w-[280px] -translate-x-1/2 rounded-full border-[18px] border-sky-300/65 blur-[26px]"
       />
 
-      {/* Top Edge Rim Shimmer Bar */}
       <motion.div
         initial={{ opacity: 0, scaleX: 0.2 }}
         animate={{ opacity: [0, 1, 0], scaleX: [0.2, 1.15, 1.5] }}
@@ -163,7 +147,7 @@ function NameDropLiquidWave({ burstKey }: { burstKey: number }) {
   );
 }
 
-/** Top Dynamic Island notification pill (matching the right iPhone in the video!) */
+/** Top Dynamic Island notification pill */
 function DynamicIslandBanner({
   visible,
   avatarUrl,
@@ -211,7 +195,7 @@ export interface ContactDropOverlayProps {
   open: boolean;
   onClose: () => void;
   profile: ContactDropProfileData;
-  /** "visitor" = viewing someone's profile (Receive Only / Share); "host" = sharing your own QR & 4-digit code live */
+  /** "visitor" = Phone 2 viewing Phone 1's poster; "host" = Phone 1 sharing QR/code and receiving Phone 2's BioSpace */
   mode?: "visitor" | "host";
   sessionToken?: string | null;
   onContactReceived?: (contact: ReceivedExchangeContact) => void;
@@ -233,19 +217,15 @@ export function ContactDropOverlay({
     avatarUrl?: string | null;
   } | null>(null);
 
-  // Visitor mode states
-  const [step, setStep] = useState<"poster" | "shareForm" | "exchanged">("poster");
+  // Visitor mode states (Phone 2)
+  const [step, setStep] = useState<"poster" | "guestForm" | "exchanged">("poster");
   const [viewerProfile, setViewerProfile] = useState<ViewerBioProfile | null>(null);
-  const [useMyBioSpace, setUseMyBioSpace] = useState(true);
   const [guestName, setGuestName] = useState("");
+  const [guestBioOrSocial, setGuestBioOrSocial] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
-  const [guestEmail, setGuestEmail] = useState("");
-  const [guestTelegram, setGuestTelegram] = useState("");
-  const [guestInstagram, setGuestInstagram] = useState("");
-  const [guestNote, setGuestNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Host mode states (live QR + 4-digit Drop Code + real-time incoming exchange)
+  // Host mode states (Phone 1)
   const [hostSession, setHostSession] = useState<{
     token: string;
     shortCode: string;
@@ -255,9 +235,10 @@ export function ContactDropOverlay({
   const [hostLoading, setHostLoading] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [receivedContact, setReceivedContact] = useState<ReceivedExchangeContact | null>(null);
+  const [autoRedirectSeconds, setAutoRedirectSeconds] = useState<number | null>(null);
   const seenExchangeIdsRef = useRef<Set<string>>(new Set());
 
-  // Nearby 4-digit code joiner (allows typing someone else's 4-digit code)
+  // Nearby 4-digit code joiner
   const [showCodeJoin, setShowCodeJoin] = useState(false);
   const [joinCodeInput, setJoinCodeInput] = useState("");
   const [joiningCode, setJoiningCode] = useState(false);
@@ -271,7 +252,7 @@ export function ContactDropOverlay({
         setIslandBanner(banner);
         window.setTimeout(() => {
           setIslandBanner((curr) => (curr?.title === banner.title ? null : curr));
-        }, 4200);
+        }, 4000);
       }
     },
     []
@@ -283,6 +264,7 @@ export function ContactDropOverlay({
       setStep("poster");
       setDetailsExpanded(false);
       setReceivedContact(null);
+      setAutoRedirectSeconds(null);
       setShowCodeJoin(false);
       setJoinCodeInput("");
       return;
@@ -299,24 +281,19 @@ export function ContactDropOverlay({
     };
     window.addEventListener("keydown", onKeyDown);
 
-    // Check if visitor has their own BioSpace account for 1-tap mutual share
     if (mode === "visitor") {
       fetch("/api/contact-drop/me", { cache: "no-store" })
         .then((r) => r.json())
         .then((data) => {
           if (data?.loggedIn && data?.profile) {
             setViewerProfile(data.profile);
-            setUseMyBioSpace(true);
-            setGuestPhone(data.profile.phone || "");
           } else {
             setViewerProfile(null);
-            setUseMyBioSpace(false);
           }
         })
         .catch(() => {});
     }
 
-    // Start live session in host mode
     if (mode === "host") {
       setHostLoading(true);
       seenExchangeIdsRef.current = new Set();
@@ -346,7 +323,7 @@ export function ContactDropOverlay({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, mode, profile.username, profile.displayName, profile.avatarUrl, fireWave, onClose]);
 
-  // Real-time polling in Host mode for incoming contacts from the 2nd device!
+  // Real-time polling on Phone 1 (Host): the moment Phone 2 taps "Share", Phone 1 erupts & receives Phone 2's BioSpace page!
   useEffect(() => {
     if (!open || mode !== "host" || !hostSession?.token) return;
 
@@ -367,76 +344,129 @@ export function ContactDropOverlay({
           setReceivedContact(newest);
           fireWave({
             title: newest.senderName,
-            subtitle: "Kontakt qabul qilindi!",
+            subtitle: newest.senderUsername
+              ? `@${newest.senderUsername} sahifasi keldi!`
+              : "Kontakt qabul qilindi!",
             avatarUrl: newest.senderAvatarUrl,
           });
           onContactReceived?.(newest);
+
+          // If Phone 2 sent a BioSpace page, smoothly open it on Phone 1 after the NameDrop celebration!
+          if (newest.senderBioUrl) {
+            setAutoRedirectSeconds(2);
+          }
         }
       } catch {}
-    }, 1800);
+    }, 1500);
 
     return () => window.clearInterval(interval);
   }, [open, mode, hostSession?.token, fireWave, onContactReceived]);
 
+  // Smooth countdown on Phone 1 to open Phone 2's BioSpace page automatically
+  useEffect(() => {
+    if (autoRedirectSeconds === null || !receivedContact?.senderBioUrl) return;
+    if (autoRedirectSeconds <= 0) {
+      window.location.href = receivedContact.senderBioUrl;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setAutoRedirectSeconds((prev) => (prev !== null ? prev - 1 : null));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [autoRedirectSeconds, receivedContact?.senderBioUrl]);
+
+  // Phone 2 taps "Receive Only": no file download! Simply fires NameDrop wave and opens Phone 1's BioSpace page cleanly!
   const handleReceiveOnly = () => {
-    const vcardUrl = `/api/vcard/${encodeURIComponent(profile.username)}`;
     fireWave({
       title: profile.displayName || `@${profile.username}`,
-      subtitle: "Kontakt saqlanmoqda (.vcf)",
+      subtitle: "BioSpace sahifasi ochildi!",
       avatarUrl: profile.avatarUrl,
     });
-    triggerVCardDownload(vcardUrl);
-    toast.success("Kontakt kartasi ochildi — telefoningizga saqlang!");
-    setStep("exchanged");
+    window.setTimeout(() => {
+      if (typeof window !== "undefined") {
+        const targetPath = `/${encodeURIComponent(profile.username)}`;
+        if (window.location.pathname !== targetPath) {
+          window.location.href = targetPath;
+        } else {
+          // Strip ?drop=... from URL and show the live BioSpace page
+          window.history.replaceState({}, "", targetPath);
+          onClose();
+        }
+      }
+    }, 650);
   };
 
-  const handleMutualShareSubmit = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (submitting) return;
+  // Phone 2 taps "Share": if logged into BioSpace -> instant 1-tap mutual swap (Phone 2's BioSpace -> Phone 1, Phone 1's BioSpace -> Phone 2)!
+  const handleShareClick = async () => {
+    if (viewerProfile) {
+      if (viewerProfile.username === profile.username) {
+        toast.info("Bu sizning o'z sahifangiz — boshqa telefon bilan sinab ko'ring!");
+        fireWave({
+          title: viewerProfile.displayName,
+          subtitle: "Demo animatsiya bajarildi!",
+          avatarUrl: viewerProfile.avatarUrl,
+        });
+        setStep("exchanged");
+        return;
+      }
+      await sendMutualExchange(true);
+    } else {
+      setStep("guestForm");
+    }
+  };
 
-    const sendingOwnBio = Boolean(useMyBioSpace && viewerProfile);
-    if (!sendingOwnBio && !guestName.trim()) {
+  const sendMutualExchange = async (useOwnBioSpace: boolean) => {
+    if (submitting) return;
+    if (!useOwnBioSpace && !guestName.trim()) {
       toast.error("Ismingizni kiriting");
       return;
     }
 
     setSubmitting(true);
     try {
+      const cleanSocial = guestBioOrSocial.trim();
+      const isUrl = /^https?:\/\//i.test(cleanSocial);
+      const isHandle = cleanSocial && !isUrl;
+
       const res = await fetch("/api/contact-drop/exchange", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           recipientUsername: profile.username,
           sessionToken,
-          useMyBioSpace: sendingOwnBio,
-          senderName: sendingOwnBio ? viewerProfile?.displayName : guestName.trim(),
+          useMyBioSpace: useOwnBioSpace,
+          senderName: useOwnBioSpace ? viewerProfile?.displayName : guestName.trim(),
           senderPhone: guestPhone.trim() || undefined,
-          senderEmail: guestEmail.trim() || undefined,
-          senderTelegram: guestTelegram.trim() || undefined,
-          senderInstagram: guestInstagram.trim() || undefined,
-          note: guestNote.trim() || undefined,
+          senderBioUrl: isUrl ? cleanSocial : undefined,
+          senderTelegram: isHandle ? cleanSocial.replace(/^@/, "") : undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.error || "Kontakt yuborib bo'lmadi");
+        toast.error(data.error || "Almashishda xatolik");
         return;
       }
 
       fireWave({
         title: profile.displayName || `@${profile.username}`,
-        subtitle: "2 tomonlama almashildi!",
+        subtitle: "BioSpace sahifalari almashildi!",
         avatarUrl: profile.avatarUrl,
       });
 
-      // Automatically trigger native iPhone / Android vCard save for Person B too!
-      const vcardUrl = data.recipientVCardUrl || `/api/vcard/${encodeURIComponent(profile.username)}`;
-      window.setTimeout(() => {
-        triggerVCardDownload(vcardUrl);
-      }, 380);
-
       setStep("exchanged");
-      toast.success("Kontaktlar muvaffaqiyatli almashildi!");
+
+      // Automatically reveal Phone 1's BioSpace page on Phone 2 after brief glow celebration (ZERO downloads!)
+      window.setTimeout(() => {
+        if (typeof window !== "undefined") {
+          const targetPath = `/${encodeURIComponent(profile.username)}`;
+          if (window.location.pathname !== targetPath) {
+            window.location.href = targetPath;
+          } else {
+            window.history.replaceState({}, "", targetPath);
+            onClose();
+          }
+        }
+      }, 1500);
     } finally {
       setSubmitting(false);
     }
@@ -482,8 +512,7 @@ export function ContactDropOverlay({
   if (typeof document === "undefined") return null;
 
   const displayName = (profile.displayName || "").trim() || `@${profile.username}`;
-  const subtitleContact =
-    profile.contactDropEmail || profile.contactDropPhone || `biospace.site/@${profile.username}`;
+  const subtitleContact = `biospace.site/@${profile.username}`;
 
   return createPortal(
     <AnimatePresence>
@@ -499,10 +528,7 @@ export function ContactDropOverlay({
           className="fixed inset-0 z-[9999] flex flex-col items-center justify-between overflow-y-auto bg-[#0b0d14]/92 px-5 pb-8 pt-6 text-white backdrop-blur-2xl"
         >
           {/* Ambient Atmospheric Poster Glow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-0 overflow-hidden"
-          >
+          <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
             <div
               className="absolute left-1/2 top-[24%] h-[340px] w-[340px] -translate-x-1/2 rounded-full opacity-45 blur-[110px]"
               style={{
@@ -530,11 +556,11 @@ export function ContactDropOverlay({
             subtitle={islandBanner?.subtitle || ""}
           />
 
-          {/* Top Header Row ("Share Your Contact" + Close) */}
+          {/* Top Header Row */}
           <div className="relative z-20 flex w-full max-w-sm items-center justify-between pt-2">
             <div className="w-9" />
             <p className="text-[15px] font-semibold tracking-[-0.01em] text-white/90">
-              {receivedContact ? "Contact Received" : "Share Your Contact"}
+              {receivedContact ? "BioSpace Received" : "Share Your Contact"}
             </p>
             <button
               type="button"
@@ -546,9 +572,9 @@ export function ContactDropOverlay({
             </button>
           </div>
 
-          {/* MAIN CONTENT — switches cleanly between Host Receiver, Visitor Poster, Share Form, and Exchanged */}
+          {/* MAIN CONTENT */}
           <div className="relative z-20 my-auto flex w-full max-w-sm flex-col items-center py-6 text-center">
-            {/* HOST RECEIVED A LIVE CONTACT FROM 2ND DEVICE! */}
+            {/* PHONE 1 RECEIVED PHONE 2's BIOSPACE PAGE! */}
             {mode === "host" && receivedContact ? (
               <motion.div
                 key="received-poster"
@@ -559,12 +585,16 @@ export function ContactDropOverlay({
               >
                 <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-3 py-1 text-[11px] font-extrabold text-emerald-300">
                   <UserCheck className="h-3.5 w-3.5" />
-                  <span>Yangi kontakt qabul qilindi!</span>
+                  <span>
+                    {autoRedirectSeconds !== null
+                      ? `Sahifa ${autoRedirectSeconds}s da ochiladi...`
+                      : "Ikkinchi telefon ma'lumoti keldi!"}
+                  </span>
                 </span>
 
                 <div className="relative mb-5">
                   <div className="absolute -inset-2 rounded-full bg-gradient-to-tr from-emerald-400 via-sky-400 to-amber-300 opacity-55 blur-xl" />
-                  <div className="relative flex h-36 w-36 items-center justify-center overflow-hidden rounded-full border-2 border-white/30 bg-gradient-to-br from-zinc-800 to-zinc-900 text-4xl font-black text-white shadow-2xl">
+                  <div className="relative flex h-40 w-40 items-center justify-center overflow-hidden rounded-full border-2 border-white/30 bg-gradient-to-br from-zinc-800 to-zinc-900 text-4xl font-black text-white shadow-2xl">
                     {receivedContact.senderAvatarUrl ? (
                       <img
                         src={receivedContact.senderAvatarUrl}
@@ -577,73 +607,61 @@ export function ContactDropOverlay({
                   </div>
                 </div>
 
-                <h2 className="font-heading text-[34px] font-black leading-tight tracking-[-0.03em] text-white">
+                <h2 className="font-heading text-[36px] font-black leading-tight tracking-[-0.03em] text-white">
                   {receivedContact.senderName}
                 </h2>
-                {receivedContact.senderUsername && (
+                {receivedContact.senderUsername ? (
                   <p className="mt-1 font-mono text-sm font-semibold text-sky-300">
-                    @{receivedContact.senderUsername}
+                    biospace.site/@{receivedContact.senderUsername}
+                  </p>
+                ) : (
+                  <div className="mt-2 space-y-1 text-xs text-white/80">
+                    {receivedContact.senderPhone && <p>{receivedContact.senderPhone}</p>}
+                    {receivedContact.senderTelegram && (
+                      <p>@{receivedContact.senderTelegram.replace(/^@/, "")}</p>
+                    )}
+                  </div>
+                )}
+
+                {receivedContact.senderBio && (
+                  <p className="mt-2 max-w-xs line-clamp-2 text-xs text-white/75">
+                    {receivedContact.senderBio}
                   </p>
                 )}
 
-                <div className="mt-4 w-full space-y-1.5 rounded-2xl border border-white/12 bg-white/[0.07] p-3.5 text-left text-xs backdrop-blur-md">
-                  {receivedContact.senderPhone && (
-                    <p className="flex items-center gap-2 text-white/90">
-                      <Phone className="h-3.5 w-3.5 text-emerald-400" />
-                      <span>{receivedContact.senderPhone}</span>
-                    </p>
-                  )}
-                  {receivedContact.senderEmail && (
-                    <p className="flex items-center gap-2 text-white/90">
-                      <Mail className="h-3.5 w-3.5 text-sky-400" />
-                      <span className="truncate">{receivedContact.senderEmail}</span>
-                    </p>
-                  )}
-                  {receivedContact.senderTelegram && (
-                    <p className="text-white/85">Telegram: @{receivedContact.senderTelegram.replace(/^@/, "")}</p>
-                  )}
-                  {receivedContact.senderInstagram && (
-                    <p className="text-white/85">Instagram: @{receivedContact.senderInstagram.replace(/^@/, "")}</p>
-                  )}
-                  {receivedContact.note && (
-                    <p className="pt-1 italic text-white/75">&ldquo;{receivedContact.note}&rdquo;</p>
-                  )}
-                </div>
-
-                <div className="mt-6 grid w-full grid-cols-2 gap-3">
+                <div className="mt-6 flex w-full gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAutoRedirectSeconds(null);
+                      setReceivedContact(null);
+                    }}
+                    className="flex h-[52px] flex-1 items-center justify-center rounded-[20px] border border-white/15 bg-white/[0.14] text-[14px] font-semibold text-white backdrop-blur-xl hover:bg-white/20 cursor-pointer"
+                  >
+                    Yana kutish
+                  </button>
                   {receivedContact.senderBioUrl ? (
                     <a
                       href={receivedContact.senderBioUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex h-[52px] items-center justify-center gap-1.5 rounded-[20px] border border-white/15 bg-white/[0.14] text-[14px] font-semibold text-white backdrop-blur-xl transition-colors hover:bg-white/20"
+                      onClick={() => setAutoRedirectSeconds(null)}
+                      className="flex h-[52px] flex-[1.4] items-center justify-center gap-1.5 rounded-[20px] bg-white text-[14px] font-bold text-[#09090b] shadow-[0_12px_30px_rgba(255,255,255,0.22)]"
                     >
-                      <ExternalLink className="h-4 w-4" />
-                      <span>BioSpace</span>
+                      <span>Sahifasini ochish</span>
+                      <ArrowUpRight className="h-4 w-4" />
                     </a>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setReceivedContact(null)}
-                      className="flex h-[52px] items-center justify-center rounded-[20px] border border-white/15 bg-white/[0.14] text-[14px] font-semibold text-white backdrop-blur-xl hover:bg-white/20 cursor-pointer"
+                      onClick={onClose}
+                      className="flex h-[52px] flex-[1.4] items-center justify-center rounded-[20px] bg-white text-[14px] font-bold text-[#09090b] cursor-pointer"
                     >
-                      Yana kutish
+                      Tayyor
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      triggerVCardDownload(`/api/vcard/exchange/${encodeURIComponent(receivedContact.id)}`)
-                    }
-                    className="flex h-[52px] items-center justify-center gap-1.5 rounded-[20px] bg-white text-[14px] font-bold text-[#09090b] shadow-[0_12px_30px_rgba(255,255,255,0.22)] transition-transform active:scale-[0.98] cursor-pointer"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>Saqlash (.vcf)</span>
-                  </button>
                 </div>
               </motion.div>
             ) : mode === "host" ? (
-              /* HOST LIVE SESSION — QR + 4-digit Drop Code + Waiting Pulse */
+              /* PHONE 1 HOST MODE — QR + 4-digit Drop Code waiting for Phone 2 */
               <motion.div
                 key="host-poster"
                 initial={{ scale: 0.88, y: -18, opacity: 0 }}
@@ -667,7 +685,6 @@ export function ContactDropOverlay({
                 </h2>
                 <p className="mt-1 text-xs font-medium text-white/70">{subtitleContact}</p>
 
-                {/* QR & 4-Digit Nearby Drop Code Card */}
                 <div className="mt-5 w-full rounded-[28px] border border-white/15 bg-white/[0.08] p-5 backdrop-blur-xl">
                   {hostLoading || !hostSession ? (
                     <div className="flex h-48 items-center justify-center">
@@ -676,7 +693,7 @@ export function ContactDropOverlay({
                   ) : showCodeJoin ? (
                     <form onSubmit={handleJoinByCode} className="space-y-3 py-4">
                       <p className="text-xs font-bold text-white/85">
-                        Boshqa telefonning 4 xonali kodini kiriting
+                        Ikkinchi telefonning 4 xonali kodini kiriting
                       </p>
                       <input
                         type="text"
@@ -692,7 +709,11 @@ export function ContactDropOverlay({
                         disabled={joiningCode}
                         className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-xs font-extrabold text-[#09090b] cursor-pointer"
                       >
-                        {joiningCode ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                        {joiningCode ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-4 w-4" />
+                        )}
                         <span>Ulanish</span>
                       </button>
                     </form>
@@ -718,13 +739,12 @@ export function ContactDropOverlay({
                           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                           <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                         </span>
-                        <span>Ikkinchi telefon skanerlashini kutyapti...</span>
+                        <span>Ikkinchi telefon ulanishini kutyapti...</span>
                       </div>
                     </>
                   )}
                 </div>
 
-                {/* Bottom Action Pills in Host Mode */}
                 <div className="mt-5 grid w-full grid-cols-2 gap-3">
                   <button
                     type="button"
@@ -739,13 +759,17 @@ export function ContactDropOverlay({
                     onClick={copyDropLink}
                     className="flex h-[50px] items-center justify-center gap-1.5 rounded-[20px] bg-white text-[13px] font-bold text-[#09090b] shadow-[0_12px_30px_rgba(255,255,255,0.2)] cursor-pointer"
                   >
-                    {copiedCode ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                    {copiedCode ? (
+                      <Check className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
                     <span>{copiedCode ? "Nusxalandi" : "Havolani ulash"}</span>
                   </button>
                 </div>
               </motion.div>
             ) : step === "poster" ? (
-              /* VISITOR NAMEDROP POSTER — EXACT FRAME 00:06 FROM THE VIDEO! */
+              /* PHONE 2 VISITOR NAMEDROP POSTER — EXACT FRAME 00:06! */
               <motion.div
                 key="visitor-poster"
                 initial={{ scale: 0.82, y: -36, opacity: 0 }}
@@ -753,7 +777,6 @@ export function ContactDropOverlay({
                 transition={{ type: "spring", stiffness: 190, damping: 21, delay: 0.08 }}
                 className="flex w-full flex-col items-center"
               >
-                {/* Large Glowing Contact Poster Avatar */}
                 <div className="relative mb-6">
                   <div className="absolute -inset-3 rounded-full bg-gradient-to-tr from-sky-400/50 via-white/30 to-amber-300/45 blur-2xl" />
                   <div className="relative flex h-44 w-44 items-center justify-center overflow-hidden rounded-full border-2 border-white/25 bg-gradient-to-br from-zinc-800 to-zinc-900 text-5xl font-black text-white shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
@@ -765,12 +788,10 @@ export function ContactDropOverlay({
                   </div>
                 </div>
 
-                {/* Huge Apple Contact Poster Name */}
                 <h2 className="font-heading text-[38px] font-black leading-[1.06] tracking-[-0.03em] text-white drop-shadow-md sm:text-[42px]">
                   {displayName}
                 </h2>
 
-                {/* Subtitle with Expandable Info Chevron (exact `daniel@theapplehub.com v` style) */}
                 <button
                   type="button"
                   onClick={() => setDetailsExpanded((v) => !v)}
@@ -797,132 +818,66 @@ export function ContactDropOverlay({
                     >
                       <p className="font-bold text-white">@{profile.username}</p>
                       {profile.bio && <p className="mt-1 line-clamp-2 text-white/75">{profile.bio}</p>}
-                      {profile.contactDropPhone && (
-                        <p className="mt-1.5 flex items-center gap-1.5">
-                          <Phone className="h-3 w-3 text-emerald-400" />
-                          <span>{profile.contactDropPhone}</span>
-                        </p>
-                      )}
-                      {profile.contactDropEmail && (
-                        <p className="mt-1 flex items-center gap-1.5">
-                          <Mail className="h-3 w-3 text-sky-400" />
-                          <span>{profile.contactDropEmail}</span>
-                        </p>
-                      )}
                       <p className="mt-2 text-[10.5px] text-sky-300">
-                        iPhone va Android Kontaktlariga (.vcf) barcha ijtimoiy tarmoqlari bilan saqlanadi.
+                        {viewerProfile
+                          ? `Share bossangiz, @${viewerProfile.username} sahifangiz darhol ${displayName} ning telefoniga o'tadi!`
+                          : "Share bossangiz, sizning ma'lumotingiz uning telefoniga o'tadi va uning BioSpace sahifasi ochiladi."}
                       </p>
                     </motion.div>
                   )}
                 </AnimatePresence>
+
+                {viewerProfile && viewerProfile.username !== profile.username && (
+                  <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/15 px-3 py-1 text-[11px] font-semibold text-sky-200">
+                    <span>Siz:</span>
+                    <strong className="font-mono">@{viewerProfile.username}</strong>
+                    <span className="opacity-70">· 1 bosishda almashish</span>
+                  </div>
+                )}
               </motion.div>
-            ) : step === "shareForm" ? (
-              /* 2-WAY SHARE FORM (1-Tap Auto-Share for BioSpace users, or Quick Card for guests) */
+            ) : step === "guestForm" ? (
+              /* QUICK GUEST CARD (ONLY if Phone 2 is NOT logged into BioSpace) */
               <motion.div
-                key="share-form"
+                key="guest-form"
                 initial={{ y: 24, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 className="w-full rounded-[28px] border border-white/15 bg-white/[0.08] p-5 text-left backdrop-blur-xl"
               >
-                <div className="mb-4 flex items-center justify-between">
-                  <div>
-                    <h3 className="font-heading text-base font-black text-white">
-                      O&apos;zingizning kontaktingizni ulashing
-                    </h3>
-                    <p className="text-[11px] text-white/70">
-                      {displayName} ga sizning ma&apos;lumotlaringiz o&apos;tadi va uniki telefoningizga saqlanadi.
-                    </p>
-                  </div>
-                </div>
+                <h3 className="font-heading text-base font-black text-white">
+                  O&apos;zingizning ma&apos;lumotingizni yuboring
+                </h3>
+                <p className="mt-0.5 mb-4 text-[11px] text-white/70">
+                  {displayName} ning ekranida darhol sizning kartangiz ochiladi.
+                </p>
 
-                {viewerProfile && (
-                  <div className="mb-4 rounded-2xl border border-sky-400/35 bg-sky-500/15 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sky-500 text-xs font-black text-white">
-                          {viewerProfile.avatarUrl ? (
-                            <img
-                              src={viewerProfile.avatarUrl}
-                              alt={viewerProfile.displayName}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            viewerProfile.displayName.slice(0, 1).toUpperCase()
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-extrabold text-white">
-                            {viewerProfile.displayName}
-                          </p>
-                          <p className="truncate font-mono text-[11px] text-sky-200">
-                            @{viewerProfile.username} · BioSpace
-                          </p>
-                        </div>
-                      </div>
-                      <label className="flex items-center gap-1.5 text-[11px] font-bold text-white cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={useMyBioSpace}
-                          onChange={(e) => setUseMyBioSpace(e.target.checked)}
-                          className="h-4 w-4 accent-sky-400"
-                        />
-                        <span>Avto</span>
-                      </label>
-                    </div>
-                  </div>
-                )}
-
-                <form onSubmit={handleMutualShareSubmit} className="space-y-2.5">
-                  {(!useMyBioSpace || !viewerProfile) && (
-                    <input
-                      type="text"
-                      required
-                      value={guestName}
-                      onChange={(e) => setGuestName(e.target.value)}
-                      placeholder="Ismingiz *"
-                      className="h-11 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 text-sm font-medium text-white placeholder:text-white/45 outline-none focus:border-sky-400"
-                    />
-                  )}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    sendMutualExchange(false);
+                  }}
+                  className="space-y-2.5"
+                >
+                  <input
+                    type="text"
+                    required
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    placeholder="Ismingiz *"
+                    className="h-11 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 text-sm font-medium text-white placeholder:text-white/45 outline-none focus:border-sky-400"
+                  />
+                  <input
+                    type="text"
+                    value={guestBioOrSocial}
+                    onChange={(e) => setGuestBioOrSocial(e.target.value)}
+                    placeholder="BioSpace havolangiz yoki @telegram"
+                    className="h-11 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 text-sm font-medium text-white placeholder:text-white/45 outline-none focus:border-sky-400"
+                  />
                   <input
                     type="tel"
                     value={guestPhone}
                     onChange={(e) => setGuestPhone(e.target.value)}
-                    placeholder="Telefon raqam (ixtiyoriy, masalan +998 90...)"
-                    className="h-11 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 text-sm font-medium text-white placeholder:text-white/45 outline-none focus:border-sky-400"
-                  />
-                  {(!useMyBioSpace || !viewerProfile) && (
-                    <>
-                      <input
-                        type="email"
-                        value={guestEmail}
-                        onChange={(e) => setGuestEmail(e.target.value)}
-                        placeholder="Email (ixtiyoriy)"
-                        className="h-10 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 text-xs text-white placeholder:text-white/45 outline-none focus:border-sky-400"
-                      />
-                      <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="text"
-                          value={guestTelegram}
-                          onChange={(e) => setGuestTelegram(e.target.value)}
-                          placeholder="@telegram"
-                          className="h-10 w-full rounded-xl border border-white/15 bg-black/35 px-3 text-xs text-white placeholder:text-white/45 outline-none focus:border-sky-400"
-                        />
-                        <input
-                          type="text"
-                          value={guestInstagram}
-                          onChange={(e) => setGuestInstagram(e.target.value)}
-                          placeholder="@instagram"
-                          className="h-10 w-full rounded-xl border border-white/15 bg-black/35 px-3 text-xs text-white placeholder:text-white/45 outline-none focus:border-sky-400"
-                        />
-                      </div>
-                    </>
-                  )}
-                  <input
-                    type="text"
-                    value={guestNote}
-                    onChange={(e) => setGuestNote(e.target.value)}
-                    placeholder="Qisqa izoh (ixtiyoriy)"
-                    className="h-10 w-full rounded-xl border border-white/15 bg-black/35 px-3 text-xs text-white placeholder:text-white/45 outline-none focus:border-sky-400"
+                    placeholder="Telefon raqam (ixtiyoriy)"
+                    className="h-10 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 text-xs text-white placeholder:text-white/45 outline-none focus:border-sky-400"
                   />
 
                   <div className="flex gap-2.5 pt-2">
@@ -943,13 +898,13 @@ export function ContactDropOverlay({
                       ) : (
                         <Send className="h-3.5 w-3.5" />
                       )}
-                      <span>Almashish &amp; Saqlash</span>
+                      <span>Almashish</span>
                     </button>
                   </div>
                 </form>
               </motion.div>
             ) : (
-              /* EXCHANGED SUCCESS STATE */
+              /* EXCHANGED CELEBRATION STATE (ZERO downloads — opens BioSpace directly!) */
               <motion.div
                 key="exchanged"
                 initial={{ scale: 0.85, opacity: 0 }}
@@ -960,36 +915,27 @@ export function ContactDropOverlay({
                   <Check className="h-10 w-10 stroke-[2.6]" />
                 </div>
                 <h3 className="font-heading text-2xl font-black text-white">
-                  Kontakt tayyor!
+                  Almashildi!
                 </h3>
                 <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-white/75">
-                  {displayName} ning kontakt kartasi (.vcf) telefoningizga yuborildi. Agar avtomatik ochilmasa, pastdagi tugmani bosing.
+                  Sizning BioSpace sahifangiz {displayName} ning telefoniga o&apos;tdi. Hozir uning sahifasi ochiladi...
                 </p>
 
-                <div className="mt-6 flex w-full flex-col gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      triggerVCardDownload(`/api/vcard/${encodeURIComponent(profile.username)}`)
-                    }
-                    className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[20px] bg-white text-[14px] font-bold text-[#09090b] cursor-pointer"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>Kontaktga saqlash (.vcf)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="flex h-[48px] w-full items-center justify-center rounded-[20px] border border-white/15 bg-white/10 text-[14px] font-semibold text-white cursor-pointer"
-                  >
-                    Tayyor
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.location.href = `/${encodeURIComponent(profile.username)}`;
+                  }}
+                  className="mt-6 flex h-[50px] w-full items-center justify-center gap-2 rounded-[20px] bg-white text-[14px] font-bold text-[#09090b] cursor-pointer"
+                >
+                  <span>@{profile.username} sahifasini ochish</span>
+                  <ArrowUpRight className="h-4 w-4" />
+                </button>
               </motion.div>
             )}
           </div>
 
-          {/* BOTTOM SIGNATURE TWO BUTTONS (`Receive Only` / `Share` — EXACT FRAME 00:06!) */}
+          {/* BOTTOM SIGNATURE TWO BUTTONS (`Receive Only` / `Share`) */}
           <div className="relative z-20 w-full max-w-sm">
             {mode === "visitor" && step === "poster" ? (
               <motion.div
@@ -1008,21 +954,16 @@ export function ContactDropOverlay({
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (viewerProfile && useMyBioSpace) {
-                        setStep("shareForm");
-                      } else {
-                        setStep("shareForm");
-                      }
-                    }}
-                    className="flex h-[52px] items-center justify-center rounded-[20px] bg-white text-[15px] font-bold tracking-[-0.01em] text-[#09090b] shadow-[0_12px_32px_rgba(255,255,255,0.22)] transition-all hover:bg-white/95 active:scale-[0.98] cursor-pointer"
+                    disabled={submitting}
+                    onClick={handleShareClick}
+                    className="flex h-[52px] items-center justify-center gap-2 rounded-[20px] bg-white text-[15px] font-bold tracking-[-0.01em] text-[#09090b] shadow-[0_12px_32px_rgba(255,255,255,0.22)] transition-all hover:bg-white/95 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
                   >
-                    Share
+                    {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <span>Share</span>}
                   </button>
                 </div>
                 <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-white/55">
                   <Wifi className="h-3 w-3 text-sky-400" />
-                  <span>iPhone, Android va kompyuterda ishlaydi</span>
+                  <span>Hech narsa yuklab olinmaydi · BioSpace sahifalari almashiladi</span>
                 </p>
               </motion.div>
             ) : (

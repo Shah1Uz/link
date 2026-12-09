@@ -2,9 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  ArrowUpRight,
   Contact2,
-  Download,
-  ExternalLink,
   Loader2,
   Mail,
   Phone,
@@ -177,10 +176,10 @@ export default function ContactDropDashboardPage() {
                     iPhone + Android + Web
                   </span>
                   <h2 className="font-heading text-2xl font-black tracking-tight">
-                    2 tomonlama jonli kontakt almashish
+                    2 tomonlama jonli BioSpace almashish
                   </h2>
                   <p className="text-xs leading-relaxed text-white/75">
-                    QR kod yoki 4 xonali Drop kodi orqali boshqa telefon bilan ulaning: sizning to&apos;liq BioSpace va kontakt kartangiz (`.vcf`) ularga, ularning ma&apos;lumotlari esa bir zumda sizga o&apos;tadi!
+                    QR kod yoki 4 xonali Drop kodi orqali ikkinchi telefon bilan ulaning: hech qanday fayl yuklab olinmaydi — sizning BioSpace sahifangiz ularda, ularning BioSpace sahifasi esa bir zumda sizning telefoningizda ochiladi!
                   </p>
                 </div>
 
@@ -201,15 +200,6 @@ export default function ContactDropDashboardPage() {
                     <Sparkles className="h-3.5 w-3.5 text-amber-300" />
                     <span>Animatsiyani ko&apos;rish</span>
                   </button>
-                  {profileInfo?.username && (
-                    <a
-                      href={`/api/vcard/${encodeURIComponent(profileInfo.username)}`}
-                      className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-5 py-2 text-[11px] font-semibold text-white/80 hover:bg-white/10"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Mening .vcf kartam</span>
-                    </a>
-                  )}
                 </div>
               </div>
             </div>
@@ -369,19 +359,12 @@ export default function ContactDropDashboardPage() {
                             href={item.senderBioUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] px-3 py-1.5 text-xs font-bold text-foreground hover:bg-black/[0.04] dark:border-white/[0.1] dark:hover:bg-white/[0.06]"
+                            className="inline-flex items-center gap-1 rounded-full bg-[#09090b] px-3.5 py-1.5 text-xs font-extrabold text-white hover:opacity-90 dark:bg-white dark:text-[#09090b]"
                           >
-                            <span>BioSpace</span>
-                            <ExternalLink className="h-3 w-3" />
+                            <span>BioSpace ochish</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
                           </a>
                         )}
-                        <a
-                          href={`/api/vcard/exchange/${encodeURIComponent(item.id)}`}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#09090b] px-3.5 py-1.5 text-xs font-extrabold text-white hover:opacity-90 dark:bg-white dark:text-[#09090b]"
-                        >
-                          <Download className="h-3 w-3" />
-                          <span>.vcf</span>
-                        </a>
                         <button
                           type="button"
                           disabled={deletingId === item.id}
