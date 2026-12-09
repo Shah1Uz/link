@@ -96,88 +96,6 @@ function CrystalDiamondIcon({ className }: { className?: string }) {
   );
 }
 
-/** 3D Winged Gold Star Medal Emblem floating in parallax near the QR button. */
-function WingedGoldMedal({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 110 84"
-      fill="none"
-      className={cn("drop-shadow-[0_10px_18px_rgba(0,0,0,0.42)]", className)}
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="wingSilverL" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="48%" stopColor="#dbe7f3" />
-          <stop offset="100%" stopColor="#94a9c2" />
-        </linearGradient>
-        <linearGradient id="wingSilverR" x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="52%" stopColor="#d8e4f0" />
-          <stop offset="100%" stopColor="#8fa4be" />
-        </linearGradient>
-        <linearGradient id="goldStarMain" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fff7b8" />
-          <stop offset="32%" stopColor="#ffd43b" />
-          <stop offset="72%" stopColor="#f59f00" />
-          <stop offset="100%" stopColor="#c96b00" />
-        </linearGradient>
-        <linearGradient id="goldStarInner" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" stopColor="#e67700" />
-          <stop offset="50%" stopColor="#ffd43b" />
-          <stop offset="100%" stopColor="#fff9db" />
-        </linearGradient>
-      </defs>
-
-      {/* Left Metallic Feathered Wing */}
-      <path
-        d="M42 35 L8 25 C6 29 10 35 19 37 L12 40 C13 44 19 48 27 48 L21 52 C24 56 32 58 43 52 Z"
-        fill="url(#wingSilverL)"
-        stroke="rgba(255,255,255,0.65)"
-        strokeWidth="0.9"
-      />
-      {/* Right Metallic Feathered Wing */}
-      <path
-        d="M68 35 L102 25 C104 29 100 35 91 37 L98 40 C97 44 91 48 83 48 L89 52 C86 56 78 58 67 52 Z"
-        fill="url(#wingSilverR)"
-        stroke="rgba(255,255,255,0.65)"
-        strokeWidth="0.9"
-      />
-
-      {/* Glowing Gold Backing Halo */}
-      <circle cx="55" cy="43" r="21" fill="#f59f00" opacity="0.22" />
-
-      {/* Outer Faceted 5-Point Gold Star */}
-      <path
-        d="M55 11 L64.5 29.8 L85.2 32.8 L70.2 47.4 L73.8 68.2 L55 58.3 L36.2 68.2 L39.8 47.4 L24.8 32.8 L45.5 29.8 Z"
-        fill="url(#goldStarMain)"
-        stroke="#fff3bf"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
-
-      {/* Inner Beveled Star Facets */}
-      <path
-        d="M55 20 L61.5 33 L75.6 35 L65.3 45 L67.8 59 L55 52.3 L42.2 59 L44.7 45 L34.4 35 L48.5 33 Z"
-        fill="url(#goldStarInner)"
-        opacity="0.88"
-      />
-
-      {/* Center White Crystal Diamond inside Star */}
-      <path
-        d="M55 31 L63.5 42.5 L55 54 L46.5 42.5 Z"
-        fill="#ffffff"
-        opacity="0.92"
-      />
-      <path
-        d="M55 31 L63.5 42.5 L55 43.2 Z"
-        fill="#fff3bf"
-        opacity="0.8"
-      />
-    </svg>
-  );
-}
-
 /** Delicate twinkling 4-point star sparkles scattered on card surface */
 const CARD_SPARKLES = [
   { top: "24%", left: "34%", size: 9, delay: 0 },
@@ -386,11 +304,8 @@ function CardSurface({
             )}
           </div>
 
-          {/* Frosted Glass QR Square + 3D Winged Gold Medal floating right over its bottom-right */}
-          <div
-            className="relative shrink-0 mr-1"
-            style={isShowcase ? { transformStyle: "preserve-3d" } : undefined}
-          >
+          {/* Frosted Glass QR Square */}
+          <div className="relative shrink-0 mr-1">
             <button
               type="button"
               onClick={onQrClick}
@@ -407,17 +322,6 @@ function CardSurface({
             >
               <QrCode className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.1} />
             </button>
-
-            {/* 3D Winged Gold Medal popping out with real Z-depth parallax */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-5 -right-5"
-              style={isShowcase ? { transform: "translateZ(38px)" } : undefined}
-            >
-              <WingedGoldMedal
-                className={isShowcase ? "h-[68px] w-[84px]" : "h-[56px] w-[70px] sm:h-[62px] sm:w-[76px]"}
-              />
-            </div>
           </div>
         </div>
 
