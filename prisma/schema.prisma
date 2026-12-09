@@ -219,13 +219,6 @@ model Profile {
   profileMessages           ProfileMessage[]
   messageMeClicks           MessageMeClick[]
   members                   ProfileMember[]
-  // BioSpace Contact Drop (NameDrop-style 2-way contact exchange & vCard)
-  contactDropEnabled        Boolean   @default(true)
-  contactDropPhone          String?
-  contactDropEmail          String?
-  contactDropRole           String?
-  contactDropSessions       ContactDropSession[]
-  receivedContacts          ContactExchange[]    @relation("ReceivedContacts")
 
   @@index([username])
 }
@@ -1589,44 +1582,6 @@ model StoreCoupon {
 
   @@unique([profileId, code])
   @@index([profileId])
-}
-
-model ContactDropSession {
-  id          String            @id @default(cuid())
-  profileId   String
-  profile     Profile           @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  token       String            @unique
-  shortCode   String
-  expiresAt   DateTime
-  createdAt   DateTime          @default(now())
-  exchanges   ContactExchange[]
-
-  @@index([profileId, expiresAt])
-  @@index([shortCode, expiresAt])
-}
-
-model ContactExchange {
-  id                  String              @id @default(cuid())
-  recipientProfileId  String
-  recipientProfile    Profile             @relation("ReceivedContacts", fields: [recipientProfileId], references: [id], onDelete: Cascade)
-  sessionId           String?
-  session             ContactDropSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
-  senderProfileId     String?
-  senderUsername      String?
-  senderName          String
-  senderAvatarUrl     String?
-  senderBio           String?
-  senderPhone         String?
-  senderEmail         String?
-  senderTelegram      String?
-  senderInstagram     String?
-  senderBioUrl        String?
-  note                String?
-  isRead              Boolean             @default(false)
-  createdAt           DateTime            @default(now())
-
-  @@index([recipientProfileId, createdAt])
-  @@index([sessionId, createdAt])
 }
 
 

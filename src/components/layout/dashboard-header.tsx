@@ -44,7 +44,7 @@ interface DashboardHeaderProps {
 
 const SECTIONS = [
   { test: /^\/dashboard$/, key: "overview" as const },
-  { test: /^\/dashboard\/(bio|links|messages|contact-drop|media|exclusive|blocks|stories|collections)/, key: "profileStudio" as const },
+  { test: /^\/dashboard\/(bio|links|messages|media|exclusive|blocks|stories|collections)/, key: "profileStudio" as const },
   { test: /^\/dashboard\/(appearance|music|templates|qr)/, key: "designStudio" as const },
   { test: /^\/dashboard\/ai/, key: "aiStudio" as const },
   { test: /^\/dashboard\/(analytics|short-links|audience|bookings|store|card|domains|usernames)/, key: "growth" as const },
