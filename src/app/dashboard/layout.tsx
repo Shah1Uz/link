@@ -14,6 +14,7 @@ import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
 import { ClerkProfileAutoSync } from "@/components/auth/clerk-auto-sync";
 import { DashboardTourWrapper } from "@/components/dashboard/dashboard-tour-wrapper";
 import { MessageMePromoModal } from "@/components/dashboard/message-me-promo-modal";
+import { DonationGiftAutoWatcher } from "@/components/dashboard/donation-gift-claim-modal";
 import { ImpersonationBanner } from "@/components/dashboard/impersonation-banner";
 import { WorkspaceBanner } from "@/components/dashboard/workspace-banner";
 import { serializePublicMediaItem } from "@/lib/media-gallery";
@@ -120,6 +121,7 @@ export default async function DashboardLayout({
       <ClerkProfileAutoSync />
       <DashboardTourWrapper />
       <MessageMePromoModal />
+      <DonationGiftAutoWatcher />
       <div className="relative flex min-h-screen w-full max-w-full overflow-x-hidden bg-[#f3f3f1] dark:bg-[#0d1018]">
         {/* Left Sidebar */}
         <DashboardSidebar />

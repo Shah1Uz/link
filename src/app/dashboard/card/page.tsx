@@ -15,8 +15,13 @@ import {
   Sparkles,
   Lock,
   Trash2,
+  Gift,
+  FlaskConical,
+  Send,
+  RotateCcw,
 } from "lucide-react";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
+import { DonationGiftClaimDialog } from "@/components/dashboard/donation-gift-claim-modal";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,12 +77,19 @@ interface PayoutAccountSummary {
 }
 
 export default function DashboardCardPage() {
-  const { profile: dashboardProfile, refreshData } = useDashboard();
+  const { profile: dashboardProfile, isAdmin, refreshData } = useDashboard();
 
   const [loading, setLoading] = useState(true);
   const [savingDesign, setSavingDesign] = useState(false);
   const [savingCard, setSavingCard] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [giftPreviewOpen, setGiftPreviewOpen] = useState(false);
+  const [testTargetUsername, setTestTargetUsername] = useState("");
+  const [testAmountUzs, setTestAmountUzs] = useState(50000);
+  const [testDonorName, setTestDonorName] = useState("Ali");
+  const [testMessage, setTestMessage] = useState("Ajoyib kontent uchun rahmat!");
+  const [sendingTestDonate, setSendingTestDonate] = useState(false);
+  const [clearingTestDonates, setClearingTestDonates] = useState(false);
   const [tab, setTab] = useState<"design" | "payout" | "history">("design");
 
   // Card profile state
@@ -287,6 +299,64 @@ export default function DashboardCardPage() {
     }
   };
 
+  const handleSendTestDonate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (sendingTestDonate) return;
+    setSendingTestDonate(true);
+    try {
+      const target = testTargetUsername.trim().replace(/^@/, "");
+      const res = await fetch("/api/card/test-donate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetUsername: target || undefined,
+          amountUzs: Number(testAmountUzs) || 50000,
+          donorName: testDonorName.trim() || "Test Donator",
+          message: testMessage.trim() || "Ajoyib kontent uchun rahmat!",
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Test donat yuborilmadi");
+
+      toast.success(
+        `@${json.targetUsername} ga ${Number(testAmountUzs).toLocaleString("ru-RU")} so'm test donat yuborildi!`
+      );
+      await loadCardData();
+      refreshData?.();
+      if (json.isSelf && typeof window !== "undefined") {
+        window.dispatchEvent(new Event("biospace:check-donation-gifts"));
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Xatolik yuz berdi");
+    } finally {
+      setSendingTestDonate(false);
+    }
+  };
+
+  const handleClearTestDonates = async () => {
+    if (clearingTestDonates) return;
+    setClearingTestDonates(true);
+    try {
+      const res = await fetch("/api/card/test-donate", { method: "DELETE" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Tozalab bo'lmadi");
+
+      if (json.removedCount > 0) {
+        toast.success(
+          `${json.removedCount} ta test donat o'chirildi (${Number(json.revertedUzs).toLocaleString("ru-RU")} so'm qaytarildi)`
+        );
+      } else {
+        toast.info("Tozalash uchun test donat topilmadi");
+      }
+      await loadCardData();
+      refreshData?.();
+    } catch (err: any) {
+      toast.error(err.message || "Xatolik yuz berdi");
+    } finally {
+      setClearingTestDonates(false);
+    }
+  };
+
   const detectedBrand = cardNumberInput ? detectCardBrand(cardNumberInput) : null;
 
   return (
@@ -294,6 +364,16 @@ export default function DashboardCardPage() {
       <DashboardHeader
         title="Donat Kartasi (BioSpace Card)"
         description="Telegram uslubidagi minimal donat kartangiz: tushgan pullar ko'rinadi, lekin shaxsiy karta raqamingiz yashirin qoladi."
+        action={
+          <button
+            type="button"
+            onClick={() => setGiftPreviewOpen(true)}
+            className="inline-flex items-center gap-2 rounded-full bg-[#09090b] px-4 py-2 text-xs font-extrabold text-white shadow-sm transition-transform hover:scale-[1.02] dark:bg-white dark:text-[#09090b] cursor-pointer"
+          >
+            <Gift className="h-3.5 w-3.5 text-rose-400 dark:text-rose-500" />
+            <span>Gift animatsiyasini ko&apos;rish</span>
+          </button>
+        }
       />
 
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 sm:px-6">
@@ -413,6 +493,136 @@ export default function DashboardCardPage() {
                 </p>
               </Card>
             </div>
+
+            {/* Admin-Only Live Test Donate Simulator */}
+            {isAdmin && (
+              <Card className="border-amber-500/30 bg-amber-50/40 p-5 dark:border-amber-400/20 dark:bg-amber-950/15">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                      <FlaskConical className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-heading text-sm font-black text-foreground">
+                          Test Donat yuborish (Real animatsiyani tekshirish)
+                        </h3>
+                        <Badge variant="secondary" className="text-[9.5px] font-black uppercase">
+                          ADMIN
+                        </Badge>
+                      </div>
+                      <p className="text-[11.5px] text-text-secondary">
+                        Bazaga haqiqiy kutilayotgan donat yozadi — o&apos;zingizga yuborsangiz darhol 3D &quot;Claim now&quot; animatsiyasi chiqadi.
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={clearingTestDonates}
+                    onClick={handleClearTestDonates}
+                    className="h-8 gap-1.5 rounded-full text-xs font-bold"
+                  >
+                    {clearingTestDonates ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    )}
+                    <span>Test donatlarni tozalash</span>
+                  </Button>
+                </div>
+
+                <form
+                  onSubmit={handleSendTestDonate}
+                  className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12"
+                >
+                  <div className="lg:col-span-3">
+                    <Label className="mb-1 block text-[11px] font-bold text-text-secondary">
+                      Kimga (@username, bo&apos;sh = o&apos;zingiz)
+                    </Label>
+                    <Input
+                      value={testTargetUsername}
+                      onChange={(e) => setTestTargetUsername(e.target.value)}
+                      placeholder={username || dashboardProfile?.username || "username"}
+                      className="h-9 rounded-xl text-xs"
+                    />
+                  </div>
+
+                  <div className="lg:col-span-3">
+                    <Label className="mb-1 block text-[11px] font-bold text-text-secondary">
+                      Summa (UZS)
+                    </Label>
+                    <Input
+                      type="number"
+                      min={1000}
+                      max={10000000}
+                      step={1000}
+                      value={testAmountUzs}
+                      onChange={(e) => setTestAmountUzs(Number(e.target.value))}
+                      className="h-9 rounded-xl text-xs font-bold"
+                    />
+                  </div>
+
+                  <div className="lg:col-span-2">
+                    <Label className="mb-1 block text-[11px] font-bold text-text-secondary">
+                      Donator ismi
+                    </Label>
+                    <Input
+                      value={testDonorName}
+                      onChange={(e) => setTestDonorName(e.target.value)}
+                      placeholder="Ali"
+                      className="h-9 rounded-xl text-xs"
+                    />
+                  </div>
+
+                  <div className="lg:col-span-4">
+                    <Label className="mb-1 block text-[11px] font-bold text-text-secondary">
+                      Izoh (xabar)
+                    </Label>
+                    <div className="flex gap-2">
+                      <Input
+                        value={testMessage}
+                        onChange={(e) => setTestMessage(e.target.value)}
+                        placeholder="Ajoyib kontent!"
+                        className="h-9 rounded-xl text-xs"
+                      />
+                      <Button
+                        type="submit"
+                        disabled={sendingTestDonate}
+                        className="h-9 shrink-0 gap-1.5 rounded-xl bg-[#09090b] px-4 text-xs font-extrabold text-white hover:bg-[#1f1f24] dark:bg-white dark:text-[#09090b]"
+                      >
+                        {sendingTestDonate ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Send className="h-3.5 w-3.5" />
+                        )}
+                        <span>Yuborish</span>
+                      </Button>
+                    </div>
+                  </div>
+                </form>
+
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10.5px] font-bold text-text-secondary">Tez tanlash:</span>
+                  {[10000, 25000, 50000, 100000, 250000].map((presetAmt) => (
+                    <button
+                      key={presetAmt}
+                      type="button"
+                      onClick={() => setTestAmountUzs(presetAmt)}
+                      className={cn(
+                        "rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold transition-colors cursor-pointer",
+                        testAmountUzs === presetAmt
+                          ? "border-amber-600 bg-amber-500 text-white"
+                          : "border-border bg-background text-text-secondary hover:text-foreground"
+                      )}
+                    >
+                      {presetAmt.toLocaleString("ru-RU")} so&apos;m
+                    </button>
+                  ))}
+                </div>
+              </Card>
+            )}
 
             {/* Section Tabs */}
             <div className="flex flex-wrap items-center gap-2">
@@ -887,6 +1097,17 @@ export default function DashboardCardPage() {
           </>
         )}
       </div>
+
+      <DonationGiftClaimDialog
+        open={giftPreviewOpen}
+        onClose={() => setGiftPreviewOpen(false)}
+        giftAmountUzs={50000}
+        previousBalanceUzs={cardBalanceUzs || 100000}
+        newBalanceUzs={(cardBalanceUzs || 100000) + 50000}
+        donorName="Ali"
+        message="Ajoyib kontent uchun rahmat!"
+        isPreview
+      />
     </div>
   );
 }

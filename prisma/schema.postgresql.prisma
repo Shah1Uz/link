@@ -1413,9 +1413,11 @@ model ProfileDonation {
   paymentReference  String?
   status            String    @default("PENDING") // PENDING | COMPLETED | CANCELLED | FAILED
   completedAt       DateTime?
+  claimedAt         DateTime?
   createdAt         DateTime  @default(now())
 
   @@index([profileId, status, createdAt])
+  @@index([profileId, status, claimedAt])
   @@index([recipientUserId, status])
 }
 
