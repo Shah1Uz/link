@@ -489,7 +489,7 @@ export default function DashboardCardPage() {
                 </div>
 
                 <p className="text-center text-[10.5px] text-zinc-400">
-                  Karta raqamlari hammaga ko&apos;rinmaydi · QR bosilganda Click donat oynasi ochiladi
+                  1 marta bosish — Click donat oynasi · Ushlab turish — 3D karta dizaynini aylantirib ko&apos;rish
                 </p>
               </Card>
             </div>
