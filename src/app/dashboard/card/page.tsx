@@ -489,7 +489,7 @@ export default function DashboardCardPage() {
                 </div>
 
                 <p className="text-center text-[10.5px] text-zinc-400">
-                  1 marta bosish — Click donat oynasi · Ushlab turish — 3D karta dizaynini aylantirib ko&apos;rish
+                  Profilda ixcham &quot;Balans&quot; tugmasi chiqadi · 1 bosishda 3D karta aylanib chiqadi · karta ustiga bosilsa donat ochiladi
                 </p>
               </Card>
             </div>

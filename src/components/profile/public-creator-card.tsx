@@ -17,9 +17,9 @@ import {
   Loader2,
   ShieldCheck,
   Heart,
-  Sparkles,
   Hand,
   MousePointerClick,
+  ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -52,12 +52,13 @@ interface PublicCreatorCardProps {
   profile: PublicCreatorCardProfile;
   usdUzsRate?: number;
   inPreview?: boolean;
+  /** "pill" renders the compact Balans trigger pill in the profile header; "card" renders the full card (e.g. dashboard preview). */
+  variant?: "pill" | "card";
+  pillTextColor?: string;
   className?: string;
 }
 
 const QUICK_AMOUNTS = [10000, 25000, 50000, 100000];
-const LONG_PRESS_MS = 320;
-const MOVE_CANCEL_PX = 14;
 
 function renderPatternSvg(pattern: CardPatternId) {
   if (pattern === "none") return null;
@@ -77,21 +78,42 @@ function renderPatternSvg(pattern: CardPatternId) {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-/** Razor-sharp faceted white crystal diamond icon (matching Telegram GRAM card aesthetic). */
-function CrystalDiamondIcon({ className }: { className?: string }) {
+/** Razor-sharp faceted crystal diamond icon (matching Telegram GRAM balance & card). */
+function CrystalDiamondIcon({
+  className,
+  tone = "white",
+}: {
+  className?: string;
+  tone?: "white" | "sky";
+}) {
+  const isSky = tone === "sky";
   return (
     <svg
       viewBox="0 0 28 24"
       fill="none"
-      className={cn("shrink-0 drop-shadow-[0_2px_8px_rgba(255,255,255,0.45)]", className)}
+      className={cn(
+        "shrink-0",
+        isSky
+          ? "drop-shadow-[0_0_6px_rgba(56,189,248,0.55)]"
+          : "drop-shadow-[0_2px_8px_rgba(255,255,255,0.45)]",
+        className
+      )}
       aria-hidden="true"
     >
-      <path d="M6.2 2H21.8L27 8.4L14 22.5L1 8.4L6.2 2Z" fill="white" fillOpacity="0.95" />
-      <path d="M6.2 2L9.4 8.4H1L6.2 2Z" fill="#e0f2fe" />
-      <path d="M21.8 2L27 8.4H18.6L21.8 2Z" fill="#bae6fd" />
-      <path d="M14 2L18.6 8.4H9.4L14 2Z" fill="white" />
-      <path d="M9.4 8.4H18.6L14 22.5L9.4 8.4Z" fill="#f0f9ff" />
-      <path d="M18.6 8.4H27L14 22.5L18.6 8.4Z" fill="#7dd3fc" fillOpacity="0.72" />
+      <path
+        d="M6.2 2H21.8L27 8.4L14 22.5L1 8.4L6.2 2Z"
+        fill={isSky ? "#38bdf8" : "white"}
+        fillOpacity="0.95"
+      />
+      <path d="M6.2 2L9.4 8.4H1L6.2 2Z" fill={isSky ? "#bae6fd" : "#e0f2fe"} />
+      <path d="M21.8 2L27 8.4H18.6L21.8 2Z" fill={isSky ? "#7dd3fc" : "#bae6fd"} />
+      <path d="M14 2L18.6 8.4H9.4L14 2Z" fill={isSky ? "#e0f2fe" : "white"} />
+      <path d="M9.4 8.4H18.6L14 22.5L9.4 8.4Z" fill={isSky ? "#38bdf8" : "#f0f9ff"} />
+      <path
+        d="M18.6 8.4H27L14 22.5L18.6 8.4Z"
+        fill={isSky ? "#0284c7" : "#7dd3fc"}
+        fillOpacity="0.78"
+      />
     </svg>
   );
 }
@@ -117,7 +139,6 @@ interface CardSurfaceProps {
   badges: string[];
   onQrClick?: (e: React.MouseEvent) => void;
   isShowcase?: boolean;
-  isPressing?: boolean;
 }
 
 function CardSurface({
@@ -132,212 +153,231 @@ function CardSurface({
   badges,
   onQrClick,
   isShowcase = false,
-  isPressing = false,
 }: CardSurfaceProps) {
   return (
     <div
       className={cn(
-        "relative w-full overflow-hidden rounded-[24px] text-left select-none transition-shadow duration-300",
-        isShowcase
-          ? "aspect-[1.64/1] p-6 shadow-[0_32px_70px_-14px_rgba(0,0,0,0.68),0_0_0_1px_rgba(255,255,255,0.28)] sm:p-7"
-          : "p-5 shadow-[0_24px_54px_-22px_rgba(0,0,0,0.72)] sm:p-6",
-        isPressing && "ring-2 ring-white/55 shadow-[0_14px_38px_-10px_rgba(56,189,248,0.65)]"
+        "relative w-full text-left select-none",
+        badges.length > 0 && "mt-7"
       )}
-      style={{
-        background: appearance.bgGradient,
-        color: appearance.textColor,
-        border: `1px solid ${appearance.borderColor}`,
-        transformStyle: isShowcase ? "preserve-3d" : undefined,
-      }}
+      style={isShowcase ? { transformStyle: "preserve-3d" } : undefined}
     >
-      {/* Ambient top-left light bloom */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-10 -top-12 h-44 w-56 rounded-full opacity-55 blur-2xl"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(255,255,255,0.52) 0%, rgba(255,255,255,0.08) 55%, transparent 80%)",
-        }}
-      />
+      {/* Floating Collectible Emoji Badges along TOP edge of the card (exact video style) */}
+      {badges.length > 0 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-9 left-1/2 z-30 flex -translate-x-1/2 items-end gap-2 sm:-top-10 sm:gap-2.5"
+          style={isShowcase ? { transform: "translateX(-50%) translateZ(36px)" } : undefined}
+        >
+          {badges.map((emoji, idx) => {
+            const isCenterHero = badges.length === 3 && idx === 1;
+            return (
+              <span
+                key={`${emoji}-${idx}`}
+                className={cn(
+                  "inline-flex items-center justify-center drop-shadow-[0_12px_18px_rgba(0,0,0,0.58)]",
+                  isCenterHero
+                    ? "-translate-y-1.5 text-[46px] leading-none sm:text-[56px]"
+                    : "text-[34px] leading-none sm:text-[42px]"
+                )}
+              >
+                {emoji}
+              </span>
+            );
+          })}
+        </div>
+      )}
 
-      {/* Ambient bottom-right depth shade */}
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-12 -right-8 h-44 w-56 rounded-full opacity-45 blur-2xl"
+        className={cn(
+          "relative w-full overflow-hidden rounded-[24px] transition-shadow duration-300",
+          isShowcase
+            ? "aspect-[1.64/1] p-6 shadow-[0_32px_70px_-14px_rgba(0,0,0,0.72),0_0_0_1px_rgba(255,255,255,0.26)] sm:p-7"
+            : "p-5 shadow-[0_24px_54px_-22px_rgba(0,0,0,0.72)] sm:p-6"
+        )}
         style={{
-          background:
-            "radial-gradient(circle, rgba(0,0,0,0.35) 0%, transparent 72%)",
+          background: appearance.bgGradient,
+          color: appearance.textColor,
+          border: `1px solid ${appearance.borderColor}`,
+          transformStyle: isShowcase ? "preserve-3d" : undefined,
         }}
-      />
+      >
+        {/* Ambient top-left light bloom */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-10 -top-12 h-44 w-56 rounded-full opacity-50 blur-2xl"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(255,255,255,0.48) 0%, rgba(255,255,255,0.08) 55%, transparent 80%)",
+          }}
+        />
 
-      {/* Optional Subtle Pattern Watermark */}
-      {patternBg && (
+        {/* Ambient bottom-right depth shade */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-12 -right-8 h-44 w-56 rounded-full opacity-45 blur-2xl"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(0,0,0,0.35) 0%, transparent 72%)",
+          }}
+        />
+
+        {/* Optional Subtle Pattern Watermark */}
+        {patternBg && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage: patternBg,
+              backgroundSize: "54px 54px",
+            }}
+          />
+        )}
+
+        {/* Metallic top edge specular line */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-5 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/60 to-transparent"
+        />
+
+        {/* Matte Glass Inner Highlight */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.16] via-transparent to-black/[0.22]"
+        />
+
+        {/* Twinkling 4-point micro-stars */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage: patternBg,
-            backgroundSize: "54px 54px",
-          }}
-        />
-      )}
-
-      {/* Metallic top edge specular line */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-5 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/60 to-transparent"
-      />
-
-      {/* Matte Glass Inner Highlight */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.18] via-transparent to-black/[0.22]"
-      />
-
-      {/* Twinkling 4-point micro-stars */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={isShowcase ? { transform: "translateZ(16px)" } : undefined}
-      >
-        {CARD_SPARKLES.map((s, idx) => (
-          <motion.svg
-            key={idx}
-            width={s.size}
-            height={s.size}
-            viewBox="0 0 16 16"
-            fill="white"
-            style={{ top: s.top, left: s.left }}
-            className="absolute"
-            animate={{ opacity: [0.18, 0.85, 0.18], scale: [0.85, 1.15, 0.85] }}
-            transition={{
-              duration: 2.8,
-              delay: s.delay,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-          >
-            <path d="M8 0 L9.4 6.6 L16 8 L9.4 9.4 L8 16 L6.6 9.4 L0 8 L6.6 6.6 Z" />
-          </motion.svg>
-        ))}
-      </div>
-
-      {/* 2-Line Vertical Monospace Serial along right edge (exact Telegram GRAM aesthetic) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-3.5 right-2.5 top-3.5 flex flex-row-reverse items-center justify-center gap-0.5 font-mono text-[7.5px] font-semibold leading-none tracking-[0.12em] opacity-40 [writing-mode:vertical-rl] sm:text-[8px]"
-      >
-        <span>{serialLines[0]}</span>
-        <span className="opacity-75">{serialLines[1]}</span>
-      </div>
-
-      {/* Card Interior Content */}
-      <div
-        className={cn(
-          "relative z-10 flex h-full flex-col justify-between pr-6",
-          isShowcase ? "min-h-0" : "min-h-[138px] sm:min-h-[152px]"
-        )}
-        style={isShowcase ? { transform: "translateZ(24px)" } : undefined}
-      >
-        {/* Top subtle badges row if user chose extra emojis */}
-        <div className="flex items-center justify-between">
-          {badges.length > 0 ? (
-            <div className="flex items-center gap-1 rounded-full bg-black/15 px-2.5 py-0.5 backdrop-blur-md">
-              {badges.map((emoji, idx) => (
-                <span key={`${emoji}-${idx}`} className="text-sm leading-none">
-                  {emoji}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.16em] opacity-65">
-              BIOSPACE CARD
-            </span>
-          )}
-        </div>
-
-        {/* Middle Balance + Right QR + Floating 3D Winged Gold Medal */}
-        <div className="my-auto flex items-center justify-between gap-2 py-2">
-          <div className="min-w-0 space-y-1">
-            {showBalance ? (
-              <>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <CrystalDiamondIcon
-                    className={isShowcase ? "h-6 w-7" : "h-5 w-6 sm:h-6 sm:w-7"}
-                  />
-                  <span
-                    className={cn(
-                      "font-heading font-extrabold leading-none tracking-tight tabular-nums drop-shadow-[0_2px_10px_rgba(0,0,0,0.18)]",
-                      isShowcase
-                        ? "text-[26px] sm:text-[32px]"
-                        : "text-[24px] sm:text-[30px]"
-                    )}
-                  >
-                    {formattedUzs}
-                  </span>
-                  <span
-                    className={cn(
-                      "font-bold uppercase tracking-tight",
-                      isShowcase ? "text-base sm:text-xl" : "text-sm sm:text-lg"
-                    )}
-                    style={{ color: appearance.mutedColor }}
-                  >
-                    UZS
-                  </span>
-                </div>
-                {showUsdSub && (
-                  <p
-                    className="pl-1 font-mono text-xs font-semibold tabular-nums sm:text-sm"
-                    style={{ color: appearance.mutedColor }}
-                  >
-                    ${usdApprox}
-                  </p>
-                )}
-              </>
-            ) : (
-              <div className="flex items-center gap-2">
-                <CrystalDiamondIcon className="h-5 w-6" />
-                <span className="font-heading text-lg font-extrabold tracking-tight">
-                  DONATE CARD
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Frosted Glass QR Square */}
-          <div className="relative shrink-0 mr-1">
-            <button
-              type="button"
-              onClick={onQrClick}
-              onPointerDown={(e) => e.stopPropagation()}
-              aria-label="Donat yuborish va QR kod"
-              className={cn(
-                "flex items-center justify-center rounded-[14px] border border-white/55 shadow-[0_10px_22px_rgba(0,0,0,0.22)] backdrop-blur-md transition-transform duration-200 hover:scale-105 active:scale-95",
-                isShowcase ? "h-12 w-14 sm:h-14 sm:w-16" : "h-11 w-[52px] sm:h-12 sm:w-14"
-              )}
-              style={{
-                backgroundColor: appearance.qrBg,
-                color: appearance.qrColor,
+          style={isShowcase ? { transform: "translateZ(16px)" } : undefined}
+        >
+          {CARD_SPARKLES.map((s, idx) => (
+            <motion.svg
+              key={idx}
+              width={s.size}
+              height={s.size}
+              viewBox="0 0 16 16"
+              fill="white"
+              style={{ top: s.top, left: s.left }}
+              className="absolute"
+              animate={{ opacity: [0.18, 0.82, 0.18], scale: [0.85, 1.15, 0.85] }}
+              transition={{
+                duration: 2.8,
+                delay: s.delay,
+                repeat: Infinity,
+                ease: "easeInOut",
               }}
             >
-              <QrCode className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.1} />
-            </button>
-          </div>
+              <path d="M8 0 L9.4 6.6 L16 8 L9.4 9.4 L8 16 L6.6 9.4 L0 8 L6.6 6.6 Z" />
+            </motion.svg>
+          ))}
         </div>
 
-        {/* Bottom-Left BIO Display Name + Subtle Dual-Gesture Hint */}
-        <div className="flex items-end justify-between gap-2 pt-2">
-          <p className="truncate font-heading text-xs font-extrabold uppercase tracking-[0.09em] opacity-95 sm:text-[13px]">
-            {holderName}
-          </p>
-          {!isShowcase && (
+        {/* 2-Line Vertical Monospace Serial along right edge */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-3.5 right-2.5 top-3.5 flex flex-row-reverse items-center justify-center gap-0.5 font-mono text-[7.5px] font-semibold leading-none tracking-[0.12em] opacity-40 [writing-mode:vertical-rl] sm:text-[8px]"
+        >
+          <span>{serialLines[0]}</span>
+          <span className="opacity-75">{serialLines[1]}</span>
+        </div>
+
+        {/* Card Interior Content */}
+        <div
+          className={cn(
+            "relative z-10 flex h-full flex-col justify-between pr-6",
+            isShowcase ? "min-h-0" : "min-h-[138px] sm:min-h-[152px]"
+          )}
+          style={isShowcase ? { transform: "translateZ(24px)" } : undefined}
+        >
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.16em] opacity-60">
+              BIOSPACE CARD
+            </span>
+          </div>
+
+          {/* Middle Balance + Right Frosted Glass QR Button */}
+          <div className="my-auto flex items-center justify-between gap-2 py-2">
+            <div className="min-w-0 space-y-1">
+              {showBalance ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <CrystalDiamondIcon
+                      className={isShowcase ? "h-6 w-7" : "h-5 w-6 sm:h-6 sm:w-7"}
+                    />
+                    <span
+                      className={cn(
+                        "font-heading font-extrabold leading-none tracking-tight tabular-nums drop-shadow-[0_2px_10px_rgba(0,0,0,0.18)]",
+                        isShowcase
+                          ? "text-[26px] sm:text-[32px]"
+                          : "text-[24px] sm:text-[30px]"
+                      )}
+                    >
+                      {formattedUzs}
+                    </span>
+                    <span
+                      className={cn(
+                        "font-bold uppercase tracking-tight",
+                        isShowcase ? "text-base sm:text-xl" : "text-sm sm:text-lg"
+                      )}
+                      style={{ color: appearance.mutedColor }}
+                    >
+                      UZS
+                    </span>
+                  </div>
+                  {showUsdSub && (
+                    <p
+                      className="pl-1 font-mono text-xs font-semibold tabular-nums sm:text-sm"
+                      style={{ color: appearance.mutedColor }}
+                    >
+                      ${usdApprox}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <CrystalDiamondIcon className="h-5 w-6" />
+                  <span className="font-heading text-lg font-extrabold tracking-tight">
+                    DONATE CARD
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Clean Frosted Glass QR Square */}
+            <div className="relative shrink-0 mr-1">
+              <button
+                type="button"
+                onClick={onQrClick}
+                onPointerDown={(e) => e.stopPropagation()}
+                aria-label="Donat yuborish va QR kod"
+                className={cn(
+                  "flex items-center justify-center rounded-[14px] border border-white/55 shadow-[0_10px_22px_rgba(0,0,0,0.22)] backdrop-blur-md transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer",
+                  isShowcase ? "h-12 w-14 sm:h-14 sm:w-16" : "h-11 w-[52px] sm:h-12 sm:w-14"
+                )}
+                style={{
+                  backgroundColor: appearance.qrBg,
+                  color: appearance.qrColor,
+                }}
+              >
+                <QrCode className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.1} />
+              </button>
+            </div>
+          </div>
+
+          {/* Bottom-Left BIO Display Name */}
+          <div className="flex items-end justify-between gap-2 pt-2">
+            <p className="truncate font-heading text-xs font-extrabold uppercase tracking-[0.09em] opacity-95 sm:text-[13px]">
+              {holderName}
+            </p>
             <span
-              className="hidden shrink-0 rounded-full bg-black/15 px-2 py-0.5 text-[9.5px] font-semibold tracking-wide opacity-75 backdrop-blur-xs transition-opacity group-hover:opacity-100 sm:inline-flex"
+              className="shrink-0 rounded-full bg-black/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wide opacity-85 backdrop-blur-xs"
               style={{ color: appearance.textColor }}
             >
-              Bosish: donat · Ushlab: 3D
+              Donat yuborish →
             </span>
-          )}
+          </div>
         </div>
       </div>
     </div>
@@ -345,9 +385,11 @@ function CardSurface({
 }
 
 /**
- * Full-Screen Interactive 3D Card Showcase Inspector (opened by holding / long-pressing the card).
- * Matches the uploaded Telegram GRAM 3D inspect video: blurred bokeh backdrop, smooth touch/mouse
- * 3D drag-to-tilt with spring return, moving specular foil sheen, and "Bu qanday ishlaydi?" button.
+ * Full-Screen Interactive 3D Card Showcase Overlay.
+ * Opens immediately on 1 click of the compact "Balans" pill with the iconic Telegram
+ * vertical-to-horizontal 3D card fly-in spin animation.
+ * - Drag anywhere to tilt the 3D card smoothly.
+ * - Single-tap the card (or QR icon) to open the Click Donate modal immediately!
  */
 function Card3DShowcaseOverlay({
   open,
@@ -358,7 +400,7 @@ function Card3DShowcaseOverlay({
   open: boolean;
   onClose: () => void;
   onOpenDonate: () => void;
-  cardProps: Omit<CardSurfaceProps, "isShowcase" | "isPressing" | "onQrClick">;
+  cardProps: Omit<CardSurfaceProps, "isShowcase" | "onQrClick">;
 }) {
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
 
@@ -376,6 +418,7 @@ function Card3DShowcaseOverlay({
 
   const dragOriginRef = useRef<{ x: number; y: number } | null>(null);
   const draggedDistanceRef = useRef(0);
+  const pointerStartedOnCardRef = useRef(false);
 
   useEffect(() => {
     if (!open) {
@@ -394,6 +437,8 @@ function Card3DShowcaseOverlay({
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     dragOriginRef.current = { x: e.clientX, y: e.clientY };
     draggedDistanceRef.current = 0;
+    const targetEl = e.target as HTMLElement | null;
+    pointerStartedOnCardRef.current = Boolean(targetEl?.closest("[data-biospace-3d-card='true']"));
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {}
@@ -412,7 +457,6 @@ function Card3DShowcaseOverlay({
       rawGlareX.set(Math.max(10, Math.min(90, 50 + clampedY * 1.4)));
       rawGlareY.set(Math.max(10, Math.min(90, 42 - clampedX * 1.5)));
     } else if (e.pointerType === "mouse") {
-      // Gentle hover tilt on desktop even before clicking
       const rect = e.currentTarget.getBoundingClientRect();
       const nx = (e.clientX - rect.left) / rect.width - 0.5;
       const ny = (e.clientY - rect.top) / rect.height - 0.5;
@@ -425,7 +469,9 @@ function Card3DShowcaseOverlay({
 
   const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const moved = draggedDistanceRef.current;
+    const tappedCard = pointerStartedOnCardRef.current;
     dragOriginRef.current = null;
+    pointerStartedOnCardRef.current = false;
     rawRotateX.set(0);
     rawRotateY.set(0);
     rawGlareX.set(50);
@@ -434,9 +480,15 @@ function Card3DShowcaseOverlay({
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
 
-    // Tap (not drag) on empty backdrop closes the showcase
-    if (moved < 10 && e.target === e.currentTarget && !howItWorksOpen) {
-      onClose();
+    if (moved < 10 && !howItWorksOpen) {
+      if (tappedCard) {
+        // 1 single tap on the card itself opens the Click Donate modal immediately!
+        onClose();
+        onOpenDonate();
+      } else if (e.target === e.currentTarget) {
+        // Tap on empty backdrop closes the showcase
+        onClose();
+      }
     }
   };
 
@@ -448,19 +500,19 @@ function Card3DShowcaseOverlay({
         <motion.div
           role="dialog"
           aria-modal="true"
-          aria-label="3D Karta dizayni ko'rinishi"
+          aria-label="3D Donat Kartasi"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.26 }}
+          transition={{ duration: 0.24 }}
           onPointerDown={handleStagePointerDown}
           onPointerMove={handleStagePointerMove}
           onPointerUp={handleStagePointerUp}
           onPointerCancel={handleStagePointerUp}
           onContextMenu={(e) => e.preventDefault()}
-          className="fixed inset-0 z-[9998] flex flex-col items-center justify-between overflow-hidden bg-[#070b12]/80 px-5 pb-9 pt-6 backdrop-blur-2xl touch-none select-none"
+          className="fixed inset-0 z-[9998] flex flex-col items-center justify-between overflow-hidden bg-[#070b12]/78 px-5 pb-9 pt-6 backdrop-blur-2xl touch-none select-none"
         >
-          {/* Dreamy Blurred Ambient Bokeh Orbs (matching the video's soft green/blue glow) */}
+          {/* Ambient Blurred Bokeh Orbs */}
           <motion.div
             aria-hidden="true"
             animate={{ x: [0, 18, -12, 0], y: [0, -14, 12, 0] }}
@@ -475,16 +527,12 @@ function Card3DShowcaseOverlay({
             className="pointer-events-none absolute -right-14 top-16 h-80 w-80 rounded-full blur-[105px]"
             style={{ background: cardProps.appearance.glowPrimary }}
           />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-24 right-1/4 h-56 w-56 rounded-full bg-emerald-400/20 blur-[95px]"
-          />
 
           {/* Top Bar */}
           <div className="relative z-20 flex w-full max-w-md items-center justify-between">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/85 backdrop-blur-md">
-              <Hand className="h-3.5 w-3.5 text-sky-300" />
-              <span>Aylantirish uchun suring</span>
+              <MousePointerClick className="h-3.5 w-3.5 text-sky-300" />
+              <span>Donat uchun karta ustiga bosing</span>
             </span>
             <button
               type="button"
@@ -500,39 +548,77 @@ function Card3DShowcaseOverlay({
             </button>
           </div>
 
-          {/* Center 3D Interactive Card */}
+          {/* Center 3D Card with Iconic Telegram Vertical-to-Horizontal Fly-In Spin Entrance */}
           <div
             className="relative z-10 flex w-full max-w-[390px] items-center justify-center"
-            style={{ perspective: 1100 }}
+            style={{ perspective: 1200 }}
           >
             <motion.div
-              initial={{ scale: 0.84, opacity: 0, rotateX: 14 }}
-              animate={{ scale: 1, opacity: 1, rotateX: 0 }}
-              exit={{ scale: 0.88, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 250, damping: 24 }}
-              style={{
-                rotateX,
-                rotateY,
-                transformStyle: "preserve-3d",
+              data-biospace-3d-card="true"
+              initial={{
+                x: 82,
+                y: -170,
+                rotateZ: -84,
+                rotateY: 42,
+                rotateX: 20,
+                scale: 0.36,
+                opacity: 0,
               }}
-              className="relative w-full will-change-transform"
+              animate={{
+                x: 0,
+                y: 0,
+                rotateZ: 0,
+                rotateY: 0,
+                rotateX: 0,
+                scale: 1,
+                opacity: 1,
+              }}
+              exit={{
+                x: 64,
+                y: -135,
+                rotateZ: -58,
+                rotateY: 28,
+                scale: 0.42,
+                opacity: 0,
+              }}
+              transition={{
+                type: "spring",
+                stiffness: 165,
+                damping: 20,
+                mass: 0.92,
+              }}
+              className="w-full cursor-pointer"
+              style={{ transformStyle: "preserve-3d" }}
             >
-              <CardSurface
-                {...cardProps}
-                isShowcase
-                onQrClick={(e) => {
-                  e.stopPropagation();
-                  onClose();
-                  onOpenDonate();
-                }}
-              />
-
-              {/* Live Tilt-Reactive Specular Holographic Foil Glare */}
+              {/* Inner tilt wrapper driven by drag/mouse springs */}
               <motion.div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-[24px] mix-blend-overlay"
-                style={{ background: glareBg }}
-              />
+                style={{
+                  rotateX,
+                  rotateY,
+                  transformStyle: "preserve-3d",
+                }}
+                className="relative w-full will-change-transform"
+              >
+                <CardSurface
+                  {...cardProps}
+                  isShowcase
+                  onQrClick={(e) => {
+                    e.stopPropagation();
+                    onClose();
+                    onOpenDonate();
+                  }}
+                />
+
+                {/* Live Tilt-Reactive Specular Holographic Foil Glare */}
+                <motion.div
+                  aria-hidden="true"
+                  className={cn(
+                    "pointer-events-none absolute inset-x-0 bottom-0 rounded-[24px] mix-blend-overlay",
+                    cardProps.badges.length > 0 ? "top-7" : "top-0"
+                  )}
+                  style={{ background: glareBg }}
+                />
+              </motion.div>
             </motion.div>
           </div>
 
@@ -588,18 +674,18 @@ function Card3DShowcaseOverlay({
 
                   <div className="mt-4 space-y-3 text-xs leading-relaxed text-white/80">
                     <div className="flex items-start gap-3 rounded-2xl bg-white/[0.06] p-3">
-                      <MousePointerClick className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                      <Hand className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
                       <div>
-                        <p className="font-bold text-white">1 marta bosish — Donat</p>
-                        <p>Karta ustiga bir marta bossangiz, Click orqali tezkor donat oynasi ochiladi.</p>
+                        <p className="font-bold text-white">3D Karta ko&apos;rinishi</p>
+                        <p>Profildagi Balans tugmasini bosganda muallifning 3D kartasi ochiladi — barmog&apos;ingiz bilan aylantirib tomosha qiling.</p>
                       </div>
                     </div>
 
                     <div className="flex items-start gap-3 rounded-2xl bg-white/[0.06] p-3">
-                      <Hand className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                      <MousePointerClick className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
                       <div>
-                        <p className="font-bold text-white">Ushlab turish — 3D Dizayn</p>
-                        <p>Kartani ushlab tursangiz, 3D rejimda ochilib barmog&apos;ingiz bilan aylantirib tomosha qilishingiz mumkin.</p>
+                        <p className="font-bold text-white">1 marta bosish — Donat</p>
+                        <p>Karta ustiga bir marta bossangiz, Click orqali tezkor donat yuborish oynasi ochiladi.</p>
                       </div>
                     </div>
 
@@ -647,39 +733,19 @@ export function PublicCreatorCard({
   profile,
   usdUzsRate = 12800,
   inPreview = false,
+  variant = "card",
+  pillTextColor,
   className,
 }: PublicCreatorCardProps) {
   const [balanceUzs, setBalanceUzs] = useState<number>(profile.cardBalanceUzs ?? 0);
   const [modalOpen, setModalOpen] = useState(false);
-  const [inspectOpen, setInspectOpen] = useState(false);
-  const [isPressing, setIsPressing] = useState(false);
+  const [showcaseOpen, setShowcaseOpen] = useState(false);
 
   const [amountInput, setAmountInput] = useState("25000");
   const [donorName, setDonorName] = useState("");
   const [message, setMessage] = useState("");
   const [isPaying, setIsPaying] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
-
-  // Dual-gesture state refs (Tap = Donate, Hold >= 320ms = 3D Card Showcase)
-  const holdTimerRef = useRef<number | null>(null);
-  const pressOriginRef = useRef<{ x: number; y: number } | null>(null);
-  const longPressTriggeredRef = useRef(false);
-
-  const clearHoldTimer = () => {
-    if (holdTimerRef.current !== null) {
-      window.clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
-    setIsPressing(false);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (holdTimerRef.current !== null) {
-        window.clearTimeout(holdTimerRef.current);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     setBalanceUzs(profile.cardBalanceUzs ?? 0);
@@ -771,51 +837,6 @@ export function PublicCreatorCard({
   const usdApprox = (balanceUzs / Math.max(1000, usdUzsRate)).toFixed(2);
   const showUsdSub = (profile.cardCurrencyMode || "UZS_USD") === "UZS_USD";
 
-  // Dual-gesture handlers: Short click -> Donate modal, Hold (>= 320ms) -> 3D Showcase
-  const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 && e.pointerType === "mouse") return;
-    longPressTriggeredRef.current = false;
-    pressOriginRef.current = { x: e.clientX, y: e.clientY };
-    setIsPressing(true);
-
-    holdTimerRef.current = window.setTimeout(() => {
-      longPressTriggeredRef.current = true;
-      setIsPressing(false);
-      holdTimerRef.current = null;
-      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-        try {
-          navigator.vibrate(18);
-        } catch {}
-      }
-      setInspectOpen(true);
-    }, LONG_PRESS_MS);
-  };
-
-  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!pressOriginRef.current || holdTimerRef.current === null) return;
-    const dist = Math.hypot(
-      e.clientX - pressOriginRef.current.x,
-      e.clientY - pressOriginRef.current.y
-    );
-    if (dist > MOVE_CANCEL_PX) {
-      clearHoldTimer();
-      pressOriginRef.current = null;
-    }
-  };
-
-  const handleCardPointerEnd = () => {
-    clearHoldTimer();
-    pressOriginRef.current = null;
-  };
-
-  const handleCardClick = () => {
-    if (longPressTriggeredRef.current) {
-      longPressTriggeredRef.current = false;
-      return;
-    }
-    setModalOpen(true);
-  };
-
   const handleDonateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (inPreview) {
@@ -870,49 +891,59 @@ export function PublicCreatorCard({
 
   return (
     <>
-      <div className={cn("w-full", className)}>
-        <motion.div
-          role="button"
-          tabIndex={0}
-          onPointerDown={handleCardPointerDown}
-          onPointerMove={handleCardPointerMove}
-          onPointerUp={handleCardPointerEnd}
-          onPointerCancel={handleCardPointerEnd}
-          onPointerLeave={handleCardPointerEnd}
-          onClick={handleCardClick}
-          onContextMenu={(e) => e.preventDefault()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              setModalOpen(true);
-            }
-          }}
-          animate={{ scale: isPressing ? 0.972 : 1 }}
-          transition={{ duration: 0.16, ease: "easeOut" }}
-          aria-label={`${holderName} donat kartasi — bosish: donat, ushlab turish: 3D dizayn`}
-          className="group relative w-full cursor-pointer select-none transition-transform duration-300 ease-out hover:-translate-y-0.5"
+      {variant === "pill" ? (
+        <button
+          type="button"
+          onClick={() => setShowcaseOpen(true)}
+          aria-label="Balans va 3D donat kartasini ochish"
+          className={cn(
+            "group inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/25 px-2.5 py-0.5 text-[10.5px] font-bold backdrop-blur-md transition-all duration-200 hover:scale-[1.04] hover:border-sky-400/45 hover:bg-black/40 active:scale-[0.97] cursor-pointer",
+            className
+          )}
+          style={pillTextColor ? { color: pillTextColor } : undefined}
         >
-          <CardSurface
-            {...sharedCardProps}
-            isPressing={isPressing}
-            onQrClick={(e) => {
-              e.stopPropagation();
-              clearHoldTimer();
-              setModalOpen(true);
+          <span className="opacity-75">Balans:</span>
+          <CrystalDiamondIcon tone="sky" className="h-3 w-3.5" />
+          <span className="font-mono font-extrabold tabular-nums">
+            {showBalance ? `${formattedUzs} UZS` : "Donat"}
+          </span>
+          <ChevronRight className="h-3 w-3 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5" />
+        </button>
+      ) : (
+        <div className={cn("w-full", className)}>
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => setShowcaseOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setShowcaseOpen(true);
+              }
             }}
-          />
-        </motion.div>
-      </div>
+            aria-label={`${holderName} donat kartasini 3D ko'rish`}
+            className="group relative w-full cursor-pointer select-none transition-transform duration-300 ease-out hover:-translate-y-0.5 active:scale-[0.99]"
+          >
+            <CardSurface
+              {...sharedCardProps}
+              onQrClick={(e) => {
+                e.stopPropagation();
+                setModalOpen(true);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
-      {/* Full-Screen 3D Card Showcase Inspector (Hold / Long-Press to open) */}
+      {/* Full-Screen 3D Card Showcase Overlay (Opens on 1 tap of Balans pill) */}
       <Card3DShowcaseOverlay
-        open={inspectOpen}
-        onClose={() => setInspectOpen(false)}
+        open={showcaseOpen}
+        onClose={() => setShowcaseOpen(false)}
         onOpenDonate={() => setModalOpen(true)}
         cardProps={sharedCardProps}
       />
 
-      {/* Interactive Click Donate + QR Modal (Single-Tap / Click to open) */}
+      {/* Interactive Click Donate + QR Modal (Opens on 1 tap of the 3D Card) */}
       {modalOpen &&
         typeof document !== "undefined" &&
         createPortal(
@@ -1038,18 +1069,6 @@ export function PublicCreatorCard({
                   <span>
                     Click orqali donat qilish ({Math.round(Number(amountInput || 0)).toLocaleString("ru-RU")} so&apos;m)
                   </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setModalOpen(false);
-                    setInspectOpen(true);
-                  }}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200/80 py-2 text-[11px] font-bold text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-white/10 dark:text-zinc-300 dark:hover:bg-white/[0.04] cursor-pointer"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-sky-500" />
-                  <span>Kartani 3D rejimda ko&apos;rish</span>
                 </button>
 
                 <p className="flex items-center justify-center gap-1.5 text-[10.5px] text-zinc-500 dark:text-zinc-400">
