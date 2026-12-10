@@ -47,6 +47,7 @@ export const RESERVED_USERNAMES = [
   "discover",
   "explore",
   "creators",
+  "biospace",
   "s",
   "sitemap.xml",
   "robots.txt",

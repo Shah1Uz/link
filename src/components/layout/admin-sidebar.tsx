@@ -21,6 +21,7 @@ import {
   Wallet,
   X,
   ChevronRight,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -64,6 +65,7 @@ const navGroups: { label: string; items: AdminNavItem[] }[] = [
         icon: Flag,
         aliases: ["/admin/moderation"],
       },
+      { href: "/admin/official-page", label: "Official /biospace", icon: Sparkles },
       { href: "/admin/templates", label: "Templates", icon: LayoutTemplate },
       { href: "/admin/marketplace", label: "Marketplace", icon: ShoppingBag },
       { href: "/admin/usernames", label: "Username Store", icon: AtSign },
