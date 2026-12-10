@@ -213,18 +213,54 @@ export async function POST(request: NextRequest) {
 
     const data = await res.json();
 
-    const trackIdMatch = cleanUrl.match(/\/(track|album|playlist)\/([a-zA-Z0-9]+)/);
+    const trackIdMatch = cleanUrl.match(/\/(track|album|playlist|episode)\/([a-zA-Z0-9]+)/);
     const itemType = trackIdMatch ? trackIdMatch[1] : "track";
     const itemId = trackIdMatch ? trackIdMatch[2] : "";
 
     const iframeUrl =
-      data.iframe_url ||
-      (itemId ? `https://open.spotify.com/embed/${itemType}/${itemId}?utm_source=generator&theme=0` : null);
+      itemId
+        ? `https://open.spotify.com/embed/${itemType}/${itemId}?utm_source=generator`
+        : data.iframe_url || null;
 
-    // Attempt to resolve direct playable audio preview (and album tracks if album/playlist URL)
+    // Extract richer creator/playlist subtitle from Spotify page title if available
+    let subtitle: string | null = null;
+    if (itemType === "playlist" || itemType === "album") {
+      try {
+        const pageRes = await fetch(cleanUrl, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; BioSpaceBot/1.0)",
+            "Accept-Language": "en-US,en;q=0.9",
+          },
+          cache: "no-store",
+        });
+        if (pageRes.ok) {
+          const html = await pageRes.text();
+          const ogTitle =
+            html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)?.[1] ||
+            html.match(/<title>([^<]+)<\/title>/i)?.[1] ||
+            "";
+          const byMatch = ogTitle.match(/-\s*(playlist\s+by\s+[^|]+|Album\s+by\s+[^|]+)/i);
+          if (byMatch?.[1]) {
+            subtitle = byMatch[1].replace(/\s*\|\s*Spotify.*$/i, "").trim();
+          } else {
+            const ogDesc = html.match(/<meta\s+property="og:description"\s+content="([^"]+)"/i)?.[1];
+            if (ogDesc) {
+              const parts = ogDesc.split("·").map((s) => s.trim()).filter(Boolean);
+              if (parts.length >= 2) {
+                subtitle = `${itemType === "playlist" ? "playlist by " : ""}${parts[0]}`;
+              }
+            }
+          }
+        }
+      } catch {
+        // Optional metadata enhancement; ignore failures
+      }
+    }
+
+    // Attempt to resolve direct playable audio preview (and album tracks if album URL)
     let previewUrl: string | null = null;
     let albumTracks: ResolvedTrackItem[] = [];
-    if (data.title) {
+    if (data.title && itemType !== "playlist") {
       if (itemType === "album") {
         albumTracks = await searchAlbumTracks(data.title, data.thumbnail_url || null);
         if (albumTracks[0]?.previewUrl) {
@@ -248,10 +284,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       title: data.title || "Spotify Track",
+      subtitle: subtitle || (itemType === "playlist" ? "Spotify Playlist" : null),
       thumbnailUrl: data.thumbnail_url || null,
       iframeUrl,
       previewUrl,
-      trackUrl: cleanUrl,
+      trackUrl: itemId ? `https://open.spotify.com/${itemType}/${itemId}` : cleanUrl,
       type: itemType,
       tracks: albumTracks,
       width: data.width,

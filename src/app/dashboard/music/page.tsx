@@ -21,6 +21,8 @@ import {
   ImagePlus,
   Sparkles,
   Layers,
+  ListMusic,
+  ExternalLink,
 } from "lucide-react";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { Card } from "@/components/ui/card";
@@ -29,10 +31,14 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { VinylDisc } from "@/components/shared/vinyl-disc";
+import { SpotifyPlaylistShowcase } from "@/components/profile/spotify-playlist-showcase";
 import {
   parseMusicTracks,
+  parseSpotifyPlaylists,
+  parseSpotifyEmbedMeta,
   serializeMusicTracks,
   type MusicTrackItem,
+  type SpotifyPlaylistItem,
 } from "@/lib/music-playlist";
 import { useDashboard } from "@/context/dashboard-context";
 import { useI18n } from "@/components/i18n-provider";
@@ -47,12 +53,32 @@ const MUSIC_PRESETS = [
   { label: "Uzbek Pop", query: "Konsta Jaloliddin Ahmadaliyev" },
 ];
 
+const PLAYLIST_PRESETS = [
+  {
+    label: "Today's Top Hits",
+    url: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+  },
+  {
+    label: "Lofi Beats",
+    url: "https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn",
+  },
+  {
+    label: "Chill Vibes",
+    url: "https://open.spotify.com/playlist/37i9dQZF1DX4WYpdgoIcn6",
+  },
+];
+
 export default function MusicStudioPage() {
   const { t } = useI18n();
   const { theme, updateTheme } = useDashboard();
 
   const [enabled, setEnabled] = useState(theme?.spotifyMusicEnabled ?? false);
   const [tracks, setTracks] = useState<MusicTrackItem[]>(() => parseMusicTracks(theme));
+  const [playlists, setPlaylists] = useState<SpotifyPlaylistItem[]>(() =>
+    parseSpotifyPlaylists(theme)
+  );
+  const [playlistUrlInput, setPlaylistUrlInput] = useState("");
+  const [isAddingPlaylist, setIsAddingPlaylist] = useState(false);
   const [albumTitle, setAlbumTitle] = useState<string>(theme?.spotifyAlbumTitle || "");
   const [layout, setLayout] = useState<"floating" | "card">(
     theme?.spotifyMusicLayout === "card" ? "card" : "floating"
@@ -95,7 +121,9 @@ export default function MusicStudioPage() {
     hydratedRef.current = true;
     setEnabled(Boolean(theme.spotifyMusicEnabled));
     const parsed = parseMusicTracks(theme);
+    const parsedPlaylists = parseSpotifyPlaylists(theme);
     setTracks(parsed);
+    setPlaylists(parsedPlaylists);
     setAlbumTitle(theme.spotifyAlbumTitle || "");
     setLayout(theme.spotifyMusicLayout === "card" ? "card" : "floating");
 
@@ -146,17 +174,19 @@ export default function MusicStudioPage() {
   const persistMusicState = async (overrides?: {
     enabled?: boolean;
     tracks?: MusicTrackItem[];
+    playlists?: SpotifyPlaylistItem[];
     albumTitle?: string;
     layout?: "floating" | "card";
   }) => {
     const nextEnabled = overrides?.enabled !== undefined ? overrides.enabled : enabled;
     const nextTracks = overrides?.tracks !== undefined ? overrides.tracks : tracks;
+    const nextPlaylists = overrides?.playlists !== undefined ? overrides.playlists : playlists;
     const nextAlbumTitle =
       overrides?.albumTitle !== undefined ? overrides.albumTitle : albumTitle;
     const nextLayout = overrides?.layout !== undefined ? overrides.layout : layout;
 
     const first = nextTracks[0] || null;
-    const playlistJson = serializeMusicTracks(nextTracks);
+    const playlistJson = serializeMusicTracks(nextTracks, nextPlaylists);
 
     const payload = {
       spotifyMusicEnabled: nextEnabled,
@@ -231,7 +261,7 @@ export default function MusicStudioPage() {
       setTracks(nextTracks);
       updateTheme({
         spotifyTrackPreview: withTrim,
-        spotifyPlaylistJson: serializeMusicTracks(nextTracks),
+        spotifyPlaylistJson: serializeMusicTracks(nextTracks, playlists),
       });
     }
   };
@@ -248,7 +278,7 @@ export default function MusicStudioPage() {
       setTracks(nextTracks);
       updateTheme({
         spotifyTrackPreview: raw,
-        spotifyPlaylistJson: serializeMusicTracks(nextTracks),
+        spotifyPlaylistJson: serializeMusicTracks(nextTracks, playlists),
       });
       toast.info(`Qirqish sozlamalari tiklandi (0s - ${resetEnd}s)`);
     }
@@ -416,6 +446,29 @@ export default function MusicStudioPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Havolani aniqlab bo'lmadi");
+
+      // If Spotify Playlist URL pasted in the link tab, add it directly as a Spotify Playlist card!
+      if (data.type === "playlist") {
+        const meta = parseSpotifyEmbedMeta(data.trackUrl || clean);
+        if (meta) {
+          const newPl: SpotifyPlaylistItem = {
+            id: `pl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            title: data.title || "Spotify Playlist",
+            subtitle: data.subtitle || "Spotify Playlist",
+            url: meta.canonicalUrl,
+            embedUrl: meta.embedUrl,
+            image: data.thumbnailUrl || null,
+            displayMode: "expanded",
+          };
+          const nextPlaylists = [newPl, ...playlists].slice(0, 10);
+          setPlaylists(nextPlaylists);
+          setEnabled(true);
+          setUrlInput("");
+          await persistMusicState({ enabled: true, playlists: nextPlaylists });
+          toast.success(`"${newPl.title}" Spotify Playlist sifatida qo'shildi!`);
+          return;
+        }
+      }
 
       // If Spotify Album URL resolved multiple tracks, populate the full album!
       if (data.type === "album" && Array.isArray(data.tracks) && data.tracks.length > 1) {
@@ -629,7 +682,7 @@ export default function MusicStudioPage() {
       setPreviewingId(null);
     }
     const nextTracks = tracks.filter((tr) => tr.id !== trackId);
-    const nextEnabled = nextTracks.length > 0 ? enabled : false;
+    const nextEnabled = nextTracks.length > 0 || playlists.length > 0 ? enabled : false;
     setTracks(nextTracks);
     setEnabled(nextEnabled);
     try {
@@ -647,10 +700,134 @@ export default function MusicStudioPage() {
     setIsPlayingTrimmed(false);
     setTracks([]);
     setAlbumTitle("");
-    setEnabled(false);
+    const nextEnabled = playlists.length > 0 ? enabled : false;
+    setEnabled(nextEnabled);
     try {
-      await persistMusicState({ enabled: false, tracks: [], albumTitle: "" });
-      toast.info("Barcha musiqalar o'chirildi");
+      await persistMusicState({ enabled: nextEnabled, tracks: [], albumTitle: "" });
+      toast.info("Barcha vinil treklar o'chirildi");
+    } catch (err: any) {
+      toast.error(err.message || "O'chirishda xatolik");
+    }
+  };
+
+  // =========================================================================
+  // SPOTIFY PLAYLIST HANDLERS (Coexists cleanly alongside Vinyl Disc / Album)
+  // =========================================================================
+  const handleAddSpotifyPlaylist = async (presetUrl?: string) => {
+    const raw = (presetUrl ?? playlistUrlInput).trim();
+    if (!raw) {
+      toast.error("Spotify playlist havolasini kiriting");
+      return;
+    }
+
+    const meta = parseSpotifyEmbedMeta(raw);
+    if (!meta || (meta.type !== "playlist" && meta.type !== "album")) {
+      toast.error(
+        "To'g'ri Spotify Playlist yoki Album havolasini kiriting (open.spotify.com/playlist/...)"
+      );
+      return;
+    }
+
+    try {
+      setIsAddingPlaylist(true);
+      let resolvedTitle = "Spotify Playlist";
+      let resolvedSubtitle: string | null = "Spotify Playlist";
+      let resolvedImage: string | null = null;
+
+      try {
+        const res = await fetch("/api/spotify/resolve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: meta.canonicalUrl }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.title) resolvedTitle = data.title;
+          if (data.subtitle) resolvedSubtitle = data.subtitle;
+          if (data.thumbnailUrl) resolvedImage = data.thumbnailUrl;
+        }
+      } catch {
+        // Fallback to parsed Spotify embed metadata if oEmbed fails
+      }
+
+      const newPlaylist: SpotifyPlaylistItem = {
+        id: `pl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title: resolvedTitle,
+        subtitle: resolvedSubtitle,
+        url: meta.canonicalUrl,
+        embedUrl: meta.embedUrl,
+        image: resolvedImage,
+        displayMode: "expanded",
+      };
+
+      const nextPlaylists = [newPlaylist, ...playlists].slice(0, 10);
+      setPlaylists(nextPlaylists);
+      setEnabled(true);
+      if (!presetUrl) setPlaylistUrlInput("");
+
+      await persistMusicState({
+        enabled: true,
+        playlists: nextPlaylists,
+      });
+      toast.success(`"${newPlaylist.title}" playlist qo'shildi!`);
+    } catch (err: any) {
+      toast.error(err.message || "Playlistni qo'shishda xatolik");
+    } finally {
+      setIsAddingPlaylist(false);
+    }
+  };
+
+  const handleUpdatePlaylistLocal = (
+    id: string,
+    patch: Partial<SpotifyPlaylistItem>
+  ) => {
+    setPlaylists((prev) =>
+      prev.map((pl) => (pl.id === id ? { ...pl, ...patch } : pl))
+    );
+  };
+
+  const handleTogglePlaylistDisplayMode = async (
+    id: string,
+    mode: "expanded" | "compact"
+  ) => {
+    const nextPlaylists = playlists.map((pl) =>
+      pl.id === id ? { ...pl, displayMode: mode } : pl
+    );
+    setPlaylists(nextPlaylists);
+    try {
+      await persistMusicState({ playlists: nextPlaylists });
+      toast.success(
+        mode === "expanded"
+          ? "Playlist profilda ochiq ko'rinishda turadi"
+          : "Playlist ixcham karta ko'rinishiga o'tdi (bosganda ochiladi)"
+      );
+    } catch (err: any) {
+      toast.error(err.message || "Saqlashda xatolik");
+    }
+  };
+
+  const handleMovePlaylist = async (index: number, dir: -1 | 1) => {
+    const targetIdx = index + dir;
+    if (targetIdx < 0 || targetIdx >= playlists.length) return;
+    const nextPlaylists = [...playlists];
+    const [moved] = nextPlaylists.splice(index, 1);
+    nextPlaylists.splice(targetIdx, 0, moved);
+    setPlaylists(nextPlaylists);
+    try {
+      await persistMusicState({ playlists: nextPlaylists });
+    } catch (err: any) {
+      toast.error(err.message || "Tartiblashda xatolik");
+    }
+  };
+
+  const handleRemovePlaylist = async (id: string) => {
+    const nextPlaylists = playlists.filter((pl) => pl.id !== id);
+    const nextEnabled = nextPlaylists.length > 0 || tracks.length > 0 ? enabled : false;
+    setPlaylists(nextPlaylists);
+    setEnabled(nextEnabled);
+    try {
+      await persistMusicState({ enabled: nextEnabled, playlists: nextPlaylists });
+      toast.info("Playlist o'chirildi");
     } catch (err: any) {
       toast.error(err.message || "O'chirishda xatolik");
     }
@@ -672,7 +849,7 @@ export default function MusicStudioPage() {
     <div>
       <DashboardHeader
         title={t.musicStudio.title}
-        description="Bitta trek qo'ysangiz aylanuvchi vinil tarelka, 2+ trek qo'ysangiz bosganda ochiladigan Albom sifatida ko'rinadi."
+        description="Spotify Playlist va aylanuvchi Vinil Tarelka / Albomni birgalikda boshqaring — ikkalasi ham profilingizda yonma-yon ishlaydi."
         action={
           <Button
             size="sm"
@@ -709,9 +886,17 @@ export default function MusicStudioPage() {
                           ? `Albom (${tracks.length} trek)`
                           : "Bitta tarelka"}
                       </Badge>
+                      {playlists.length > 0 && (
+                        <Badge
+                          variant="outline"
+                          className="border-emerald-500/35 bg-emerald-500/10 text-[10px] text-emerald-700 dark:text-emerald-300"
+                        >
+                          {playlists.length} Playlist
+                        </Badge>
+                      )}
                     </div>
                     <p className="mt-0.5 text-[11px] font-medium text-text-secondary">
-                      1 ta trek = sof aylanuvchi tarelka. 2+ trek = bosilganda ochiladigan albom.
+                      Vinil tarelka / albom ham, Spotify Playlist ham profilingizda birga ishlaydi.
                     </p>
                   </div>
                 </div>
@@ -728,6 +913,200 @@ export default function MusicStudioPage() {
                   }}
                   aria-label="Toggle profile music"
                 />
+              </div>
+            </Card>
+
+            {/* SPOTIFY PLAYLIST MANAGER CARD (Sits right in front of Vinyl Tracklist) */}
+            <Card className="overflow-hidden p-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-5 py-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-black text-[#1ED760]">
+                    <ListMusic className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h3 className="font-heading text-xs font-black text-foreground">
+                      Spotify Playlist Qo&apos;shish
+                    </h3>
+                    <p className="text-[11px] font-medium text-text-secondary">
+                      Oq karta ichida to&apos;liq tracklist, &quot;Open in Spotify&quot; va ulashish tugmalari bilan
+                    </p>
+                  </div>
+                </div>
+                <Badge variant="secondary" className="text-[10px]">
+                  {playlists.length} / 10
+                </Badge>
+              </div>
+
+              <div className="space-y-4 p-5">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleAddSpotifyPlaylist();
+                  }}
+                  className="flex flex-col gap-2 sm:flex-row"
+                >
+                  <Input
+                    value={playlistUrlInput}
+                    onChange={(e) => setPlaylistUrlInput(e.target.value)}
+                    placeholder="https://open.spotify.com/playlist/..."
+                    leftIcon={<Link2 className="h-4 w-4" />}
+                    className="flex-1"
+                  />
+                  <Button
+                    type="submit"
+                    isLoading={isAddingPlaylist}
+                    className="shrink-0 gap-1.5 rounded-full bg-black px-5 text-xs font-extrabold text-white hover:bg-zinc-900 dark:bg-[#1ED760] dark:text-black dark:hover:bg-[#19c456]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Playlist qo&apos;shish</span>
+                  </Button>
+                </form>
+
+                {/* Quick 1-Click Test Presets */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10.5px] font-bold text-text-secondary">
+                    Tez sinash:
+                  </span>
+                  {PLAYLIST_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      disabled={isAddingPlaylist}
+                      onClick={() => void handleAddSpotifyPlaylist(preset.url)}
+                      className="rounded-full bg-[#eff0ec] px-3 py-1 text-[11px] font-bold text-[#1e2330] transition-colors hover:bg-[#e3e5de] disabled:opacity-50 dark:bg-white/10 dark:text-zinc-200"
+                    >
+                      + {preset.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Added Playlists List */}
+                {playlists.length > 0 && (
+                  <div className="space-y-3 pt-1">
+                    {playlists.map((pl, idx) => (
+                      <div
+                        key={pl.id}
+                        className="space-y-3 rounded-2xl border border-black/[0.08] bg-[#f3f3f1]/65 p-3.5 dark:border-white/[0.09] dark:bg-white/[0.03]"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-zinc-900 shadow-xs">
+                            {pl.image ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={pl.image}
+                                alt={pl.title}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#1DB954] to-black text-white">
+                                <ListMusic className="h-5 w-5" />
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1 space-y-2">
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                              <Input
+                                value={pl.title}
+                                onChange={(e) =>
+                                  handleUpdatePlaylistLocal(pl.id, { title: e.target.value })
+                                }
+                                onBlur={() => void persistMusicState({ playlists })}
+                                placeholder="Playlist nomi"
+                                className="h-8 text-xs font-bold"
+                              />
+                              <Input
+                                value={pl.subtitle || ""}
+                                onChange={(e) =>
+                                  handleUpdatePlaylistLocal(pl.id, { subtitle: e.target.value })
+                                }
+                                onBlur={() => void persistMusicState({ playlists })}
+                                placeholder="playlist by @username"
+                                className="h-8 text-xs"
+                              />
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              {/* Display Mode Switch: Expanded White Card vs Compact Tap-to-Open */}
+                              <div className="inline-flex rounded-full bg-white/90 p-0.5 shadow-2xs dark:bg-white/10">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleTogglePlaylistDisplayMode(pl.id, "expanded")
+                                  }
+                                  className={cn(
+                                    "rounded-full px-2.5 py-1 text-[10.5px] font-extrabold transition-colors",
+                                    pl.displayMode !== "compact"
+                                      ? "bg-black text-white dark:bg-[#d2e823] dark:text-[#1e2330]"
+                                      : "text-text-secondary hover:text-foreground"
+                                  )}
+                                >
+                                  Ochiq karta
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleTogglePlaylistDisplayMode(pl.id, "compact")
+                                  }
+                                  className={cn(
+                                    "rounded-full px-2.5 py-1 text-[10.5px] font-extrabold transition-colors",
+                                    pl.displayMode === "compact"
+                                      ? "bg-black text-white dark:bg-[#d2e823] dark:text-[#1e2330]"
+                                      : "text-text-secondary hover:text-foreground"
+                                  )}
+                                >
+                                  Bosganda ochiladi
+                                </button>
+                              </div>
+
+                              <div className="flex items-center gap-1">
+                                <a
+                                  href={pl.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title="Spotifyda ochish"
+                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-text-secondary hover:text-foreground dark:bg-white/10"
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                </a>
+                                {playlists.length > 1 && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={idx === 0}
+                                      onClick={() => void handleMovePlaylist(idx, -1)}
+                                      title="Yuqoriga"
+                                      className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-text-secondary disabled:opacity-30 dark:bg-white/10"
+                                    >
+                                      <ChevronUp className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={idx === playlists.length - 1}
+                                      onClick={() => void handleMovePlaylist(idx, 1)}
+                                      title="Pastga"
+                                      className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-text-secondary disabled:opacity-30 dark:bg-white/10"
+                                    >
+                                      <ChevronDown className="h-3.5 w-3.5" />
+                                    </button>
+                                  </>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => void handleRemovePlaylist(pl.id)}
+                                  title="Playlistni o'chirish"
+                                  className="flex h-7 w-7 items-center justify-center rounded-full text-rose-500 hover:bg-rose-500/10"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </Card>
 
@@ -1208,8 +1587,21 @@ export default function MusicStudioPage() {
             </Card>
           </div>
 
-          {/* RIGHT COLUMN: Live Vinyl Showcase & Layout Selector */}
+          {/* RIGHT COLUMN: Live Spotify Playlist Preview + Live Vinyl Showcase & Layout Selector */}
           <div className="w-full min-w-0 space-y-6 lg:col-span-5">
+            {/* Live Spotify Playlist Preview (Matches exact Linktree/Spotify white card design) */}
+            {playlists.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between px-1 text-[10px] font-black uppercase tracking-[0.16em] text-text-secondary">
+                  <span>Jonli Spotify Playlist Ko&apos;rinishi</span>
+                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-emerald-700 dark:text-emerald-300">
+                    {playlists.length} ta playlist
+                  </span>
+                </div>
+                <SpotifyPlaylistShowcase playlists={playlists} inPreview={true} />
+              </div>
+            )}
+
             {/* Live Interactive Vinyl Stage */}
             <Card className="overflow-hidden border-black/15 bg-[#09090b] p-6 text-center text-white shadow-xl">
               <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.16em] text-white/50">

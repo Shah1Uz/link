@@ -27,6 +27,8 @@ import { PublicStoreSection } from "./public-store-section";
 import { PublicNewsletterBlock } from "./public-newsletter-block";
 import { PublicBookingSection } from "./public-booking-section";
 import { SpotifyMusicPlayer } from "./spotify-music-player";
+import { SpotifyPlaylistShowcase } from "./spotify-playlist-showcase";
+import { parseSpotifyPlaylists } from "@/lib/music-playlist";
 import { ProfileSticker } from "./profile-sticker";
 import { PublicCreatorCard } from "./public-creator-card";
 import { BioSpaceVerifiedBadge } from "./biospace-verified-badge";
@@ -1424,6 +1426,20 @@ export function PublicProfileView({
                 <ProfileSticker theme={theme} inPreview={inPreview} positionMode="inline" />
               </div>
             )}
+
+            {/* Spotify Playlist Showcase (sits right in front of / alongside Vinyl Music Player) */}
+            {theme?.spotifyMusicEnabled &&
+              (() => {
+                const spotifyPlaylists = parseSpotifyPlaylists(theme);
+                if (spotifyPlaylists.length === 0) return null;
+                return (
+                  <SpotifyPlaylistShowcase
+                    playlists={spotifyPlaylists}
+                    inPreview={inPreview}
+                    className="mb-3"
+                  />
+                );
+              })()}
 
             {/* Spotify Embedded Card if configured for inline card layout */}
             {theme?.spotifyMusicEnabled && theme?.spotifyMusicLayout === "card" && (

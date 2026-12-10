@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { VinylDisc } from "@/components/shared/vinyl-disc";
-import { parseMusicTracks } from "@/lib/music-playlist";
+import { parseMusicTracks, parseSpotifyPlaylists } from "@/lib/music-playlist";
 import {
   formatRelativeActive,
   getMessageMeAnimationClass,
@@ -778,6 +778,57 @@ export function PhoneMockup({
                   </div>
                 )}
             </div>
+
+            {/* Spotify Playlist Card Preview (Linktree-style white card) */}
+            {theme.spotifyMusicEnabled &&
+              (() => {
+                const playlists = parseSpotifyPlaylists(theme);
+                if (playlists.length === 0) return null;
+                const firstPl = playlists[0];
+                const heading = firstPl.subtitle
+                  ? `${firstPl.title} - ${firstPl.subtitle}`
+                  : firstPl.title;
+                return (
+                  <div className="mt-3.5 w-full overflow-hidden rounded-2xl border border-black/10 bg-white p-2 text-left text-zinc-950 shadow-lg">
+                    <p className="mb-1.5 truncate px-0.5 text-[9px] font-bold text-zinc-900">
+                      {heading}
+                    </p>
+                    <div className="flex items-center gap-2 rounded-xl bg-[#7b1e24] p-2 text-white">
+                      {firstPl.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={firstPl.image}
+                          alt={firstPl.title}
+                          className="h-9 w-9 shrink-0 rounded-lg object-cover shadow-xs"
+                        />
+                      ) : (
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-black/30">
+                          <Music className="h-4 w-4 text-white/80" />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[9.5px] font-extrabold leading-tight">
+                          {firstPl.title}
+                        </p>
+                        <p className="truncate text-[8px] text-white/75">
+                          {firstPl.subtitle || "Spotify Playlist"}
+                        </p>
+                      </div>
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[9px] font-black text-[#7b1e24]">
+                        ▶
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-black px-2.5 py-1 text-[8px] font-bold text-white">
+                        <span>Open in Spotify</span>
+                      </span>
+                      <span className="text-[8px] font-bold text-zinc-400">
+                        {playlists.length > 1 ? `+${playlists.length - 1} more` : "Playlist"}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
 
             {/* Vinyl Disc / Album Sleeve Preview (Card Mode) */}
             {theme.spotifyMusicEnabled &&
