@@ -2,6 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useI18n } from "@/components/i18n-provider";
 import {
   ArrowRightLeft,
   Check,
@@ -101,6 +102,7 @@ const ROLE_META: Record<
 };
 
 function TeamStudioContent() {
+  const { L } = useI18n();
   const searchParams = useSearchParams();
   const { profile, switchWorkspace, setWorkspaces } = useDashboard();
 
@@ -398,8 +400,12 @@ function TeamStudioContent() {
   return (
     <div className="min-h-screen w-full">
       <DashboardHeader
-        title="Profiles & Team"
-        description="Manage multiple BioSpace pages from one account and collaborate with your team."
+        title={L("Profillar va Jamoa", "Профили и Команда", "Profiles & Team")}
+        description={L(
+          "Bitta hisobdan bir nechta BioSpace sahifalarini boshqaring va jamoangiz bilan hamkorlik qiling.",
+          "Управляйте несколькими страницами BioSpace с одного аккаунта и работайте вместе с командой.",
+          "Manage multiple BioSpace pages from one account and collaborate with your team."
+        )}
         action={
           <button
             type="button"
@@ -411,7 +417,7 @@ function TeamStudioContent() {
             className="inline-flex items-center gap-2 rounded-full bg-[#254f1a] px-4 py-2 text-xs font-extrabold text-[#d2e823] shadow-sm transition-transform hover:scale-[1.02] disabled:opacity-50 dark:bg-[#d2e823] dark:text-[#1e2330] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            <span>New BioSpace</span>
+            <span>{L("Yangi BioSpace", "Новый BioSpace", "New BioSpace")}</span>
           </button>
         }
       />

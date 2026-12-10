@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useI18n } from "@/components/i18n-provider";
 import {
   CreditCard,
   Palette,
@@ -77,6 +78,7 @@ interface PayoutAccountSummary {
 }
 
 export default function DashboardCardPage() {
+  const { L } = useI18n();
   const { profile: dashboardProfile, isAdmin, refreshData } = useDashboard();
 
   const [loading, setLoading] = useState(true);
@@ -362,8 +364,12 @@ export default function DashboardCardPage() {
   return (
     <div className="space-y-6 pb-20">
       <DashboardHeader
-        title="Donat Kartasi (BioSpace Card)"
-        description="Telegram uslubidagi minimal donat kartangiz: tushgan pullar ko'rinadi, lekin shaxsiy karta raqamingiz yashirin qoladi."
+        title={L("Donat Kartasi (BioSpace Card)", "Карта донатов (BioSpace Card)", "Donate Card (BioSpace Card)")}
+        description={L(
+          "Telegram uslubidagi minimal donat kartangiz: tushgan pullar ko'rinadi, lekin shaxsiy karta raqamingiz yashirin qoladi.",
+          "Минималистичная карта донатов в стиле Telegram: видны поступления, но номер вашей личной карты остаётся скрыт.",
+          "Telegram-style minimalist donate card: displays received donations while keeping your personal card number hidden."
+        )}
         action={
           <button
             type="button"
@@ -371,7 +377,7 @@ export default function DashboardCardPage() {
             className="inline-flex items-center gap-2 rounded-full bg-[#09090b] px-4 py-2 text-xs font-extrabold text-white shadow-sm transition-transform hover:scale-[1.02] dark:bg-white dark:text-[#09090b] cursor-pointer"
           >
             <Gift className="h-3.5 w-3.5 text-rose-400 dark:text-rose-500" />
-            <span>Gift animatsiyasini ko&apos;rish</span>
+            <span>{L("Gift animatsiyasini ko'rish", "Посмотреть анимацию подарка", "Preview gift animation")}</span>
           </button>
         }
       />

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
+import { useI18n } from "@/components/i18n-provider";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -75,6 +76,7 @@ function formatRemaining24h(expiresAtIso: string): string {
 }
 
 export default function DashboardStoriesPage() {
+  const { L } = useI18n();
   const { profile, updateProfile } = useDashboard();
   const [activeStories, setActiveStories] = useState<StorySlideItem[]>([]);
   const [expiredStories, setExpiredStories] = useState<StorySlideItem[]>([]);
@@ -260,8 +262,12 @@ export default function DashboardStoriesPage() {
   return (
     <div>
       <DashboardHeader
-        title="Story (24 soatlik e'lon va video)"
-        description="Avatar atrofida Instagram’dagi kabi rangli halqa bilan tezkor murojaat yoki e'lon joylang."
+        title={L("Story (24 soatlik e'lon va video)", "Истории (24ч объявления и видео)", "Stories (24h Updates & Video)")}
+        description={L(
+          "Avatar atrofida Instagram’dagi kabi rangli halqa bilan tezkor murojaat yoki e'lon joylang.",
+          "Публикуйте быстрые видео, фото или объявления с цветным кольцом вокруг аватара, как в Instagram.",
+          "Post quick 24-hour video updates, photos, or announcements with an Instagram-style ring around your avatar."
+        )}
       />
 
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">

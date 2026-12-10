@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useI18n } from "@/components/i18n-provider";
 import {
   ArrowLeft,
   BarChart2,
@@ -209,6 +210,7 @@ function AnimationTileArtwork({ id }: { id: MessageMeAnimation }) {
 }
 
 export default function MessageMeStudioPage() {
+  const { L } = useI18n();
   const router = useRouter();
   const { profile, subscriptionTier, updateProfile } = useDashboard();
   const isPro = isPremiumTier(subscriptionTier);
@@ -500,7 +502,7 @@ export default function MessageMeStudioPage() {
 
             <div className="flex min-w-0 items-center gap-2">
               <h1 className="truncate font-heading text-xl font-black tracking-[-0.025em] sm:text-[22px]">
-                {title || "Message me"}
+                {title || L("Menga yozing", "Написать мне", "Message me")}
               </h1>
               {breadcrumbSubLabel && (
                 <>
@@ -582,9 +584,9 @@ export default function MessageMeStudioPage() {
           <div className="mt-5 grid grid-cols-3 rounded-full bg-zinc-200/70 p-1 dark:bg-white/[0.08]">
             {(
               [
-                { id: "details", label: "Details", icon: Mail },
-                { id: "powerups", label: "Power-ups", icon: Sparkles },
-                { id: "insights", label: "Insights", icon: BarChart2 },
+                { id: "details", label: L("Tafsilotlar", "Детали", "Details"), icon: Mail },
+                { id: "powerups", label: L("Kengaytmalar", "Возможности", "Power-ups"), icon: Sparkles },
+                { id: "insights", label: L("Statistika", "Статистика", "Insights"), icon: BarChart2 },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -614,7 +616,9 @@ export default function MessageMeStudioPage() {
         {isLoading ? (
           <div className="mt-10 flex flex-col items-center justify-center gap-2 py-16 text-zinc-500">
             <Loader2 className="h-6 w-6 animate-spin" />
-            <span className="text-xs font-semibold">Loading Message me...</span>
+            <span className="text-xs font-semibold">
+              {L("Xabarlar yuklanmoqda...", "Загрузка сообщений...", "Loading Message me...")}
+            </span>
           </div>
         ) : (
           <div className="mt-6">

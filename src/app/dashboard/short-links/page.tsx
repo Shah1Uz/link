@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
+import { useI18n } from "@/components/i18n-provider";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -92,6 +93,7 @@ async function compressOgImage(file: File): Promise<string> {
 }
 
 export default function ShortLinksAndSeoPage() {
+  const { L } = useI18n();
   const { profile } = useDashboard();
   const [activeTab, setActiveTab] = useState<StudioTab>("short-links");
 
@@ -297,8 +299,12 @@ export default function ShortLinksAndSeoPage() {
   return (
     <div>
       <DashboardHeader
-        title="Short Links, Pixels & SEO"
-        description="Create trackable /s/ short links with UTM tags, connect ad pixels, and customize your Google & social search preview."
+        title={L("Qisqa havolalar, Piksellar va SEO", "Короткие ссылки, Пиксели и SEO", "Short Links, Pixels & SEO")}
+        description={L(
+          "UTM tegli /s/ qisqa havolalar yarating, reklama piksellarini ulang va Google / ijtimoiy tarmoq ko'rinishini sozlang.",
+          "Создавайте короткие ссылки /s/ с UTM-метками, подключайте рекламные пиксели и настраивайте SEO-превью.",
+          "Create trackable /s/ short links with UTM tags, connect ad pixels, and customize your Google & social search preview."
+        )}
       />
 
       <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -306,9 +312,9 @@ export default function ShortLinksAndSeoPage() {
         <div className="grid grid-cols-3 rounded-full border border-border/80 bg-surface/60 p-1">
           {(
             [
-              { id: "short-links", label: "Short Links & UTM", icon: Link2 },
-              { id: "pixels", label: "Tracking Pixels", icon: Activity },
-              { id: "seo", label: "Custom SEO", icon: Search },
+              { id: "short-links", label: L("Qisqa havola va UTM", "Короткие ссылки", "Short Links & UTM"), icon: Link2 },
+              { id: "pixels", label: L("Piksellar", "Пиксели", "Tracking Pixels"), icon: Activity },
+              { id: "seo", label: L("SEO sozlamalari", "SEO настройки", "Custom SEO"), icon: Search },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon;

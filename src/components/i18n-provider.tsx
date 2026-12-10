@@ -7,6 +7,7 @@ interface I18nContextType {
   locale: Locale;
   setLocale: (locale: Locale) => void;
   t: TranslationDictionary;
+  L: (uz: string, ru: string, en: string) => string;
 }
 
 const I18nContext = createContext<I18nContextType | undefined>(undefined);
@@ -50,9 +51,11 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   };
 
   const t = getDictionary(locale);
+  const L = (uz: string, ru: string, en: string) =>
+    locale === "uz" ? uz : locale === "ru" ? ru : en;
 
   return (
-    <I18nContext.Provider value={{ locale, setLocale, t }}>
+    <I18nContext.Provider value={{ locale, setLocale, t, L }}>
       {children}
     </I18nContext.Provider>
   );

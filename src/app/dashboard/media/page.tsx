@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useI18n } from "@/components/i18n-provider";
 import {
   ArrowDown,
   ArrowUp,
@@ -192,6 +193,7 @@ async function captureVideoPoster(file: File): Promise<string | null> {
 }
 
 export default function DashboardMediaPage() {
+  const { L } = useI18n();
   const { profile, updateProfile, setMediaItems } = useDashboard();
 
   const [loading, setLoading] = useState(true);
@@ -506,8 +508,12 @@ export default function DashboardMediaPage() {
   return (
     <div className="space-y-6 pb-20">
       <DashboardHeader
-        title="Rasm va Videolar (Media Galereya)"
-        description="Bio sahifangizga yumshoq border-radius'li chiroyli rasm va video bloklari qo'shing — Bento, Grid, Slayder yoki Katta Feed ko'rinishida."
+        title={L("Rasm va Videolar (Media Galereya)", "Фото и Видео (Медиа-галерея)", "Photos & Videos (Media Gallery)")}
+        description={L(
+          "Bio sahifangizga yumshoq border-radius'li chiroyli rasm va video bloklari qo'shing — Bento, Grid, Slayder yoki Katta Feed ko'rinishida.",
+          "Добавьте стильные фото и видео на вашу страницу в форматах Bento, Сетка, Слайдер или Лента.",
+          "Add sleek photo and video blocks to your bio page in Bento, Grid, Slider, or Large Feed layouts."
+        )}
       />
 
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 sm:px-6">

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useI18n } from "@/components/i18n-provider";
 import {
   Lock,
   Upload,
@@ -84,6 +85,7 @@ async function compressPhotoToWebP(file: File): Promise<string | null> {
 }
 
 export default function ExclusivePhotosStudioPage() {
+  const { L } = useI18n();
   const { profile, updateProfile } = useDashboard();
 
   const [loading, setLoading] = useState(true);
@@ -306,8 +308,12 @@ export default function ExclusivePhotosStudioPage() {
   return (
     <div>
       <DashboardHeader
-        title="Exclusive Photos (Email Lock)"
-        description="Qulflangan exclusive rasmlar qo'ying: tashrif buyuruvchi email kiritsa qulf ochiladi, so'ngra ustiga bosib barcha rasmlarni ko'radi."
+        title={L("Eksklyuziv rasmlar (Email qulf)", "Эксклюзивные фото (Доступ по Email)", "Exclusive Photos (Email Lock)")}
+        description={L(
+          "Qulflangan exclusive rasmlar qo'ying: tashrif buyuruvchi email kiritsa qulf ochiladi, so'ngra ustiga bosib barcha rasmlarni ko'radi.",
+          "Добавьте закрытую фотогалерею: посетитель вводит email, чтобы открыть замок и просмотреть все фото.",
+          "Publish email-locked exclusive photos: visitors enter their email to unlock and browse the full gallery."
+        )}
         action={
           <Button
             size="sm"
@@ -316,7 +322,7 @@ export default function ExclusivePhotosStudioPage() {
             className="gap-1.5 text-xs font-black"
           >
             <Save className="h-3.5 w-3.5" />
-            <span>Saqlash</span>
+            <span>{L("Saqlash", "Сохранить", "Save")}</span>
           </Button>
         }
       />

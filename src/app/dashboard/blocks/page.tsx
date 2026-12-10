@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
+import { useI18n } from "@/components/i18n-provider";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,6 +62,7 @@ function toDatetimeLocal(iso?: string | null): string {
 }
 
 export default function InteractiveBlocksPage() {
+  const { L } = useI18n();
   const [activeTab, setActiveTab] = useState<BlockTab>("poll");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -271,8 +273,12 @@ export default function InteractiveBlocksPage() {
   return (
     <div>
       <DashboardHeader
-        title="Interactive Blocks & Coupons"
-        description="Add live Polls, launch Countdowns, Contact Lead Forms, and Store Promo Codes to your BioSpace."
+        title={L("Interaktiv bloklar va kuponlar", "Интерактивные блоки и купоны", "Interactive Blocks & Coupons")}
+        description={L(
+          "BioSpace sahifangizga jonli so'rovnomalar, sanagichlar (countdown), aloqa formasi va do'kon promokodlarini qo'shing.",
+          "Добавляйте опросы, таймеры обратного отсчёта, формы заявок и промокоды магазина в ваш BioSpace.",
+          "Add live Polls, launch Countdowns, Contact Lead Forms, and Store Promo Codes to your BioSpace."
+        )}
       />
 
       <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -280,14 +286,17 @@ export default function InteractiveBlocksPage() {
         <div className="grid grid-cols-2 gap-1 rounded-2xl border border-border/80 bg-surface/60 p-1 sm:grid-cols-4 sm:rounded-full">
           {(
             [
-              { id: "poll", label: "Poll", icon: BarChart3 },
-              { id: "countdown", label: "Countdown", icon: Clock },
+              { id: "poll", label: L("So'rovnoma", "Опрос", "Poll"), icon: BarChart3 },
+              { id: "countdown", label: L("Taymer", "Таймер", "Countdown"), icon: Clock },
               {
                 id: "contact",
-                label: unreadLeads > 0 ? `Contact (${unreadLeads})` : "Contact Form",
+                label:
+                  unreadLeads > 0
+                    ? `${L("Aloqa", "Заявки", "Contact")} (${unreadLeads})`
+                    : L("Aloqa formasi", "Форма связи", "Contact Form"),
                 icon: Mail,
               },
-              { id: "coupons", label: "Promo Codes", icon: Tag },
+              { id: "coupons", label: L("Promokodlar", "Промокоды", "Promo Codes"), icon: Tag },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon;

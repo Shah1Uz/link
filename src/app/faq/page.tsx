@@ -1,8 +1,11 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { MarketingNavbar } from "@/components/layout/marketing-navbar";
 import { MarketingFooter } from "@/components/layout/marketing-footer";
 import { TestimonialsAndFAQ } from "@/components/marketing/testimonials-faq";
+import { useI18n } from "@/components/i18n-provider";
 import {
   Sparkles,
   MessageSquare,
@@ -12,54 +15,71 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 
-const quickLinks = [
-  {
-    href: "/contact",
-    icon: MessageSquare,
-    title: "Contact support",
-    description: "Reach a human — we usually reply within a few hours.",
-    iconBg: "bg-[#254f1a] text-[#d2e823]",
-  },
-  {
-    href: "/pricing",
-    icon: CreditCard,
-    title: "Pricing & billing",
-    description: "Compare plans, billing cycles, and what is included.",
-    iconBg: "bg-[#502274] text-[#e9c0e9]",
-  },
-  {
-    href: "/templates",
-    icon: LayoutTemplate,
-    title: "Templates gallery",
-    description: "Preview every layout and find the one that fits your brand.",
-    iconBg: "bg-[#2665d6] text-white",
-  },
-];
-
 export default function FAQPage() {
+  const { L } = useI18n();
+
+  const quickLinks = [
+    {
+      href: "/contact",
+      icon: MessageSquare,
+      title: L("Qo'llab-quvvatlash", "Служба поддержки", "Contact support"),
+      description: L(
+        "Mutaxassis bilan bog'laning — odatda bir necha soat ichida javob beramiz.",
+        "Свяжитесь с живым специалистом — обычно отвечаем за пару часов.",
+        "Reach a human — we usually reply within a few hours."
+      ),
+      iconBg: "bg-[#254f1a] text-[#d2e823]",
+    },
+    {
+      href: "/pricing",
+      icon: CreditCard,
+      title: L("Narxlar va to'lovlar", "Тарифы и оплата", "Pricing & billing"),
+      description: L(
+        "Tariflarni solishtiring va har bir rejaga nimalar kirishini ko'ring.",
+        "Сравните планы, периоды оплаты и включённые возможности.",
+        "Compare plans, billing cycles, and what is included."
+      ),
+      iconBg: "bg-[#502274] text-[#e9c0e9]",
+    },
+    {
+      href: "/templates",
+      icon: LayoutTemplate,
+      title: L("Shablonlar galereyasi", "Галерея шаблонов", "Templates gallery"),
+      description: L(
+        "Barcha maketlarni ko'rib chiqing va brendingizga mosini tanlang.",
+        "Посмотрите все макеты и найдите идеальный для вашего бренда.",
+        "Preview every layout and find the one that fits your brand."
+      ),
+      iconBg: "bg-[#2665d6] text-white",
+    },
+  ];
+
   return (
     <div className="flex min-h-screen flex-col bg-[#2665d6]">
       <MarketingNavbar floating />
       <main className="flex-1">
-        {/* Hero (#2665d6 Cobalt Blue + #d2e823 Chartreuse accents) */}
         <section className="relative isolate overflow-hidden bg-[#2665d6] pb-20 pt-28 text-white sm:pb-24 sm:pt-32 lg:pt-36">
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
             <div className="mx-auto max-w-3xl text-center">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#d2e823]">
                 <Sparkles className="h-3.5 w-3.5" />
-                Support Center
+                {L("Yordam markazi", "Центр поддержки", "Support Center")}
               </span>
               <h1 className="mt-5 font-heading text-[2.5rem] font-black leading-[0.98] tracking-[-0.045em] text-white sm:text-6xl lg:text-[4.25rem]">
-                How can we{" "}
-                <span className="text-[#d2e823]">help you today?</span>
+                {L("Bugun sizga qanday ", "Чем мы можем ", "How can we ")}
+                <span className="text-[#d2e823]">
+                  {L("yordam bera olamiz?", "вам помочь?", "help you today?")}
+                </span>
               </h1>
               <p className="mx-auto mt-5 max-w-xl text-[15px] font-medium leading-relaxed text-white/90 sm:text-lg">
-                Answers about plans, templates, analytics, and everything in between.
-                If you cannot find what you need, our team is one message away.
+                {L(
+                  "Tariflar, shablonlar, statistika va boshqa barcha savollarga javoblar. Kerakli javobni topa olmasangiz, bizga yozing.",
+                  "Ответы по тарифам, шаблонам, аналитике и настройкам. Если не нашли нужное — напишите нам.",
+                  "Answers about plans, templates, analytics, and everything in between. If you cannot find what you need, our team is one message away."
+                )}
               </p>
             </div>
 
-            {/* Quick help cards */}
             <div className="mx-auto mt-12 grid max-w-5xl grid-cols-1 gap-5 md:grid-cols-3">
               {quickLinks.map((link) => {
                 const Icon = link.icon;
@@ -94,26 +114,28 @@ export default function FAQPage() {
 
         <TestimonialsAndFAQ />
 
-        {/* Closing Plum CTA */}
         <section className="bg-[#502274] pb-14 pt-20 text-center text-[#e9c0e9] sm:pb-16 sm:pt-28">
           <div className="mx-auto max-w-3xl px-4 sm:px-6">
             <h2 className="font-heading text-4xl font-black leading-[1.01] tracking-[-0.045em] text-[#e9c0e9] sm:text-6xl">
-              Ready when you are.
+              {L("Boshlashga tayyormisiz?", "Готовы начать?", "Ready when you are.")}
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-[15px] font-medium text-white/85 sm:text-lg">
-              Claim your link, pick a template, and publish a profile that feels
-              unmistakably yours.
+              {L(
+                "Havolangizni band qiling, shablon tanlang va o'z uslubingizdagi profilni nashr eting.",
+                "Займите ссылку, выберите шаблон и опубликуйте профиль в своём уникальном стиле.",
+                "Claim your link, pick a template, and publish a profile that feels unmistakably yours."
+              )}
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link href="/sign-up" className="w-full sm:w-auto">
                 <span className="group inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#d2e823] px-8 text-[15px] font-black text-[#1e2330] shadow-lg transition-all hover:brightness-95 active:scale-[0.98] sm:w-auto">
-                  <span>Get started free</span>
+                  <span>{L("Bepul boshlash", "Начать бесплатно", "Get started free")}</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </span>
               </Link>
               <Link href="/contact" className="w-full sm:w-auto">
                 <span className="inline-flex h-14 w-full items-center justify-center rounded-full border-2 border-[#e9c0e9]/40 px-7 text-[15px] font-extrabold text-[#e9c0e9] transition-colors hover:bg-white/10 sm:w-auto">
-                  Contact support
+                  {L("Qo'llab-quvvatlash", "Связаться с поддержкой", "Contact support")}
                 </span>
               </Link>
             </div>

@@ -134,6 +134,10 @@ export function DashboardHeader({
       "/dashboard": t.sidebar.items.overview,
       "/dashboard/bio": t.sidebar.items.myBio,
       "/dashboard/links": t.sidebar.items.links,
+      "/dashboard/messages": t.sidebar.items.messages,
+      "/dashboard/media": t.sidebar.items.media,
+      "/dashboard/exclusive": t.sidebar.items.exclusive,
+      "/dashboard/blocks": t.sidebar.items.blocks,
       "/dashboard/stories": t.sidebar.items.stories,
       "/dashboard/collections": t.sidebar.items.collections,
       "/dashboard/appearance": t.sidebar.items.appearance,
@@ -141,6 +145,7 @@ export function DashboardHeader({
       "/dashboard/templates": t.sidebar.items.templates,
       "/dashboard/qr": t.sidebar.items.qr,
       "/dashboard/analytics": t.sidebar.items.analytics,
+      "/dashboard/short-links": t.sidebar.items.shortLinks,
       "/dashboard/audience": t.sidebar.items.audience,
       "/dashboard/bookings": t.sidebar.items.bookings,
       "/dashboard/store": t.sidebar.items.store,
@@ -148,6 +153,7 @@ export function DashboardHeader({
       "/dashboard/domains": t.sidebar.items.domains,
       "/dashboard/usernames": t.sidebar.items.usernames,
       "/dashboard/ai": t.sidebar.items.ai,
+      "/dashboard/team": t.sidebar.items.team,
       "/dashboard/settings": t.sidebar.items.settings,
     };
     const items = DASHBOARD_NAV_GROUPS.flatMap((group) =>

@@ -69,7 +69,7 @@ const PLAYLIST_PRESETS = [
 ];
 
 export default function MusicStudioPage() {
-  const { t } = useI18n();
+  const { t, L } = useI18n();
   const { theme, updateTheme } = useDashboard();
 
   const [enabled, setEnabled] = useState(theme?.spotifyMusicEnabled ?? false);
@@ -849,7 +849,11 @@ export default function MusicStudioPage() {
     <div>
       <DashboardHeader
         title={t.musicStudio.title}
-        description="Spotify Playlist va aylanuvchi Vinil Tarelka / Albomni birgalikda boshqaring — ikkalasi ham profilingizda yonma-yon ishlaydi."
+        description={L(
+          "Spotify Playlist va aylanuvchi Vinil Tarelka / Albomni birgalikda boshqaring — ikkalasi ham profilingizda yonma-yon ishlaydi.",
+          "Управляйте Spotify-плейлистом и виниловым плеером вместе — оба работают рядом в вашем профиле.",
+          "Manage your Spotify Playlist and spinning Vinyl Disc / Album together — both work side-by-side on your profile."
+        )}
         action={
           <Button
             size="sm"
@@ -877,26 +881,30 @@ export default function MusicStudioPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="truncate font-heading text-sm font-black text-foreground">
-                        Vinil Musiqa Pleeri
+                        {L("Vinil Musiqa Pleeri", "Виниловый музыкальный плеер", "Vinyl Music Player")}
                       </h3>
                       <Badge variant={isAlbum ? "pro" : "secondary"} className="text-[10px]">
                         {tracks.length === 0
-                          ? "Bo'sh"
+                          ? L("Bo'sh", "Пусто", "Empty")
                           : isAlbum
-                          ? `Albom (${tracks.length} trek)`
-                          : "Bitta tarelka"}
+                          ? L(`Albom (${tracks.length} trek)`, `Альбом (${tracks.length} треков)`, `Album (${tracks.length} tracks)`)
+                          : L("Bitta tarelka", "Один диск", "Single vinyl")}
                       </Badge>
                       {playlists.length > 0 && (
                         <Badge
                           variant="outline"
                           className="border-emerald-500/35 bg-emerald-500/10 text-[10px] text-emerald-700 dark:text-emerald-300"
                         >
-                          {playlists.length} Playlist
+                          {playlists.length} {L("Playlist", "Плейлист", "Playlist")}
                         </Badge>
                       )}
                     </div>
                     <p className="mt-0.5 text-[11px] font-medium text-text-secondary">
-                      Vinil tarelka / albom ham, Spotify Playlist ham profilingizda birga ishlaydi.
+                      {L(
+                        "Vinil tarelka / albom ham, Spotify Playlist ham profilingizda birga ishlaydi.",
+                        "Виниловый диск / альбом и Spotify-плейлист работают в вашем профиле одновременно.",
+                        "Both Vinyl Disc / Album and Spotify Playlist work together on your profile."
+                      )}
                     </p>
                   </div>
                 </div>
@@ -925,10 +933,14 @@ export default function MusicStudioPage() {
                   </span>
                   <div>
                     <h3 className="font-heading text-xs font-black text-foreground">
-                      Spotify Playlist Qo&apos;shish
+                      {L("Spotify Playlist Qo'shish", "Добавить Spotify Плейлист", "Add Spotify Playlist")}
                     </h3>
                     <p className="text-[11px] font-medium text-text-secondary">
-                      Oq karta ichida to&apos;liq tracklist, &quot;Open in Spotify&quot; va ulashish tugmalari bilan
+                      {L(
+                        'Oq karta ichida to\'liq tracklist, "Open in Spotify" va ulashish tugmalari bilan',
+                        'Белая карточка с треклистом, кнопкой "Open in Spotify" и кнопкой "Поделиться"',
+                        'White card with full tracklist, "Open in Spotify", and share controls'
+                      )}
                     </p>
                   </div>
                 </div>
@@ -958,14 +970,14 @@ export default function MusicStudioPage() {
                     className="shrink-0 gap-1.5 rounded-full bg-black px-5 text-xs font-extrabold text-white hover:bg-zinc-900 dark:bg-[#1ED760] dark:text-black dark:hover:bg-[#19c456]"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    <span>Playlist qo&apos;shish</span>
+                    <span>{L("Playlist qo'shish", "Добавить плейлист", "Add playlist")}</span>
                   </Button>
                 </form>
 
                 {/* Quick 1-Click Test Presets */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[10.5px] font-bold text-text-secondary">
-                    Tez sinash:
+                    {L("Tez sinash:", "Быстрый тест:", "Quick try:")}
                   </span>
                   {PLAYLIST_PRESETS.map((preset) => (
                     <button
@@ -1041,7 +1053,7 @@ export default function MusicStudioPage() {
                                       : "text-text-secondary hover:text-foreground"
                                   )}
                                 >
-                                  Ochiq karta
+                                  {L("Ochiq karta", "Открытая карточка", "Expanded card")}
                                 </button>
                                 <button
                                   type="button"
@@ -1055,7 +1067,7 @@ export default function MusicStudioPage() {
                                       : "text-text-secondary hover:text-foreground"
                                   )}
                                 >
-                                  Bosganda ochiladi
+                                  {L("Bosganda ochiladi", "По клику", "Tap to open")}
                                 </button>
                               </div>
 
@@ -1343,9 +1355,9 @@ export default function MusicStudioPage() {
               <div className="border-b border-border/70 p-3">
                 <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#eff0ec] p-1 dark:bg-white/[0.06]">
                   {[
-                    { id: "search" as const, label: "Qidiruv", icon: Search },
-                    { id: "link" as const, label: "Spotify Havola", icon: Link2 },
-                    { id: "upload" as const, label: "Audio Yuklash", icon: Upload },
+                    { id: "search" as const, label: L("Qidiruv", "Поиск", "Search"), icon: Search },
+                    { id: "link" as const, label: L("Spotify Havola", "Ссылка Spotify", "Spotify Link"), icon: Link2 },
+                    { id: "upload" as const, label: L("Audio Yuklash", "Загрузить аудио", "Upload Audio"), icon: Upload },
                   ].map((tabItem) => {
                     const Icon = tabItem.icon;
                     const active = activeTab === tabItem.id;
@@ -1593,9 +1605,9 @@ export default function MusicStudioPage() {
             {playlists.length > 0 && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between px-1 text-[10px] font-black uppercase tracking-[0.16em] text-text-secondary">
-                  <span>Jonli Spotify Playlist Ko&apos;rinishi</span>
+                  <span>{L("Jonli Spotify Playlist Ko'rinishi", "Превью Spotify плейлиста", "Live Spotify Playlist Preview")}</span>
                   <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-emerald-700 dark:text-emerald-300">
-                    {playlists.length} ta playlist
+                    {playlists.length} {L("ta playlist", "плейлист(а)", "playlist(s)")}
                   </span>
                 </div>
                 <SpotifyPlaylistShowcase playlists={playlists} inPreview={true} />
@@ -1605,9 +1617,11 @@ export default function MusicStudioPage() {
             {/* Live Interactive Vinyl Stage */}
             <Card className="overflow-hidden border-black/15 bg-[#09090b] p-6 text-center text-white shadow-xl">
               <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.16em] text-white/50">
-                <span>Jonli Vinil Ko&apos;rinishi</span>
+                <span>{L("Jonli Vinil Ko'rinishi", "Превью винила", "Live Vinyl Preview")}</span>
                 <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-white/80">
-                  {isAlbum ? `Albom · ${tracks.length}` : "Single Tarelka"}
+                  {isAlbum
+                    ? L(`Albom · ${tracks.length}`, `Альбом · ${tracks.length}`, `Album · ${tracks.length}`)
+                    : L("Single Tarelka", "Один диск", "Single Vinyl")}
                 </span>
               </div>
 
@@ -1688,19 +1702,27 @@ export default function MusicStudioPage() {
             {/* Display Position Selector */}
             <Card className="space-y-3 p-5">
               <h3 className="font-heading text-sm font-black text-foreground">
-                Bio sahifada joylashuvi
+                {L("Bio sahifada joylashuvi", "Расположение на странице", "Display Position on Bio Page")}
               </h3>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
                 {[
                   {
                     id: "floating" as const,
-                    title: "Suzuvchi Tarelka (Pastki burchak)",
-                    desc: "Ekran burchagida minimalist aylanuvchi vinil tarelka / albom.",
+                    title: L("Suzuvchi Tarelka (Pastki burchak)", "Плавающий диск (в углу)", "Floating Vinyl (Bottom Corner)"),
+                    desc: L(
+                      "Ekran burchagida minimalist aylanuvchi vinil tarelka / albom.",
+                      "Минималистичный вращающийся виниловый диск / альбом в углу экрана.",
+                      "Minimalist spinning vinyl disc / album in the bottom corner."
+                    ),
                   },
                   {
                     id: "card" as const,
-                    title: "Markaziy Vinil Blok (Bio ichida)",
-                    desc: "Profil havolalari ustida yirik vinil tarelka yoki albom muqovasi.",
+                    title: L("Markaziy Vinil Blok (Bio ichida)", "Центральный блок (внутри профиля)", "Centered Vinyl Block (Inside Bio)"),
+                    desc: L(
+                      "Profil havolalari ustida yirik vinil tarelka yoki albom muqovasi.",
+                      "Крупный виниловый диск или обложка альбома над ссылками профиля.",
+                      "Prominent vinyl disc or album sleeve right above your profile links."
+                    ),
                   },
                 ].map((opt) => {
                   const selected = layout === opt.id;

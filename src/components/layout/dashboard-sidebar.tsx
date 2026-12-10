@@ -146,7 +146,10 @@ export function DashboardNavList({
     "/dashboard": t.sidebar.items.overview,
     "/dashboard/bio": t.sidebar.items.myBio,
     "/dashboard/links": t.sidebar.items.links,
+    "/dashboard/messages": t.sidebar.items.messages,
     "/dashboard/media": t.sidebar.items.media,
+    "/dashboard/exclusive": t.sidebar.items.exclusive,
+    "/dashboard/blocks": t.sidebar.items.blocks,
     "/dashboard/stories": t.sidebar.items.stories,
     "/dashboard/collections": t.sidebar.items.collections,
     "/dashboard/appearance": t.sidebar.items.appearance,
@@ -154,6 +157,7 @@ export function DashboardNavList({
     "/dashboard/templates": t.sidebar.items.templates,
     "/dashboard/qr": t.sidebar.items.qr,
     "/dashboard/analytics": t.sidebar.items.analytics,
+    "/dashboard/short-links": t.sidebar.items.shortLinks,
     "/dashboard/audience": t.sidebar.items.audience,
     "/dashboard/bookings": t.sidebar.items.bookings,
     "/dashboard/store": t.sidebar.items.store,
@@ -161,6 +165,7 @@ export function DashboardNavList({
     "/dashboard/domains": t.sidebar.items.domains,
     "/dashboard/usernames": t.sidebar.items.usernames,
     "/dashboard/ai": t.sidebar.items.ai,
+    "/dashboard/team": t.sidebar.items.team,
     "/dashboard/settings": t.sidebar.items.settings,
   };
 
@@ -316,7 +321,7 @@ export function DashboardSidebar() {
         <div className="rounded-[1.5rem] bg-[#254f1a] p-3.5 text-white shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#d2e823]">
-              Live link
+              {t.sidebar.liveLink}
             </span>
             <a
               href={`/${username}`}
@@ -324,7 +329,7 @@ export function DashboardSidebar() {
               rel="noreferrer"
               className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-extrabold text-white transition-colors hover:bg-white/25"
             >
-              <span>Open</span>
+              <span>{t.sidebar.open}</span>
               <ExternalLink className="h-2.5 w-2.5" />
             </a>
           </div>
@@ -343,7 +348,7 @@ export function DashboardSidebar() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#d2e823]/70" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#d2e823]" />
             </span>
-            <span>{profile?.isPublished === false ? "Profile hidden" : "Published & live"}</span>
+            <span>{profile?.isPublished === false ? t.sidebar.profileHidden : t.sidebar.publishedLive}</span>
           </div>
         </div>
 

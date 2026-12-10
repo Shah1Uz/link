@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useI18n } from "@/components/i18n-provider";
 import {
   Crown,
   Sparkles,
@@ -164,6 +165,7 @@ function formatRemainingTime(endsAtIso: string): string {
 }
 
 export default function UsernameStorePage() {
+  const { L } = useI18n();
   const { profile, subscriptionTier, updateProfile, refreshData } = useDashboard();
 
   const [listings, setListings] = useState<ListingItem[]>([]);
@@ -602,8 +604,12 @@ export default function UsernameStorePage() {
   return (
     <div>
       <DashboardHeader
-        title="Multi-Username va P2P Auksion"
-        description="Telegram Fragment uslubida 1 ta asosiy + 3 tagacha qo'shimcha username oling va auksionda soting."
+        title={L("Multi-Username va P2P Auksion", "Мульти-имена и P2P Аукцион", "Multi-Username & P2P Auction")}
+        description={L(
+          "Telegram Fragment uslubida 1 ta asosiy + 3 tagacha qo'shimcha username oling va auksionda soting.",
+          "В стиле Telegram Fragment: получите 1 основное + до 3 дополнительных имён и продавайте их на аукционе.",
+          "Telegram Fragment-style handles: collect 1 primary + up to 3 extra usernames and trade them on live auctions."
+        )}
       />
 
       <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">

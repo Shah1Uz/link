@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import {
@@ -6,48 +8,11 @@ import {
   Twitter,
   Youtube,
   Instagram,
-  Heart,
   ArrowUpRight,
+  Code2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const footerColumns = [
-  {
-    title: "Product",
-    links: [
-      { href: "/features", label: "Features" },
-      { href: "/templates", label: "Templates" },
-      { href: "/auction", label: "Username Auction" },
-      { href: "/explore", label: "Explore Creators" },
-      { href: "/pricing", label: "Pricing Plans" },
-      { href: "/shahuztech", label: "Sample Profile" },
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      { href: "/about", label: "About BioSpace" },
-      { href: "/contact", label: "Contact Support" },
-      { href: "/faq", label: "Help & FAQ" },
-    ],
-  },
-  {
-    title: "Creator Tools",
-    links: [
-      { href: "/dashboard/card", label: "Donate Card (Click)" },
-      { href: "/dashboard/store", label: "Digital Storefront" },
-      { href: "/dashboard/qr-code", label: "QR Studio" },
-      { href: "/dashboard/analytics", label: "Real-Time Analytics" },
-    ],
-  },
-  {
-    title: "Trust & Legal",
-    links: [
-      { href: "/privacy", label: "Privacy Policy" },
-      { href: "/terms", label: "Terms of Service" },
-    ],
-  },
-];
+import { useI18n } from "@/components/i18n-provider";
 
 const socials = [
   { href: "https://twitter.com", label: "Twitter", icon: Twitter },
@@ -61,7 +26,46 @@ interface MarketingFooterProps {
 }
 
 export function MarketingFooter({ variant = "default" }: MarketingFooterProps) {
+  const { t } = useI18n();
   const isLinktree = variant === "linktree";
+
+  const footerColumns = [
+    {
+      title: t.footer.columns.product,
+      links: [
+        { href: "/features", label: t.footer.links.features },
+        { href: "/templates", label: t.footer.links.templates },
+        { href: "/auction", label: t.footer.links.auction },
+        { href: "/explore", label: t.footer.links.explore },
+        { href: "/pricing", label: t.footer.links.pricing },
+        { href: "/shahuztech", label: t.footer.links.sampleProfile },
+      ],
+    },
+    {
+      title: t.footer.columns.company,
+      links: [
+        { href: "/about", label: t.footer.links.about },
+        { href: "/contact", label: t.footer.links.contact },
+        { href: "/faq", label: t.footer.links.faq },
+      ],
+    },
+    {
+      title: t.footer.columns.tools,
+      links: [
+        { href: "/dashboard/card", label: t.footer.links.donateCard },
+        { href: "/dashboard/store", label: t.footer.links.store },
+        { href: "/dashboard/qr-code", label: t.footer.links.qrStudio },
+        { href: "/dashboard/analytics", label: t.footer.links.analytics },
+      ],
+    },
+    {
+      title: t.footer.columns.legal,
+      links: [
+        { href: "/privacy", label: t.footer.links.privacy },
+        { href: "/terms", label: t.footer.links.terms },
+      ],
+    },
+  ];
 
   return (
     <footer
@@ -103,12 +107,12 @@ export function MarketingFooter({ variant = "default" }: MarketingFooterProps) {
             <div className="flex flex-wrap items-center gap-3">
               <Link href="/sign-in">
                 <span className="inline-flex h-12 items-center justify-center rounded-xl bg-[#eff0ec] px-6 text-sm font-bold text-[#1e2330] transition-colors hover:bg-[#e3e5de] dark:bg-white/10 dark:text-white dark:hover:bg-white/15">
-                  Log in
+                  {t.footer.login}
                 </span>
               </Link>
               <Link href="/sign-up">
                 <span className="inline-flex h-12 items-center justify-center rounded-full bg-[#d2e823] px-7 text-sm font-black text-[#1e2330] transition-transform hover:brightness-95 active:scale-[0.98]">
-                  Get started for free
+                  {t.footer.getStarted}
                 </span>
               </Link>
             </div>
@@ -119,7 +123,7 @@ export function MarketingFooter({ variant = "default" }: MarketingFooterProps) {
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-70" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
                 </span>
-                All systems operational
+                {t.footer.operational}
               </div>
 
               {socials.map((social) => {
@@ -158,8 +162,9 @@ export function MarketingFooter({ variant = "default" }: MarketingFooterProps) {
             <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#535862] dark:text-zinc-400">
               <span>&copy; {new Date().getFullYear()} BioSpace Inc.</span>
               <span>·</span>
-              <span className="inline-flex items-center gap-1">
-                Crafted with <Heart className="h-3 w-3 fill-rose-500 text-rose-500" /> for creators worldwide.
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#1e2330] dark:text-zinc-200">
+                <Code2 className="h-3.5 w-3.5 text-[#254f1a] dark:text-[#d2e823]" />
+                {t.footer.developerCredit}
               </span>
             </p>
           </div>
