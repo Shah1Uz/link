@@ -1,6 +1,6 @@
-import React, { Suspense } from "react";
+import React from "react";
 import Link from "next/link";
-import { AuthSignUpCard } from "@/components/auth/auth-sign-up-card";
+import { SignUp } from "@clerk/nextjs";
 import {
   Sparkles,
   ShieldCheck,
@@ -144,10 +144,22 @@ export default function SignUpPage() {
               </span>
             </div>
 
-            {/* Native BioSpace Sign-Up + Clerk/Google Switcher */}
-            <Suspense fallback={<div className="h-[420px] animate-pulse rounded-[2rem] bg-white/70 dark:bg-zinc-900" />}>
-              <AuthSignUpCard />
-            </Suspense>
+            {/* Clerk card container */}
+            <div className="flex flex-col items-center justify-center rounded-[2rem] border border-black/[0.06] bg-white p-2 shadow-soft dark:border-white/[0.08] dark:bg-zinc-900">
+              <SignUp
+                appearance={{
+                  variables: {
+                    colorPrimary: "#254f1a",
+                    borderRadius: "1rem",
+                  },
+                }}
+                routing="path"
+                path="/sign-up"
+                signInUrl="/sign-in"
+                fallbackRedirectUrl="/dashboard"
+              />
+              <div id="clerk-captcha" />
+            </div>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] font-semibold text-[#535862] dark:text-zinc-400">
               <Link
