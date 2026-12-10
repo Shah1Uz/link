@@ -13,6 +13,7 @@ export interface ProfileData {
   category: string;
   verified: boolean;
   vipBadge?: boolean;
+  biospaceVerified?: boolean;
   badgeEmoji?: string | null;
   isPublished: boolean;
   layout: string;

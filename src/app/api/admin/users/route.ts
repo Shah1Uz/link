@@ -23,6 +23,7 @@ const SAFE_USER_SELECT = {
       avatarUrl: true,
       verified: true,
       vipBadge: true,
+      biospaceVerified: true,
       isPublished: true,
       layout: true,
       _count: {
@@ -61,7 +62,12 @@ export async function GET(request: NextRequest) {
     }
     if (role) where.role = role;
     if (tier) where.subscriptionTier = tier;
-    if (verifiedParam === "vip") {
+    if (verifiedParam === "biospace") {
+      where.AND = [
+        ...(where.AND || []),
+        { profile: { is: { biospaceVerified: true } } },
+      ];
+    } else if (verifiedParam === "vip") {
       where.AND = [
         ...(where.AND || []),
         { profile: { is: { vipBadge: true } } },
@@ -94,10 +100,11 @@ export async function GET(request: NextRequest) {
       ...u,
       profile: u.profile
         ? {
-            ...u.profile,
-            verified: Boolean(u.profile.verified && isPremiumTier(u.subscriptionTier)),
-            vipBadge: Boolean(u.profile.vipBadge),
-          }
+          ...u.profile,
+          verified: Boolean(u.profile.verified && isPremiumTier(u.subscriptionTier)),
+          vipBadge: Boolean(u.profile.vipBadge),
+          biospaceVerified: Boolean(u.profile.biospaceVerified),
+        }
         : null,
     }));
 
@@ -116,7 +123,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { userId, role, isSuspended, isBanned, subscriptionTier, verified, vipBadge } = body;
+    const { userId, role, isSuspended, isBanned, subscriptionTier, verified, vipBadge, biospaceVerified } = body;
 
     if (!userId) {
       return NextResponse.json({ error: "User ID is required" }, { status: 400 });
@@ -172,8 +179,14 @@ export async function PATCH(request: NextRequest) {
           : undefined;
 
     const nextVipBadge = vipBadge !== undefined ? Boolean(vipBadge) : undefined;
+    const nextBiospaceVerified =
+      biospaceVerified !== undefined ? Boolean(biospaceVerified) : undefined;
 
-    if (nextVerified !== undefined || nextVipBadge !== undefined) {
+    if (
+      nextVerified !== undefined ||
+      nextVipBadge !== undefined ||
+      nextBiospaceVerified !== undefined
+    ) {
       if (!targetUser.profile) {
         await ensureUserProfile(targetUser);
       }
@@ -189,6 +202,10 @@ export async function PATCH(request: NextRequest) {
         profileUpdateData.vipBadge = nextVipBadge;
         auditDetails.vipBadge = nextVipBadge;
       }
+      if (nextBiospaceVerified !== undefined) {
+        profileUpdateData.biospaceVerified = nextBiospaceVerified;
+        auditDetails.biospaceVerified = nextBiospaceVerified;
+      }
       await prisma.profile.update({
         where: { userId },
         data: profileUpdateData,
@@ -201,15 +218,24 @@ export async function PATCH(request: NextRequest) {
     });
 
     const actionLabel =
-      nextVipBadge !== undefined && nextVerified === undefined && Object.keys(updateData).length === 0
-        ? nextVipBadge
-          ? "PROFILE_VIP_BADGE_GRANTED"
-          : "PROFILE_VIP_BADGE_REVOKED"
-        : nextVerified !== undefined && Object.keys(updateData).length === 0
-          ? nextVerified
-            ? "PROFILE_VERIFIED_GRANTED"
-            : "PROFILE_VERIFIED_REVOKED"
-          : `USER_UPDATE_${Object.keys(auditDetails).join("_").toUpperCase()}`;
+      nextBiospaceVerified !== undefined &&
+        nextVipBadge === undefined &&
+        nextVerified === undefined &&
+        Object.keys(updateData).length === 0
+        ? nextBiospaceVerified
+          ? "PROFILE_BIOSPACE_VERIFIED_GRANTED"
+          : "PROFILE_BIOSPACE_VERIFIED_REVOKED"
+        : nextVipBadge !== undefined &&
+          nextVerified === undefined &&
+          Object.keys(updateData).length === 0
+          ? nextVipBadge
+            ? "PROFILE_VIP_BADGE_GRANTED"
+            : "PROFILE_VIP_BADGE_REVOKED"
+          : nextVerified !== undefined && Object.keys(updateData).length === 0
+            ? nextVerified
+              ? "PROFILE_VERIFIED_GRANTED"
+              : "PROFILE_VERIFIED_REVOKED"
+            : `USER_UPDATE_${Object.keys(auditDetails).join("_").toUpperCase()}`;
 
     await prisma.adminAuditLog.create({
       data: {

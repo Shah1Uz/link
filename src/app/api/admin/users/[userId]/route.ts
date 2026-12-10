@@ -134,6 +134,7 @@ export async function GET(
               user.profile.verified && isPremiumTier(user.subscriptionTier)
             ),
             vipBadge: Boolean(user.profile.vipBadge),
+            biospaceVerified: Boolean(user.profile.biospaceVerified),
           }
         : null,
     };

@@ -29,6 +29,7 @@ import { PublicBookingSection } from "./public-booking-section";
 import { SpotifyMusicPlayer } from "./spotify-music-player";
 import { ProfileSticker } from "./profile-sticker";
 import { PublicCreatorCard } from "./public-creator-card";
+import { BioSpaceVerifiedBadge } from "./biospace-verified-badge";
 import { PublicMediaGallery } from "./public-media-gallery";
 import {
   PublicExclusiveGallery,
@@ -1322,6 +1323,18 @@ export function PublicProfileView({
                 ))}
               </div>
             )}
+
+          {/* Official BioSpace Verified Pill (Admin-approved, Linktree Verified style) */}
+          {profile?.biospaceVerified && (
+            <div className="mt-3.5 flex justify-center">
+              <BioSpaceVerifiedBadge
+                displayName={profile.displayName || profile.username}
+                username={profile.username}
+                avatarUrl={profile.avatarUrl}
+                textColor={withAlpha(themeText, 0.92)}
+              />
+            </div>
+          )}
 
           <div
             aria-hidden="true"

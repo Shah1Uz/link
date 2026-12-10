@@ -44,6 +44,7 @@ interface UserItem {
     avatarUrl?: string | null;
     verified: boolean;
     vipBadge?: boolean;
+    biospaceVerified?: boolean;
     isPublished: boolean;
     _count: {
       links: number;
@@ -109,6 +110,7 @@ export default function AdminUsersPage() {
       subscriptionTier?: string;
       verified?: boolean;
       vipBadge?: boolean;
+      biospaceVerified?: boolean;
     }
   ) => {
     try {
@@ -141,6 +143,9 @@ export default function AdminUsersPage() {
                         ...(updates.vipBadge !== undefined
                           ? { vipBadge: updates.vipBadge }
                           : {}),
+                        ...(updates.biospaceVerified !== undefined
+                          ? { biospaceVerified: updates.biospaceVerified }
+                          : {}),
                       }
                     : u.profile,
                 }
@@ -149,7 +154,13 @@ export default function AdminUsersPage() {
         );
       }
 
-      if (updates.vipBadge !== undefined) {
+      if (updates.biospaceVerified !== undefined) {
+        toast.success(
+          updates.biospaceVerified
+            ? "BioSpace Verified rasmiy belgisi tasdiqlandi!"
+            : "BioSpace Verified belgisi olib tashlandi"
+        );
+      } else if (updates.vipBadge !== undefined) {
         toast.success(
           updates.vipBadge
             ? "Oltin VIP galochka berildi!"
@@ -338,6 +349,7 @@ export default function AdminUsersPage() {
                   className={selectClasses}
                 >
                   <option value="">All Badges</option>
+                  <option value="biospace">BioSpace Verified</option>
                   <option value="vip">VIP Gold Only</option>
                   <option value="true">Verified Only</option>
                   <option value="false">Unverified</option>
@@ -427,6 +439,7 @@ export default function AdminUsersPage() {
                     const isPremium = isPremiumTier(u.subscriptionTier);
                     const isVerified = Boolean(profile?.verified && isPremium);
                     const isVip = Boolean(profile?.vipBadge);
+                    const isBiospaceVerified = Boolean(profile?.biospaceVerified);
                     return (
                       <tr
                         key={u.id}
@@ -458,6 +471,14 @@ export default function AdminUsersPage() {
                                 ) : isVerified ? (
                                   <VerifiedBadge size="xs" />
                                 ) : null}
+                                {isBiospaceVerified && (
+                                  <span
+                                    title="BioSpace Verified"
+                                    className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-600 dark:text-amber-300"
+                                  >
+                                    ✓ Official
+                                  </span>
+                                )}
                               </div>
                               <div className="truncate text-[10.5px] text-text-secondary">
                                 {u.email}
@@ -593,6 +614,38 @@ export default function AdminUsersPage() {
                             >
                               <PanelRightOpen className="mr-1 h-3 w-3 text-emerald-500" />
                               <span>Batafsil</span>
+                            </Button>
+
+                            {/* 1-CLICK ADMIN-ONLY BIOSPACE VERIFIED TOGGLE */}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                handleUpdateStatus(u.id, {
+                                  biospaceVerified: !isBiospaceVerified,
+                                })
+                              }
+                              className={`h-7 rounded-lg px-2 text-[10.5px] font-bold ${
+                                isBiospaceVerified
+                                  ? "border-amber-500/70 bg-gradient-to-r from-amber-500/20 to-yellow-500/20 text-amber-700 hover:bg-amber-500/30 dark:text-amber-300"
+                                  : "hover:border-amber-500/50 hover:text-amber-600 dark:hover:text-amber-300"
+                              }`}
+                              title={
+                                isBiospaceVerified
+                                  ? "BioSpace Verified tasdiqini bekor qilish"
+                                  : "BioSpace Verified rasmiy tasdiqini berish (Faqat Admin)"
+                              }
+                            >
+                              <span
+                                className={`mr-1 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full text-[9px] font-black ${
+                                  isBiospaceVerified
+                                    ? "bg-amber-500 text-white"
+                                    : "bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300"
+                                }`}
+                              >
+                                ✓
+                              </span>
+                              <span>{isBiospaceVerified ? "BS Verified" : "BS Verify"}</span>
                             </Button>
 
                             {/* 1-CLICK ADMIN-ONLY GOLD VIP BADGE TOGGLE */}
