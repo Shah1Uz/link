@@ -20,7 +20,11 @@ const isProtectedRoute = createRouteMatcher([
 
 const clerkHandler = clerkMiddleware(async (auth, req) => {
   if (isProtectedRoute(req)) {
-    await auth.protect();
+    // Allow users signed in via BioSpace native email/password session cookie
+    const hasDirectSession = Boolean(req.cookies.get("biospace_session")?.value);
+    if (!hasDirectSession) {
+      await auth.protect();
+    }
   }
 });
 

@@ -1,6 +1,6 @@
-import React from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
-import { SignIn } from "@clerk/nextjs";
+import { AuthSignInCard } from "@/components/auth/auth-sign-in-card";
 import { SignInHelper } from "@/components/auth/sign-in-helper";
 import {
   Sparkles,
@@ -148,21 +148,10 @@ export default function SignInPage() {
             {/* Quick Session Helper if already signed in or switching accounts */}
             <SignInHelper />
 
-            {/* Clerk card container */}
-            <div className="flex justify-center rounded-[2rem] border border-black/[0.06] bg-white p-2 shadow-soft dark:border-white/[0.08] dark:bg-zinc-900">
-              <SignIn
-                appearance={{
-                  variables: {
-                    colorPrimary: "#254f1a",
-                    borderRadius: "1rem",
-                  },
-                }}
-                routing="path"
-                path="/sign-in"
-                signUpUrl="/sign-up"
-                fallbackRedirectUrl="/dashboard"
-              />
-            </div>
+            {/* Native BioSpace Sign-In + Clerk/Google Switcher */}
+            <Suspense fallback={<div className="h-[360px] animate-pulse rounded-[2rem] bg-white/70 dark:bg-zinc-900" />}>
+              <AuthSignInCard />
+            </Suspense>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] font-semibold text-[#535862] dark:text-zinc-400">
               <Link

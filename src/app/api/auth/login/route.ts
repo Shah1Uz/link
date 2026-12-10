@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 400 });
     }
 
-    // Set secure HTTP-only session cookie
+    // Set secure HTTP-only session cookie & clear any stale workspace cookie
     const cookieStore = await cookies();
     cookieStore.set("biospace_session", user.id, {
       httpOnly: true,
@@ -40,6 +40,13 @@ export async function POST(request: NextRequest) {
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 30, // 30 days
+    });
+    cookieStore.set("biospace_active_profile", "", {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+      expires: new Date(0),
     });
 
     return NextResponse.json({

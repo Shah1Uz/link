@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
-import { isEmailInAdminAllowlist } from "@/lib/auth";
+import { isEmailInAdminAllowlist, ensureUserProfile } from "@/lib/auth";
 import { usernameRegex } from "@/lib/validations";
 import { checkUsernameMarketplaceStatus } from "@/lib/premium-usernames";
 
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // If username provided, create initial profile and theme
+    // If username provided, create initial profile and theme; otherwise auto-provision via ensureUserProfile
     if (cleanUsername) {
       const profile = await prisma.profile.create({
         data: {
@@ -109,9 +109,11 @@ export async function POST(request: NextRequest) {
           accentColor: "#10b981",
         },
       });
+    } else {
+      await ensureUserProfile(user, null);
     }
 
-    // Set secure HTTP-only session cookie
+    // Set secure HTTP-only session cookie & clear any stale workspace/impersonation cookies
     const cookieStore = await cookies();
     cookieStore.set("biospace_session", user.id, {
       httpOnly: true,
@@ -119,6 +121,13 @@ export async function POST(request: NextRequest) {
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 30, // 30 days
+    });
+    cookieStore.set("biospace_active_profile", "", {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+      expires: new Date(0),
     });
 
     return NextResponse.json({
@@ -130,7 +139,7 @@ export async function POST(request: NextRequest) {
         role: user.role,
         subscriptionTier: user.subscriptionTier,
       },
-      hasProfile: Boolean(cleanUsername),
+      hasProfile: true,
     });
   } catch (error: any) {
     console.error("Direct registration error:", error);
