@@ -56,7 +56,7 @@ interface SafeConnection {
   connectedAt?: string | null;
 }
 
-interface ChatPlaceTemplate {
+interface AutoDMTemplate {
   templateKey: string;
   emoji: string;
   name: string;
@@ -115,7 +115,7 @@ function InstagramAutoDMContent() {
   const [connection, setConnection] = useState<SafeConnection | null>(null);
   const [rules, setRules] = useState<InstagramAutomationRule[]>([]);
   const [logs, setLogs] = useState<InstagramExecutionLog[]>([]);
-  const [templates, setTemplates] = useState<ChatPlaceTemplate[]>([]);
+  const [templates, setTemplates] = useState<AutoDMTemplate[]>([]);
   const [webhookUrl, setWebhookUrl] = useState("");
   const [callbackUrl, setCallbackUrl] = useState("");
   const [verifyToken, setVerifyToken] = useState("");
@@ -557,9 +557,9 @@ function InstagramAutoDMContent() {
     <div className="min-h-screen w-full pb-20">
       <DashboardHeader
         title={L(
-          "Instagram AutoDM (ChatPlace)",
-          "Instagram Авто-DM (ChatPlace)",
-          "Instagram AutoDM (ChatPlace)"
+          "Instagram AutoDM",
+          "Instagram Авто-DM",
+          "Instagram AutoDM"
         )}
         description={L(
           "Reels/Post kommentariyalariga avto-javob, Obuna tekshiruvi (Follow Gate) va Direct'ga avtomatik BioSpace havola yuborish.",
@@ -784,20 +784,20 @@ function InstagramAutoDMContent() {
             </div>
 
             {/* ================================================================= */}
-            {/* TAB 1: AUTOMATIONS LIST + 1-CLICK CHATPLACE TEMPLATES             */}
+            {/* TAB 1: AUTOMATIONS LIST + 1-CLICK TEMPLATES                       */}
             {/* ================================================================= */}
             {activeTab === "rules" && (
               <div className="space-y-6">
-                {/* ChatPlace Quick Templates */}
+                {/* Quick Templates */}
                 <Card className="space-y-3 p-5">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="flex items-center gap-2 font-heading text-sm font-black text-foreground">
                       <Sparkles className="h-4 w-4 text-[#254f1a] dark:text-[#d2e823]" />
                       <span>
                         {L(
-                          "Tayyor ChatPlace shablonlari (1 bosishda ulash)",
-                          "Готовые шаблоны ChatPlace (в 1 клик)",
-                          "1-Click ChatPlace Templates"
+                          "Tayyor avtomatizatsiya shablonlari (1 bosishda ulash)",
+                          "Готовые шаблоны автоматизации (в 1 клик)",
+                          "1-Click Automation Templates"
                         )}
                       </span>
                     </h3>
@@ -1722,7 +1722,7 @@ function InstagramAutoDMContent() {
                 </div>
               )}
 
-              {/* ChatPlace Follow Gate */}
+              {/* Follow Gate */}
               <div className="space-y-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.05] p-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -1730,9 +1730,9 @@ function InstagramAutoDMContent() {
                       <ShieldCheck className="h-4 w-4 text-emerald-600" />
                       <span>
                         {L(
-                          "Obuna tekshiruvi (ChatPlace Follow Gate)",
+                          "Obuna tekshiruvi (Follow Gate)",
                           "Проверка подписки (Follow Gate)",
-                          "Follower Verification Gate (ChatPlace Style)"
+                          "Follower Verification Gate"
                         )}
                       </span>
                     </p>

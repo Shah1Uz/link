@@ -252,7 +252,7 @@ export function buildDefaultRules(username: string): InstagramAutomationRule[] {
   ];
 }
 
-export function getChatPlaceTemplates(username: string): Array<
+export function getInstagramAutoDMTemplates(username: string): Array<
   Omit<InstagramAutomationRule, "id" | "stats" | "createdAt" | "updatedAt"> & {
     templateKey: string;
     emoji: string;

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import {
   buildDefaultRules,
-  getChatPlaceTemplates,
+  getInstagramAutoDMTemplates,
   getInstagramWorkspace,
   getMetaConfig,
   sanitizeConnectionForClient,
@@ -59,7 +59,7 @@ export async function GET() {
 
     let workspace = await getInstagramWorkspace(profile.id);
     if (workspace.rules.length === 0 && !workspace.connection) {
-      // Seed 1 starter rule so the user immediately sees a working ChatPlace flow
+      // Seed 1 starter rule so the user immediately sees a working AutoDM flow
       workspace = {
         ...workspace,
         rules: buildDefaultRules(profile.username),
@@ -75,7 +75,7 @@ export async function GET() {
       connection: sanitizeConnectionForClient(workspace.connection),
       rules: workspace.rules,
       logs: workspace.logs,
-      templates: getChatPlaceTemplates(profile.username),
+      templates: getInstagramAutoDMTemplates(profile.username),
       webhookUrl: `${baseUrl}/api/instagram/webhook`,
       callbackUrl: `${baseUrl}/api/instagram/callback`,
       verifyToken: meta.verifyToken,
@@ -200,7 +200,7 @@ export async function PUT(request: NextRequest) {
 
     if (action === "installTemplate") {
       const templateKey = String(body.templateKey || "");
-      const templates = getChatPlaceTemplates(profile.username);
+      const templates = getInstagramAutoDMTemplates(profile.username);
       const tpl = templates.find((t) => t.templateKey === templateKey);
       if (!tpl) {
         return NextResponse.json({ error: "Template not found" }, { status: 404 });
