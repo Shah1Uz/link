@@ -47,7 +47,7 @@ const SECTIONS = [
   { test: /^\/dashboard\/(bio|links|messages|media|exclusive|blocks|stories|collections)/, key: "profileStudio" as const },
   { test: /^\/dashboard\/(appearance|music|templates|qr)/, key: "designStudio" as const },
   { test: /^\/dashboard\/ai/, key: "aiStudio" as const },
-  { test: /^\/dashboard\/(analytics|short-links|audience|bookings|store|card|domains|usernames)/, key: "growth" as const },
+  { test: /^\/dashboard\/(analytics|instagram|short-links|audience|bookings|store|card|domains|usernames)/, key: "growth" as const },
   { test: /^\/dashboard\/(settings|upgrade|team)/, key: "account" as const },
 ];
 
@@ -145,6 +145,7 @@ export function DashboardHeader({
       "/dashboard/templates": t.sidebar.items.templates,
       "/dashboard/qr": t.sidebar.items.qr,
       "/dashboard/analytics": t.sidebar.items.analytics,
+      "/dashboard/instagram": t.sidebar.items.instagram,
       "/dashboard/short-links": t.sidebar.items.shortLinks,
       "/dashboard/audience": t.sidebar.items.audience,
       "/dashboard/bookings": t.sidebar.items.bookings,

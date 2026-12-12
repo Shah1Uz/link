@@ -28,6 +28,7 @@ import {
   Lock,
   MessageCircle,
   Music,
+  Instagram,
   LogOut,
   HelpCircle,
   type LucideIcon,
@@ -86,6 +87,7 @@ export const DASHBOARD_NAV_GROUPS: DashboardNavGroup[] = [
   {
     label: "Grow",
     items: [
+      { href: "/dashboard/instagram", label: "Instagram AutoDM", icon: Instagram, badge: "NEW" },
       { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/dashboard/short-links", label: "Short Links & SEO", icon: Link2, badge: "NEW" },
       { href: "/dashboard/audience", label: "Audience", icon: Users },
@@ -157,6 +159,7 @@ export function DashboardNavList({
     "/dashboard/templates": t.sidebar.items.templates,
     "/dashboard/qr": t.sidebar.items.qr,
     "/dashboard/analytics": t.sidebar.items.analytics,
+    "/dashboard/instagram": t.sidebar.items.instagram,
     "/dashboard/short-links": t.sidebar.items.shortLinks,
     "/dashboard/audience": t.sidebar.items.audience,
     "/dashboard/bookings": t.sidebar.items.bookings,
